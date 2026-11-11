@@ -4,6 +4,7 @@ import {
   Download, CheckCircle2, 
   QrCode, HardDrive, Cpu, Shield, ArrowDownToLine, ExternalLink 
 } from 'lucide-react';
+import { trackDownload } from '../../utils/analytics';
 
 const AndroidIcon = ({ className = "w-6 h-6", ...props }) => (
   <svg viewBox="0 0 24 24" fill="currentColor" className={className} {...props}>
@@ -110,6 +111,7 @@ export function DownloadHub() {
           <div className="space-y-2.5">
             <a
               href="https://github.com/HappyNatsu10/HappyGen_Studio/releases/download/v2.0.0/HappyGen-Studio-v2.0.0.apk"
+              onClick={() => trackDownload('Android Mobile', 'HappyGen-Studio-v2.0.0.apk', 'https://github.com/HappyNatsu10/HappyGen_Studio/releases/download/v2.0.0/HappyGen-Studio-v2.0.0.apk')}
               className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 transition-all"
             >
               <ArrowDownToLine className="w-4 h-4" />
@@ -187,6 +189,7 @@ export function DownloadHub() {
           <div className="space-y-2">
             <a
               href="https://github.com/HappyNatsu10/HappyGen_Studio/releases/download/v2.0.0/HappyGen-Studio-Setup-v2.0.0.exe"
+              onClick={() => trackDownload('Windows Desktop', 'HappyGen-Studio-Setup-v2.0.0.exe', 'https://github.com/HappyNatsu10/HappyGen_Studio/releases/download/v2.0.0/HappyGen-Studio-Setup-v2.0.0.exe')}
               className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-blue-500/20 transition-all"
             >
               <ArrowDownToLine className="w-4 h-4" />
@@ -241,6 +244,7 @@ export function DownloadHub() {
           <div className="space-y-2">
             <a
               href="https://github.com/HappyNatsu10/HappyGen_Studio/releases/download/v2.0.0/HappyGen-Studio-iOS-v2.0.0.ipa"
+              onClick={() => trackDownload('iOS Package', 'HappyGen-Studio-iOS-v2.0.0.ipa', 'https://github.com/HappyNatsu10/HappyGen_Studio/releases/download/v2.0.0/HappyGen-Studio-iOS-v2.0.0.ipa')}
               className="w-full py-3 px-4 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-purple-500/20 transition-all"
             >
               <ArrowDownToLine className="w-4 h-4" />
@@ -295,6 +299,7 @@ export function DownloadHub() {
           <div className="space-y-2">
             <a
               href="https://github.com/HappyNatsu10/HappyGen_Studio/releases/download/v2.0.0/HappyGen.Studio-2.0.0-arm64.dmg"
+              onClick={() => trackDownload('macOS Desktop', 'HappyGen.Studio-2.0.0-arm64.dmg', 'https://github.com/HappyNatsu10/HappyGen_Studio/releases/download/v2.0.0/HappyGen.Studio-2.0.0-arm64.dmg')}
               className="w-full py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs flex items-center justify-center gap-2 border border-slate-700 transition-all"
             >
               <ArrowDownToLine className="w-4 h-4" />

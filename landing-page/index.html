@@ -8,6 +8,23 @@
     <meta name="description" content="The ultimate AI generation workstation. Professional-grade image and video generation. Browse 50,000+ models from CivitAI, stack LoRAs, fix faces with AI, and edit on infinite canvas." />
     <meta name="keywords" content="AI image generator, Stable Diffusion, Flux, AI video, LoRA, CivitAI, generative AI, AI workstation" />
     
+    <!-- Google tag (gtag.js) -->
+    <script id="google-analytics-gtag" async src="https://www.googletagmanager.com/gtag/js?id=%VITE_GA_MEASUREMENT_ID%"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      window.gtag = gtag;
+      gtag('js', new Date());
+
+      var gaId = '%VITE_GA_MEASUREMENT_ID%';
+      if (!gaId || gaId.indexOf('%') === 0) {
+        gaId = 'G-VCYV2HRFT1';
+      }
+      gtag('config', gaId, {
+        send_page_view: false
+      });
+    </script>
+    
     <!-- Google Fonts: Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

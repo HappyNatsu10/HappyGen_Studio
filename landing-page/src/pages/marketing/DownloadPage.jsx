@@ -1,8 +1,8 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Link } from 'react-router-dom';
-import { Download, CheckCircle2, ArrowRight } from 'lucide-react';
+import { Download, CheckCircle2 } from 'lucide-react';
 import { BackgroundBeams } from '../../components/marketing/BackgroundBeams';
+import { trackDownload } from '../../utils/analytics';
 
 const AndroidIcon = ({ className = "w-6 h-6", ...props }) => (
   <svg viewBox="0 0 24 24" fill="currentColor" className={className} {...props}>
@@ -161,6 +161,7 @@ export default function DownloadPage() {
                   download={platform.downloadName || undefined}
                   target={platform.downloadName ? undefined : "_blank"}
                   rel={platform.downloadName ? undefined : "noreferrer"}
+                  onClick={() => trackDownload(platform.name, platform.downloadName || platform.downloadLabel, platform.href)}
                   className={`flex items-center justify-center gap-2 w-full py-3 sm:py-3.5 rounded-xl ${platform.btnClass} font-semibold text-xs sm:text-sm transition-all shadow-sm`}
                 >
                   <Download className="w-4 h-4" />

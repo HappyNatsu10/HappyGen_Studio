@@ -5,6 +5,7 @@ import {
   Cloud, Terminal, Zap, CheckCircle2, 
   ExternalLink, ArrowRight, ShieldCheck, Cpu, Monitor, Smartphone, Server
 } from 'lucide-react';
+import { trackOutboundLink } from '../../utils/analytics';
 
 export function ColabGuideSection() {
   const [activeStep, setActiveStep] = useState(1);
@@ -161,6 +162,7 @@ export function ColabGuideSection() {
               href="https://colab.research.google.com/"
               target="_blank"
               rel="noreferrer"
+              onClick={() => trackOutboundLink('https://colab.research.google.com/', 'Launch Google Colab')}
               className="px-4 py-2.5 rounded-xl font-bold text-xs text-white flex items-center justify-center gap-1.5 transition-all hover:brightness-110 shadow-lg shadow-emerald-600/20 cursor-pointer w-full sm:w-auto"
               style={{
                 background: 'linear-gradient(135deg, #059669 0%, #10b981 100%)'
@@ -174,6 +176,7 @@ export function ColabGuideSection() {
               href="https://www.kaggle.com/"
               target="_blank"
               rel="noreferrer"
+              onClick={() => trackOutboundLink('https://www.kaggle.com/', 'Launch Kaggle GPU')}
               className="px-4 py-2.5 rounded-xl font-bold text-xs text-white flex items-center justify-center gap-1.5 transition-all hover:brightness-110 shadow-lg shadow-cyan-600/20 cursor-pointer w-full sm:w-auto"
               style={{
                 background: 'linear-gradient(135deg, #0284c7 0%, #38bdf8 100%)'

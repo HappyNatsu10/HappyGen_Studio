@@ -3,6 +3,7 @@ import { Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Rocket, Menu, X, Play, FileText, Download, Mail, ChevronRight } from 'lucide-react';
 import { AuroraBackground } from './AuroraBackground';
+import { trackPageView, trackOutboundLink } from '../../utils/analytics';
 
 const DiscordIcon = (props) => (
   <svg viewBox="0 0 24 24" fill="currentColor" {...props}>
@@ -73,8 +74,8 @@ const MarketingNavbar = () => {
           {/* Right Action Bar: Socials + Download + Hamburger (All Viewports) */}
           <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
             <div className="hidden lg:flex items-center gap-2 mr-1">
-              <a href="https://x.com/happygenstudio" target="_blank" rel="noreferrer" className="text-slate-400 hover:text-white transition-colors p-1"><XIcon className="w-4 h-4" /></a>
-              <a href="https://discord.gg/TNb3XcFaM" target="_blank" rel="noreferrer" className="text-slate-400 hover:text-white transition-colors p-1"><DiscordIcon className="w-[18px] h-[18px]" /></a>
+              <a href="https://x.com/happygenstudio" target="_blank" rel="noreferrer" onClick={() => trackOutboundLink('https://x.com/happygenstudio', 'X / Twitter (Navbar)')} className="text-slate-400 hover:text-white transition-colors p-1"><XIcon className="w-4 h-4" /></a>
+              <a href="https://discord.gg/TNb3XcFaM" target="_blank" rel="noreferrer" onClick={() => trackOutboundLink('https://discord.gg/TNb3XcFaM', 'Discord (Navbar)')} className="text-slate-400 hover:text-white transition-colors p-1"><DiscordIcon className="w-[18px] h-[18px]" /></a>
             </div>
 
             <Link
@@ -164,8 +165,8 @@ const MarketingNavbar = () => {
               <div className="pt-6 mt-4 border-t border-[var(--border-subtle)] flex items-center justify-between px-2">
                 <span className="text-xs text-slate-400">Connect with us</span>
                 <div className="flex gap-4 items-center">
-                  <a href="https://x.com/happygenstudio" target="_blank" rel="noreferrer" className="p-2 rounded-lg bg-white/5 text-slate-400 hover:text-white transition-colors"><XIcon className="w-4 h-4" /></a>
-                  <a href="https://discord.gg/TNb3XcFaM" target="_blank" rel="noreferrer" className="p-2 rounded-lg bg-white/5 text-slate-400 hover:text-white transition-colors"><DiscordIcon className="w-[18px] h-[18px]" /></a>
+                  <a href="https://x.com/happygenstudio" target="_blank" rel="noreferrer" onClick={() => trackOutboundLink('https://x.com/happygenstudio', 'X / Twitter (Mobile Menu)')} className="p-2 rounded-lg bg-white/5 text-slate-400 hover:text-white transition-colors"><XIcon className="w-4 h-4" /></a>
+                  <a href="https://discord.gg/TNb3XcFaM" target="_blank" rel="noreferrer" onClick={() => trackOutboundLink('https://discord.gg/TNb3XcFaM', 'Discord (Mobile Menu)')} className="p-2 rounded-lg bg-white/5 text-slate-400 hover:text-white transition-colors"><DiscordIcon className="w-[18px] h-[18px]" /></a>
                 </div>
               </div>
             </div>
@@ -213,8 +214,8 @@ const MarketingFooter = () => {
             <li><Link to="/privacy" className="text-slate-400 hover:text-purple-400 text-sm transition-colors">Privacy Policy</Link></li>
             <li><Link to="/terms" className="text-slate-400 hover:text-purple-400 text-sm transition-colors">Terms of Service</Link></li>
             <li className="pt-4 flex gap-4">
-              <a href="https://x.com/happygenstudio" target="_blank" rel="noreferrer" className="text-slate-400 hover:text-white transition-colors"><XIcon className="w-5 h-5" /></a>
-              <a href="https://discord.gg/TNb3XcFaM" target="_blank" rel="noreferrer" className="text-slate-400 hover:text-white transition-colors"><DiscordIcon className="w-5 h-5" /></a>
+              <a href="https://x.com/happygenstudio" target="_blank" rel="noreferrer" onClick={() => trackOutboundLink('https://x.com/happygenstudio', 'X / Twitter (Footer)')} className="text-slate-400 hover:text-white transition-colors"><XIcon className="w-5 h-5" /></a>
+              <a href="https://discord.gg/TNb3XcFaM" target="_blank" rel="noreferrer" onClick={() => trackOutboundLink('https://discord.gg/TNb3XcFaM', 'Discord (Footer)')} className="text-slate-400 hover:text-white transition-colors"><DiscordIcon className="w-5 h-5" /></a>
             </li>
           </ul>
         </div>
@@ -233,6 +234,11 @@ const MarketingFooter = () => {
 export default function MarketingLayout() {
   const navigate = useNavigate();
   const location = useLocation();
+
+  // Track page views in Google Analytics on route change
+  useEffect(() => {
+    trackPageView(location.pathname + location.search);
+  }, [location.pathname, location.search]);
 
   useEffect(() => {
     // If the browser URL contains a '#' hash (such as #download or legacy bookmarks)

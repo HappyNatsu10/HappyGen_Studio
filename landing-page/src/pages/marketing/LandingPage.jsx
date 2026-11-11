@@ -15,6 +15,7 @@ import { BeforeAfterSlider } from '../../components/marketing/BeforeAfterSlider'
 import { ColabGuideSection } from '../../components/marketing/ColabGuideSection';
 import { WorkstationBentoGrid } from '../../components/marketing/WorkstationBentoGrid';
 import { DownloadHub } from '../../components/marketing/DownloadHub';
+import { trackEvent } from '../../utils/analytics';
 
 const allEngines = [
   ...IMAGE_ENGINES.flatMap(provider => provider.models.map(m => ({ ...m, provider: provider.provider, type: 'Image' }))),
@@ -103,6 +104,7 @@ export default function LandingPage() {
             <motion.div variants={fadeInUp} className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 sm:gap-4 mb-5 sm:mb-6 w-full max-w-sm sm:max-w-none mx-auto">
               <Link 
                 to="/download" 
+                onClick={() => trackEvent('cta_click', { cta_label: `Download for ${detectedPlatform.name}`, location: 'hero' })}
                 className="btn-primary btn-primary-glow px-6 py-3.5 sm:px-10 sm:py-4 text-sm sm:text-base font-bold flex items-center gap-2.5 sm:gap-3 w-full sm:w-auto justify-center rounded-2xl shadow-xl shadow-indigo-500/25 transition-all transform hover:-translate-y-0.5 cursor-pointer"
               >
                 <ArrowDownToLine className="w-5 h-5 text-white" />
@@ -112,6 +114,7 @@ export default function LandingPage() {
               <button 
                 onClick={(e) => {
                   e.preventDefault();
+                  trackEvent('cta_click', { cta_label: 'Explore Workstation Demo', location: 'hero' });
                   document.getElementById('demo')?.scrollIntoView({ behavior: 'smooth' });
                   window.history.replaceState(null, '', window.location.pathname);
                 }} 
