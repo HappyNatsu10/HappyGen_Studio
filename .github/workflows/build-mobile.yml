@@ -79,7 +79,7 @@ jobs:
   build-ios:
     name: Build iOS App
     if: ${{ github.event_name == 'push' || github.event.inputs.build_target == 'ios' || github.event.inputs.build_target == 'both' || github.event.inputs.build_target == '' }}
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -136,7 +136,7 @@ jobs:
 
   build-macos:
     name: Build macOS Desktop (DMG)
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
