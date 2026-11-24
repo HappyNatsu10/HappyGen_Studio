@@ -26,14 +26,24 @@
   "build": {
     "appId": "com.happynatsu.happygenstudio",
     "productName": "HappyGen Studio",
+    "protocols": [
+      {
+        "name": "HappyGen Studio",
+        "schemes": [
+          "happygen"
+        ]
+      }
+    ],
     "directories": {
       "output": "release"
     },
     "files": [
       "dist/**/*",
-      "electron/**/*"
+      "electron/**/*",
+      "!node_modules/**/*"
     ],
     "win": {
+      "asar": false,
       "target": [
         "nsis",
         "portable"

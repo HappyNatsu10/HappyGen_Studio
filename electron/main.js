@@ -3,9 +3,14 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import http from 'http';
 import fs from 'fs';
+import crypto from 'crypto';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+// Hosted auth bridge on the exact same origin as Firebase authDomain ("happygenstudio.online")
+// so signInWithRedirect works reliably in Chrome, Safari, Edge, and Firefox with zero popups.
+const EXTERNAL_AUTH_BASE_URL = process.env.HAPPYGEN_AUTH_URL || 'https://happygenstudio.online/auth.html';
 
 // 1. Set explicit application identity for OS toast notifications and taskbar
 app.setName('HappyGen Studio');
@@ -25,6 +30,7 @@ if (process.defaultApp) {
 let mainWindow = null;
 let localServer = null;
 let serverPort = null;
+let pendingAuthState = null;
 
 function focusMainWindow() {
   if (mainWindow && !mainWindow.isDestroyed()) {
@@ -34,9 +40,135 @@ function focusMainWindow() {
   }
 }
 
+function decodeBase64Payload(encoded) {
+  if (!encoded || typeof encoded !== 'string') return null;
+  // Support both standard and URL-safe base64
+  const normalized = encoded.replace(/-/g, '+').replace(/_/g, '/');
+  const jsonStr = Buffer.from(normalized, 'base64').toString('utf-8');
+  return JSON.parse(jsonStr);
+}
+
+function deliverAuthPayload(payload) {
+  if (!payload || typeof payload !== 'object') {
+    return { ok: false, reason: 'Invalid payload' };
+  }
+
+  // Validate one-time state nonce if an auth session is active
+  if (!pendingAuthState || payload.state !== pendingAuthState) {
+    return { ok: false, reason: 'Stale or invalid auth state' };
+  }
+
+  // Consume one-time state so duplicate callbacks/refreshes are safely ignored
+  pendingAuthState = null;
+  focusMainWindow();
+
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('desktop-auth-callback', payload);
+  }
+  return { ok: true };
+}
+
 function handleDeepLink(rawUrl) {
   if (!rawUrl || typeof rawUrl !== 'string') return;
   focusMainWindow();
+
+  try {
+    const parsed = new URL(rawUrl);
+    const encodedData = parsed.searchParams.get('data');
+    if (encodedData) {
+      const payload = decodeBase64Payload(encodedData);
+      deliverAuthPayload(payload);
+    }
+  } catch (err) {
+    console.warn('[DeepLink] Could not parse deep link URL:', err?.message);
+  }
+}
+
+function renderCallbackSuccessHtml(displayName = '') {
+  const safeName = String(displayName || '').replace(/[<>&"']/g, (c) => ({
+    '<': '&lt;',
+    '>': '&gt;',
+    '&': '&amp;',
+    '"': '&quot;',
+    "'": '&#39;',
+  }[c]));
+  const subtitle = safeName
+    ? `Signed in as ${safeName}. Returning to HappyGen Studio...`
+    : 'You are signed in. Returning to HappyGen Studio...';
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HappyGen Studio — Signed In</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #07070d;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      padding: 24px;
+    }
+    .card {
+      width: 100%;
+      max-width: 420px;
+      background: rgba(18, 18, 30, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 20px;
+      padding: 36px 28px;
+      text-align: center;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.5);
+    }
+    .icon {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: rgba(16, 185, 129, 0.14);
+      border: 2px solid #10b981;
+      color: #10b981;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 18px;
+    }
+    h1 { font-size: 20px; margin: 0 0 8px; }
+    p { font-size: 14px; color: #94a3b8; line-height: 1.5; margin: 0 0 20px; }
+    .btn {
+      display: inline-block;
+      padding: 10px 20px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #8b5cf6, #7028e4);
+      color: #fff;
+      font-weight: 600;
+      font-size: 14px;
+      text-decoration: none;
+    }
+    .hint { font-size: 12px; color: #64748b; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="icon">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="20 6 9 17 4 12"></polyline>
+      </svg>
+    </div>
+    <h1>Authentication Successful!</h1>
+    <p>${subtitle}</p>
+    <a class="btn" href="happygen://auth-callback">Open HappyGen Studio</a>
+    <p class="hint">You can safely close this browser tab now.</p>
+  </div>
+  <script>
+    try { window.location.href = 'happygen://auth-callback'; } catch (e) {}
+    setTimeout(function () { try { window.close(); } catch (e) {} }, 1800);
+  </script>
+</body>
+</html>`;
 }
 
 // Single instance lock (ensures protocol callbacks open in the existing app instance on Windows/Linux)
@@ -83,8 +215,8 @@ const MIME_TYPES = {
 
 /**
  * Starts a lightweight local HTTP server for desktop builds.
- * Serves static assets and provides the /api/auth-callback loopback endpoint
- * so the external system browser (Chrome/Safari/Edge) can send auth tokens back into the app.
+ * Serves static assets and provides the /api/auth-callback loopback endpoint (POST & GET)
+ * so the external system browser (Chrome/Safari/Edge/Firefox) can send auth tokens back into the app.
  */
 function startLocalServer(distDir, preferredPort = 28991) {
   if (localServer && serverPort) {
@@ -94,19 +226,20 @@ function startLocalServer(distDir, preferredPort = 28991) {
   return new Promise((resolve, reject) => {
     const server = http.createServer((req, res) => {
       try {
-        const parsedUrl = new URL(req.url, `http://localhost:${preferredPort}`);
+        const parsedUrl = new URL(req.url, `http://127.0.0.1:${preferredPort}`);
 
-        // CORS headers to permit browser loopback communication
+        // CORS + Private Network Access headers so https://happygenstudio.online can POST to localhost/127.0.0.1
         res.setHeader('Access-Control-Allow-Origin', '*');
         res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
         res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+        res.setHeader('Access-Control-Allow-Private-Network', 'true');
 
         if (req.method === 'OPTIONS') {
           res.statusCode = 204;
           return res.end();
         }
 
-        // Loopback endpoint: External system browser posts completed auth credentials here
+        // Loopback endpoint (POST): Chrome / Edge / Firefox background fetch from https://happygenstudio.online/auth.html
         if (parsedUrl.pathname === '/api/auth-callback' && req.method === 'POST') {
           let body = '';
           req.on('data', (chunk) => {
@@ -115,13 +248,10 @@ function startLocalServer(distDir, preferredPort = 28991) {
           req.on('end', () => {
             try {
               const payload = JSON.parse(body);
-              focusMainWindow();
-              if (mainWindow && !mainWindow.isDestroyed()) {
-                mainWindow.webContents.send('desktop-auth-callback', payload);
-              }
-              res.statusCode = 200;
+              const result = deliverAuthPayload(payload);
+              res.statusCode = result.ok ? 200 : 400;
               res.setHeader('Content-Type', 'application/json');
-              res.end(JSON.stringify({ success: true }));
+              res.end(JSON.stringify(result.ok ? { success: true } : { error: result.reason }));
             } catch (err) {
               res.statusCode = 400;
               res.setHeader('Content-Type', 'application/json');
@@ -129,6 +259,25 @@ function startLocalServer(distDir, preferredPort = 28991) {
             }
           });
           return;
+        }
+
+        // Loopback endpoint (GET): Top-level browser redirect fallback (essential for Safari on macOS)
+        if (parsedUrl.pathname === '/api/auth-callback' && req.method === 'GET') {
+          const encodedData = parsedUrl.searchParams.get('data');
+          try {
+            const payload = decodeBase64Payload(encodedData);
+            deliverAuthPayload(payload);
+            const displayName = payload?.user?.displayName || payload?.user?.email || '';
+            const html = renderCallbackSuccessHtml(displayName);
+            res.statusCode = 200;
+            res.setHeader('Content-Type', 'text/html; charset=utf-8');
+            res.setHeader('Cache-Control', 'no-store');
+            return res.end(html);
+          } catch (err) {
+            res.statusCode = 400;
+            res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+            return res.end('Invalid authentication callback data.');
+          }
         }
 
         let decodedPath = decodeURIComponent(parsedUrl.pathname);
@@ -164,7 +313,7 @@ function startLocalServer(distDir, preferredPort = 28991) {
       }
     });
 
-    server.listen(preferredPort, 'localhost', () => {
+    server.listen(preferredPort, '127.0.0.1', () => {
       localServer = server;
       serverPort = server.address().port;
       resolve(serverPort);
@@ -172,7 +321,7 @@ function startLocalServer(distDir, preferredPort = 28991) {
 
     server.on('error', (err) => {
       if (err.code === 'EADDRINUSE') {
-        server.listen(0, 'localhost', () => {
+        server.listen(0, '127.0.0.1', () => {
           localServer = server;
           serverPort = server.address().port;
           resolve(serverPort);
@@ -237,15 +386,20 @@ async function createWindow() {
   });
 }
 
-// IPC Handlers for desktop browser authentication
+// IPC Handlers for desktop browser authentication (redirects user's default browser directly to OAuth)
 ipcMain.handle('start-desktop-auth', async (event, provider) => {
   const port = serverPort || 28991;
-  const authUrl = `http://localhost:${port}/auth.html?provider=${encodeURIComponent(provider)}&port=${port}`;
+  pendingAuthState = crypto.randomBytes(16).toString('hex');
+  const authUrl = `${EXTERNAL_AUTH_BASE_URL}?provider=${encodeURIComponent(provider)}&port=${port}&state=${encodeURIComponent(pendingAuthState)}`;
   await shell.openExternal(authUrl);
   return { success: true, url: authUrl };
 });
 
 ipcMain.handle('cancel-desktop-auth', () => {
+  pendingAuthState = null;
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('desktop-auth-error', { cancelled: true, message: 'Sign-in cancelled.' });
+  }
   return { cancelled: true };
 });
 

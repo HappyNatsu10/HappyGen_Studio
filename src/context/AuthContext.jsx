@@ -343,10 +343,17 @@ export function AuthProvider({ children }) {
     }
   };
 
+  // Detect if running inside Electron Desktop (Windows / macOS / Linux)
+  const isElectronDesktop = () => {
+    if (typeof window === 'undefined') return false;
+    if (window.electronAPI?.isElectron) return true;
+    return typeof navigator !== 'undefined' && /Electron/i.test(navigator.userAgent || '');
+  };
+
   // Desktop app external browser auth handler (Electron Windows / macOS / Linux)
   const performDesktopExternalAuth = async (providerType) => {
     if (!window.electronAPI?.startDesktopAuth) {
-      throw new Error('Desktop browser authentication bridge is unavailable.');
+      throw new Error('Desktop browser authentication bridge is unavailable. Please restart the desktop app.');
     }
 
     return new Promise((resolve, reject) => {
@@ -389,6 +396,10 @@ export function AuthProvider({ children }) {
 
       unsubscribeError = window.electronAPI.onDesktopAuthError((err) => {
         cleanup();
+        if (err?.cancelled) {
+          resolve(null);
+          return;
+        }
         reject(new Error(err?.message || 'Desktop sign-in was cancelled or encountered an error.'));
       });
 
@@ -427,8 +438,8 @@ export function AuthProvider({ children }) {
       }
     }
 
-    // 2. Desktop Electron app flow (Windows / Mac) -> Redirect to default browser and send back
-    if (typeof window !== 'undefined' && window.electronAPI?.isElectron) {
+    // 2. Desktop Electron app flow (Windows / Mac) -> Redirect to default system browser (never in-app popup)
+    if (isElectronDesktop()) {
       return await performDesktopExternalAuth('google');
     }
 
@@ -463,8 +474,8 @@ export function AuthProvider({ children }) {
       }
     }
 
-    // 2. Desktop Electron app flow (Windows / Mac) -> Redirect to default browser and send back
-    if (typeof window !== 'undefined' && window.electronAPI?.isElectron) {
+    // 2. Desktop Electron app flow (Windows / Mac) -> Redirect to default system browser (never in-app popup)
+    if (isElectronDesktop()) {
       return await performDesktopExternalAuth('twitter');
     }
 

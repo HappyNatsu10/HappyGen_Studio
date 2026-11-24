@@ -42,7 +42,6 @@
       overflow: hidden;
     }
 
-    /* Ambient background lighting */
     .glow-orb-1 {
       position: absolute;
       top: -15%;
@@ -266,24 +265,24 @@
       </div>
     </div>
 
-    <!-- State: Loading / Connecting -->
+    <!-- State: Loading / Redirecting -->
     <div id="state-loading">
       <div class="status-badge">
         <div class="spinner"></div>
-        <span>Connecting to desktop app...</span>
+        <span id="loading-badge">Connecting to desktop app...</span>
       </div>
-      <h1 id="loading-title">Signing in...</h1>
-      <p class="subtitle" id="loading-subtitle">Opening secure authentication session in your browser.</p>
+      <h1 id="loading-title">Redirecting to sign in...</h1>
+      <p class="subtitle" id="loading-subtitle">Taking you directly to your provider in this browser tab.</p>
     </div>
 
-    <!-- State: Action Needed (Button) -->
+    <!-- State: Action Needed (Retry / Manual Continue) -->
     <div id="state-action" class="hidden">
       <h1 id="action-title">Continue to HappyGen Studio</h1>
-      <p class="subtitle">Click below to authorize your account in your browser and automatically return to the desktop app.</p>
-      
+      <p class="subtitle">Click below to sign in with your browser and automatically return to HappyGen Studio.</p>
+
       <button id="btn-login-action" class="btn-auth primary">
         <span id="btn-icon"></span>
-        <span id="btn-text">Sign In with Google</span>
+        <span id="btn-text">Continue with Google</span>
       </button>
 
       <p class="hint">Your login is securely transferred back to your desktop workstation.</p>
@@ -298,7 +297,11 @@
       </div>
       <h1>Authentication Successful!</h1>
       <p class="subtitle" id="success-user-text">You are signed in. Returning to HappyGen Studio...</p>
-      
+
+      <a href="happygen://auth-callback" class="btn-auth primary" style="margin-bottom: 0.5rem;">
+        <span>Return to HappyGen Studio</span>
+      </a>
+
       <div class="progress-bar-container">
         <div id="progress-bar" class="progress-bar"></div>
       </div>
@@ -316,23 +319,21 @@
       </div>
       <h1 style="color: var(--error);">Sign-In Failed</h1>
       <p class="subtitle" id="error-message">An error occurred during authentication.</p>
-      
+
       <button id="btn-retry" class="btn-auth">
         <span>Try Again</span>
       </button>
     </div>
-
   </div>
 
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js';
-    import { 
-      getAuth, 
-      GoogleAuthProvider, 
-      TwitterAuthProvider, 
-      signInWithPopup, 
-      signInWithRedirect, 
-      getRedirectResult 
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      TwitterAuthProvider,
+      signInWithRedirect,
+      getRedirectResult
     } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
 
     const firebaseConfig = {
@@ -348,20 +349,42 @@
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
 
-    // URL parameters
-    const urlParams = new URLSearchParams(window.location.search);
-    const providerParam = (urlParams.get('provider') || 'google').toLowerCase();
-    const portParam = parseInt(urlParams.get('port') || '28991', 10);
+    const CTX_KEY = 'happygen_desktop_auth_ctx';
+    const STARTED_KEY = 'happygen_desktop_auth_started';
 
-    const isGoogle = providerParam === 'google';
-    const isTwitter = providerParam === 'twitter' || providerParam === 'x';
+    // Persist or restore URL parameters across OAuth redirects
+    const urlParams = new URLSearchParams(window.location.search);
+    let savedCtx = null;
+    try {
+      savedCtx = JSON.parse(sessionStorage.getItem(CTX_KEY) || 'null');
+    } catch {}
+
+    const urlProvider = urlParams.get('provider');
+    const urlPort = urlParams.get('port');
+    const urlState = urlParams.get('state');
+
+    const authCtx = {
+      provider: (urlProvider || savedCtx?.provider || 'google').toLowerCase(),
+      port: parseInt(urlPort || savedCtx?.port || '28991', 10),
+      state: urlState || savedCtx?.state || ''
+    };
+
+    try {
+      sessionStorage.setItem(CTX_KEY, JSON.stringify(authCtx));
+    } catch {}
+
+    const isGoogle = authCtx.provider === 'google';
+    const providerLabel = isGoogle ? 'Google' : 'X (Twitter)';
 
     // Elements
     const stateLoading = document.getElementById('state-loading');
     const stateAction = document.getElementById('state-action');
     const stateSuccess = document.getElementById('state-success');
     const stateError = document.getElementById('state-error');
-    
+
+    const loadingBadge = document.getElementById('loading-badge');
+    const loadingTitle = document.getElementById('loading-title');
+    const loadingSubtitle = document.getElementById('loading-subtitle');
     const btnLoginAction = document.getElementById('btn-login-action');
     const btnText = document.getElementById('btn-text');
     const btnIcon = document.getElementById('btn-icon');
@@ -382,7 +405,6 @@
       if (state === 'error') stateError.classList.remove('hidden');
     }
 
-    // Configure Button display
     if (isGoogle) {
       btnText.textContent = 'Continue with Google';
       btnIcon.innerHTML = `
@@ -411,8 +433,33 @@
       return new TwitterAuthProvider();
     }
 
+    function encodePayloadBase64(obj) {
+      const bytes = new TextEncoder().encode(JSON.stringify(obj));
+      let binary = '';
+      for (let i = 0; i < bytes.length; i++) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    async function fetchWithTimeout(url, options, timeoutMs = 2500) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...options, signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
     async function sendResultToDesktop(user, credential) {
+      try {
+        sessionStorage.removeItem(STARTED_KEY);
+        sessionStorage.removeItem(CTX_KEY);
+      } catch {}
+
       const payload = {
+        state: authCtx.state,
         providerId: isGoogle ? 'google.com' : 'twitter.com',
         idToken: credential?.idToken || null,
         accessToken: credential?.accessToken || null,
@@ -425,95 +472,120 @@
         }
       };
 
-      // 1. Post to local loopback server
+      // 1. Try background POST to local loopback server (works on Chrome, Edge, Firefox, Brave)
       const callbackEndpoints = [
-        `http://localhost:${portParam}/api/auth-callback`,
-        `http://127.0.0.1:${portParam}/api/auth-callback`
+        `http://127.0.0.1:${authCtx.port}/api/auth-callback`,
+        `http://localhost:${authCtx.port}/api/auth-callback`
       ];
 
       let posted = false;
       for (const endpoint of callbackEndpoints) {
         try {
-          const res = await fetch(endpoint, {
+          const res = await fetchWithTimeout(endpoint, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
-          });
+          }, 2500);
           if (res.ok) {
             posted = true;
             break;
           }
         } catch (e) {
-          console.warn(`Could not reach ${endpoint}:`, e);
+          console.warn(`Loopback POST to ${endpoint} unavailable, will fallback if needed:`, e?.message);
         }
       }
 
-      // 2. Also invoke OS deep link protocol (brings HappyGen Studio to foreground)
+      // 2. Fallback for Safari / strict mixed-content browsers:
+      // Top-level navigation to localhost GET callback is NEVER blocked by mixed-content or CORS.
+      if (!posted) {
+        const encoded = encodePayloadBase64(payload);
+        window.location.replace(
+          `http://127.0.0.1:${authCtx.port}/api/auth-callback?data=${encodeURIComponent(encoded)}`
+        );
+        return;
+      }
+
+      // 3. Also invoke OS deep link protocol (brings HappyGen Studio to foreground)
       try {
         window.location.href = 'happygen://auth-callback';
-      } catch (e) {}
+      } catch {}
 
-      // 3. Show Success Screen
+      // 4. Show Success Screen
       showState('success');
       successUserText.textContent = `Signed in as ${user.displayName || user.email || 'Creator'}. Returning to HappyGen Studio...`;
-      
+
       setTimeout(() => {
         if (progressBar) progressBar.style.width = '100%';
       }, 50);
 
-      // Attempt to close tab automatically after a short delay
       setTimeout(() => {
-        try { window.close(); } catch (e) {}
+        try { window.close(); } catch {}
       }, 2500);
     }
 
-    async function executeSignIn() {
+    async function startRedirectSignIn() {
       showState('loading');
-      const provider = createProvider();
+      loadingBadge.textContent = `Connecting to ${providerLabel}...`;
+      loadingTitle.textContent = `Redirecting to ${providerLabel}...`;
+      loadingSubtitle.textContent = 'Signing you in directly in this browser tab (no popup window).';
 
       try {
-        const result = await signInWithPopup(auth, provider);
-        const credential = isGoogle 
-          ? GoogleAuthProvider.credentialFromResult(result)
-          : TwitterAuthProvider.credentialFromResult(result);
+        sessionStorage.setItem(STARTED_KEY, authCtx.state || 'active');
+      } catch {}
 
-        await sendResultToDesktop(result.user, credential);
+      try {
+        const provider = createProvider();
+        await signInWithRedirect(auth, provider);
       } catch (err) {
-        console.error('Sign in error:', err);
-        if (err.code === 'auth/popup-blocked') {
-          // If browser blocked initial popup, give user a direct button
-          showState('action');
-        } else if (err.code === 'auth/popup-closed-by-user' || err.code === 'auth/cancelled-popup-request') {
-          showState('action');
-        } else {
-          showState('error');
-          errorMessage.textContent = err.message || 'Authentication could not be completed.';
-        }
+        console.error('Redirect sign-in error:', err);
+        try { sessionStorage.removeItem(STARTED_KEY); } catch {}
+        showState('error');
+        errorMessage.textContent = err?.message || 'Unable to start sign-in redirect.';
       }
     }
 
-    // Check if returning from a redirect first
-    getRedirectResult(auth).then(async (result) => {
-      if (result && result.user) {
-        const credential = isGoogle 
-          ? GoogleAuthProvider.credentialFromResult(result)
-          : TwitterAuthProvider.credentialFromResult(result);
-        await sendResultToDesktop(result.user, credential);
-      } else {
-        // Attempt immediate popup sign-in
-        executeSignIn();
-      }
-    }).catch((err) => {
-      console.warn('Redirect check notice:', err);
-      executeSignIn();
-    });
+    // Always check for returning OAuth redirect result first
+    loadingBadge.textContent = 'Completing sign-in...';
+    getRedirectResult(auth)
+      .then(async (result) => {
+        if (result && result.user) {
+          const credential = isGoogle
+            ? GoogleAuthProvider.credentialFromResult(result)
+            : TwitterAuthProvider.credentialFromResult(result);
+          await sendResultToDesktop(result.user, credential);
+          return;
+        }
+
+        const alreadyStarted = (() => {
+          try {
+            return sessionStorage.getItem(STARTED_KEY) === (authCtx.state || 'active');
+          } catch {
+            return false;
+          }
+        })();
+
+        if (!alreadyStarted) {
+          // First visit from desktop app: immediately redirect in this same browser tab
+          await startRedirectSignIn();
+        } else {
+          // User came back without finishing (e.g. cancelled or clicked Back)
+          try { sessionStorage.removeItem(STARTED_KEY); } catch {}
+          showState('action');
+        }
+      })
+      .catch((err) => {
+        console.error('Redirect result error:', err);
+        try { sessionStorage.removeItem(STARTED_KEY); } catch {}
+        showState('error');
+        errorMessage.textContent = err?.message || 'Authentication could not be completed.';
+      });
 
     btnLoginAction.addEventListener('click', () => {
-      executeSignIn();
+      startRedirectSignIn();
     });
 
     btnRetry.addEventListener('click', () => {
-      executeSignIn();
+      startRedirectSignIn();
     });
   </script>
 </body>

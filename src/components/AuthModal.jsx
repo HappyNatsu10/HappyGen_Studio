@@ -183,7 +183,11 @@ export default function AuthModal() {
 
               <button
                 type="button"
-                onClick={() => { setWaitingForBrowser(false); setLoading(false); }}
+                onClick={() => {
+                  window.electronAPI?.cancelDesktopAuth?.();
+                  setWaitingForBrowser(false);
+                  setLoading(false);
+                }}
                 className="btn-ghost px-4 py-2 rounded-lg text-[12px] cursor-pointer transition-colors hover:text-white"
                 style={{ color: 'var(--text-tertiary)' }}
               >
