@@ -25,6 +25,7 @@ import useGenerateStore from '../../store/useGenerateStore';
 import QueueAlertModal from './QueueAlertModal';
 import { notifyGenerationDone, requestNotificationPermission } from '../../services/notificationService';
 import ErrorCard from '../common/ErrorCard';
+import { isCancelledError } from '../../utils/errorHandler';
 
 const DEFAULT_NEGATIVE = 'bad quality, low quality, blurry, bad anatomy, bad hands, extra fingers, missing fingers, deformed, watermark, text, worst quality';
 
@@ -191,7 +192,7 @@ export default function GeneratePage() {
         setPrompt(caption);
         setError(null);
       } catch (err) {
-        setError(err);
+        if (!isCancelledError(err)) setError(err);
       } finally {
         setIsGenerating(false);
       }
@@ -307,7 +308,7 @@ export default function GeneratePage() {
       }
       
     } catch (err) {
-      setError(err);
+      if (!isCancelledError(err)) setError(err);
     } finally {
       setIsGenerating(false);
     }
@@ -322,6 +323,7 @@ export default function GeneratePage() {
   };
 
   const handleDirectUpscale = async (imageUrl) => {
+    initGeneration();
     setIsGenerating(true);
     setError(null);
     requestNotificationPermission().catch(() => {});
@@ -339,7 +341,7 @@ export default function GeneratePage() {
         });
       }
     } catch (err) {
-      setError(err);
+      if (!isCancelledError(err)) setError(err);
     } finally {
       setIsGenerating(false);
     }

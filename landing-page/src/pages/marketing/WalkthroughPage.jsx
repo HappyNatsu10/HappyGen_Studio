@@ -1,28 +1,219 @@
-import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  BookOpen, Layers, Zap, Brush, Play, Server, Cloud, 
-  ExternalLink, CheckCircle2, Copy, Check, Terminal, 
-  AlertTriangle, Clock, X, Cpu, ArrowRight 
+import React, { useState, useRef, useEffect } from 'react';
+import { motion } from 'framer-motion';
+import {
+  BookOpen, Layers, Zap, Brush, Play, Pause, Server, Cloud,
+  ExternalLink, Copy, Check, Terminal, AlertTriangle, Clock,
+  Volume2, VolumeX, Subtitles, Maximize, Globe, Key
 } from 'lucide-react';
 import { TracingBeam } from '../../components/marketing/TracingBeam';
 import { trackEvent, trackOutboundLink } from '../../utils/analytics';
 
-const CHAPTERS = [
-  { time: '0:00', label: 'Overview: Zero Cloud Subscription AI' },
-  { time: '0:45', label: 'Google Colab: T4 GPU Selection & Launch' },
-  { time: '2:30', label: 'Copying the Cloudflare Tunnel URL' },
-  { time: '3:45', label: 'Kaggle: Dual T4 (30GB) & Internet Toggle' },
-  { time: '5:30', label: 'Connecting & Verifying in HappyGen Studio' },
-  { time: '6:30', label: 'Live Generation & CivitAI LoRA Stacking' },
+const VIDEO_LANGUAGES = [
+  { code: 'en', label: 'English', short: 'EN' },
+  { code: 'es', label: 'Español', short: 'ES' },
+  { code: 'fr', label: 'Français', short: 'FR' },
+  { code: 'ja', label: '日本語', short: 'JA' },
+  { code: 'ko', label: '한국어', short: 'KO' },
+  { code: 'zh', label: '中文', short: 'ZH' },
 ];
+
+const TUTORIAL_VIDEOS = {
+  colab: {
+    id: 'colab',
+    badge: 'Step-by-Step Cloud GPU Linking',
+    tabLabel: 'Connect Google Colab GPU',
+    title: 'How to Connect Google Colab Cloud GPU',
+    description:
+      'Boot the pre-built Google Colab server (free T4 GPU — or faster GPUs on Google AI Plus, Pro & Ultra; skip TPU), copy the Cloudflare tunnel link, and connect HappyGen Studio in under a minute.',
+    duration: '1:05',
+    videoSrc: '/videos/colab.mp4',
+    audioPrefix: '/videos/audio/colab',
+    subPrefix: '/videos/subtitles/colab',
+    chapters: [
+      { time: '0:00', seconds: 0, label: 'Open Backend Server Settings' },
+      { time: '0:07', seconds: 6.8, label: 'Launch Google Colab Notebook' },
+      { time: '0:15', seconds: 14.5, label: 'Change Runtime Type' },
+      { time: '0:21', seconds: 21, label: 'Select T4 / Plus-Pro-Ultra GPU (No TPU)' },
+      { time: '0:31', seconds: 31, label: 'Run All Cells & Start Server' },
+      { time: '0:46', seconds: 46.2, label: 'Copy Cloudflare Tunnel URL' },
+      { time: '0:53', seconds: 53.4, label: 'Paste & Test Connection in Studio' },
+    ],
+  },
+  civitai: {
+    id: 'civitai',
+    badge: 'Model Explorer & Restricted Downloads',
+    tabLabel: 'Get CivitAI API Key',
+    title: 'How to Get & Add Your CivitAI API Key',
+    description:
+      'Create a safe Read-Only CivitAI API key from your account security settings and paste it into HappyGen Studio so you can download restricted and member-only checkpoints & LoRAs.',
+    duration: '0:43',
+    videoSrc: '/videos/civitai.mp4',
+    audioPrefix: '/videos/audio/civitai',
+    subPrefix: '/videos/subtitles/civitai',
+    chapters: [
+      { time: '0:00', seconds: 0, label: 'Open Backend Server Modal' },
+      { time: '0:07', seconds: 7, label: 'Open CivitAI Security Settings' },
+      { time: '0:13', seconds: 13, label: 'Add API Key & Set Read Only' },
+      { time: '0:19', seconds: 19.4, label: 'Name Key & Save' },
+      { time: '0:25', seconds: 25.3, label: 'Copy Generated API Key' },
+      { time: '0:33', seconds: 33.2, label: 'Paste into HappyGen Studio' },
+    ],
+  },
+};
+
+function detectInitialLang() {
+  if (typeof window === 'undefined') return 'en';
+  const supported = VIDEO_LANGUAGES.map((l) => l.code);
+  const urlLang = (new URLSearchParams(window.location.search).get('lang') || '').slice(0, 2).toLowerCase();
+  if (supported.includes(urlLang)) return urlLang;
+  const navLang = (navigator.language || 'en').slice(0, 2).toLowerCase();
+  return supported.includes(navLang) ? navLang : 'en';
+}
+
+function formatClock(sec) {
+  if (!Number.isFinite(sec) || sec < 0) return '0:00';
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${m}:${s < 10 ? '0' : ''}${s}`;
+}
 
 export default function WalkthroughPage() {
   const [activeTab, setActiveTab] = useState('colab'); // 'colab' | 'kaggle'
+  const [selectedVideoId, setSelectedVideoId] = useState('colab'); // 'colab' | 'civitai'
+  const [selectedLang, setSelectedLang] = useState(detectInitialLang);
   const [copiedTunnel, setCopiedTunnel] = useState(false);
-  const [isVideoModalOpen, setIsVideoModalOpen] = useState(false);
-  // Default video URL (can be customized with your uploaded YouTube or MP4 link)
-  const videoEmbedUrl = ''; 
+
+  // Player state
+  const videoRef = useRef(null);
+  const audioRef = useRef(null);
+  const containerRef = useRef(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
+  const [volume, setVolume] = useState(0.9);
+  const [showCaptions, setShowCaptions] = useState(true);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+
+  const currentVideo = TUTORIAL_VIDEOS[selectedVideoId];
+  const audioSrc = `${currentVideo.audioPrefix}_${selectedLang}.m4a`;
+  const subSrc = `${currentVideo.subPrefix}_${selectedLang}.vtt`;
+
+  // Sync audio volume & mute
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.volume = isMuted ? 0 : volume;
+      audioRef.current.muted = isMuted;
+    }
+  }, [volume, isMuted]);
+
+  // Sync active subtitle track visibility
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    const applyTrackMode = () => {
+      for (let i = 0; i < v.textTracks.length; i++) {
+        v.textTracks[i].mode = showCaptions ? 'showing' : 'hidden';
+      }
+    };
+    applyTrackMode();
+    v.textTracks.addEventListener?.('addtrack', applyTrackMode);
+    return () => v.textTracks.removeEventListener?.('addtrack', applyTrackMode);
+  }, [showCaptions, selectedLang, selectedVideoId]);
+
+  // Keep dubbed audio element in sync when switching language mid-playback
+  const handleSelectLang = (langCode) => {
+    if (langCode === selectedLang) return;
+    const v = videoRef.current;
+    const wasPlaying = v && !v.paused;
+    const resumeTime = v ? v.currentTime : 0;
+
+    setSelectedLang(langCode);
+    trackEvent('walkthrough_language_change', { video: selectedVideoId, lang: langCode });
+
+    requestAnimationFrame(() => {
+      const a = audioRef.current;
+      if (!a) return;
+      const syncAudio = () => {
+        try {
+          a.currentTime = resumeTime;
+        } catch {}
+        if (wasPlaying) {
+          a.play().catch(() => {});
+        }
+      };
+      a.addEventListener('loadedmetadata', syncAudio, { once: true });
+      a.load();
+    });
+  };
+
+  // Switch between Colab and CivitAI video guides
+  const handleSelectVideo = (vidId) => {
+    if (vidId === selectedVideoId) return;
+    if (videoRef.current) videoRef.current.pause();
+    if (audioRef.current) audioRef.current.pause();
+    setIsPlaying(false);
+    setCurrentTime(0);
+    setDuration(0);
+    setSelectedVideoId(vidId);
+    trackEvent('walkthrough_video_switch', { video: vidId });
+  };
+
+  const togglePlay = () => {
+    const v = videoRef.current;
+    const a = audioRef.current;
+    if (!v || !a) return;
+    if (v.paused) {
+      a.currentTime = v.currentTime;
+      v.play().catch(() => {});
+      a.play().catch(() => {});
+      setIsPlaying(true);
+      trackEvent('walkthrough_video_play', { video: selectedVideoId, lang: selectedLang });
+    } else {
+      v.pause();
+      a.pause();
+      setIsPlaying(false);
+    }
+  };
+
+  const seekTo = (sec, autoPlay = false) => {
+    const v = videoRef.current;
+    const a = audioRef.current;
+    if (!v || !a) return;
+    const clamped = Math.max(0, Math.min(sec, v.duration || sec));
+    v.currentTime = clamped;
+    a.currentTime = clamped;
+    setCurrentTime(clamped);
+    if (autoPlay && v.paused) {
+      v.play().catch(() => {});
+      a.play().catch(() => {});
+      setIsPlaying(true);
+    }
+  };
+
+  const handleTimeUpdate = () => {
+    const v = videoRef.current;
+    const a = audioRef.current;
+    if (!v) return;
+    setCurrentTime(v.currentTime);
+    if (a && !v.paused && Math.abs(a.currentTime - v.currentTime) > 0.25) {
+      a.currentTime = v.currentTime;
+    }
+  };
+
+  const handleEnded = () => {
+    setIsPlaying(false);
+    if (audioRef.current) audioRef.current.pause();
+  };
+
+  const handleFullscreen = () => {
+    const el = containerRef.current;
+    if (!el) return;
+    if (document.fullscreenElement) {
+      document.exitFullscreen?.();
+    } else {
+      el.requestFullscreen?.();
+    }
+  };
 
   const handleCopyTunnelExample = () => {
     navigator.clipboard.writeText('https://happygen-tunnel-xyz.trycloudflare.com');
@@ -33,115 +224,276 @@ export default function WalkthroughPage() {
   return (
     <div className="relative w-full pt-24 sm:pt-32 pb-16 sm:pb-24 overflow-hidden">
       <div className="w-full px-3.5 sm:px-8 lg:px-12 xl:px-24 mx-auto max-w-[1400px]">
-        
+
         {/* Page Header */}
         <div className="text-center mb-10 sm:mb-14">
           <div className="inline-flex items-center gap-2 px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-bold uppercase tracking-wider text-purple-400 bg-purple-500/10 border border-purple-500/20 mb-4">
             <BookOpen className="w-3.5 h-3.5" />
-            <span>Official Video & Setup Guides</span>
+            <span>Official Multilingual Video & Setup Guides</span>
           </div>
           <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black mb-3 sm:mb-4 text-white tracking-tight">
             Studio Walkthrough & Video Guides
           </h1>
           <p className="text-sm sm:text-lg text-slate-400 max-w-2xl mx-auto">
-            Connect free 16GB–30GB cloud GPUs, stack multi-LoRA pipelines, and master HappyGen Studio.
+            Connect free 16GB–30GB cloud GPUs, add your CivitAI API key, and watch voice-dubbed guides in 6 languages.
           </p>
         </div>
 
         {/* ══════════════════════════════════════════════════════════════
-            SECTION 1: FEATURED VIDEO WALKTHROUGH PLAYER
+            SECTION 1: INTERACTIVE MULTI-LANGUAGE VIDEO WALKTHROUGH HUB
         ══════════════════════════════════════════════════════════════ */}
         <motion.div
           initial={{ opacity: 0, y: 25 }}
           animate={{ opacity: 1, y: 0 }}
-          className="mb-14 sm:mb-20 rounded-2xl sm:rounded-3xl border border-purple-500/30 bg-gradient-to-b from-[#11122b]/90 to-[#070817]/95 p-4 sm:p-8 lg:p-10 shadow-2xl relative overflow-hidden group"
+          className="mb-14 sm:mb-20 rounded-2xl sm:rounded-3xl border border-purple-500/30 bg-gradient-to-b from-[#11122b]/90 to-[#070817]/95 p-4 sm:p-8 lg:p-10 shadow-2xl relative overflow-hidden"
         >
-          {/* Subtle Ambient Glow */}
+          {/* Ambient Glow */}
           <div className="absolute top-0 right-1/4 w-96 h-96 bg-purple-600/15 rounded-full blur-3xl pointer-events-none" />
           <div className="absolute bottom-0 left-1/4 w-96 h-96 bg-indigo-600/15 rounded-full blur-3xl pointer-events-none" />
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
-            
-            {/* Left: Video Player Box */}
-            <div className="lg:col-span-7 flex flex-col">
-              <div 
-                onClick={() => {
-                  trackEvent('walkthrough_video_click', { action: 'open_modal' });
-                  setIsVideoModalOpen(true);
-                }}
-                className="relative aspect-video rounded-xl sm:rounded-2xl overflow-hidden border border-white/10 bg-slate-950/80 cursor-pointer shadow-2xl group/player flex items-center justify-center"
+          {/* Top Controls Bar: Video Selector + 6-Language Dubbed Audio Selector */}
+          <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 pb-5 border-b border-white/10">
+            {/* Guide Switcher */}
+            <div className="flex flex-wrap gap-2">
+              <button
+                onClick={() => handleSelectVideo('colab')}
+                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                  selectedVideoId === 'colab'
+                    ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-lg shadow-purple-500/25'
+                    : 'bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white border border-white/10'
+                }`}
               >
-                {/* Background Poster Visual */}
-                <div 
-                  className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover/player:scale-105 opacity-60"
-                  style={{ backgroundImage: 'radial-gradient(circle at 50% 50%, #2e1065 0%, #050511 100%)' }}
-                />
+                <Cloud className="w-4 h-4" />
+                <span>1. Connect Colab GPU</span>
+                <span className="text-[10px] opacity-75 font-mono">1:05</span>
+              </button>
 
-                {/* Dark Vignette Overlay */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
+              <button
+                onClick={() => handleSelectVideo('civitai')}
+                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                  selectedVideoId === 'civitai'
+                    ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-lg shadow-purple-500/25'
+                    : 'bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white border border-white/10'
+                }`}
+              >
+                <Key className="w-4 h-4" />
+                <span>2. Get CivitAI API Key</span>
+                <span className="text-[10px] opacity-75 font-mono">0:43</span>
+              </button>
+            </div>
 
-                {/* Center Animated Play Button */}
-                <div className="relative z-10 flex flex-col items-center gap-3">
-                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-tr from-purple-600 to-indigo-500 text-white flex items-center justify-center shadow-2xl shadow-purple-500/50 group-hover/player:scale-110 transition-transform">
-                    <Play className="w-7 h-7 sm:w-9 sm:h-9 ml-1 fill-white" />
+            {/* Audio & Subtitle Language Switcher */}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1.5 text-[11px] text-slate-400 mr-1">
+                <Globe className="w-3.5 h-3.5 text-purple-400" />
+                <span className="font-semibold">Audio & CC:</span>
+              </div>
+              <div className="flex flex-wrap gap-1 p-1 rounded-xl bg-black/50 border border-white/10">
+                {VIDEO_LANGUAGES.map((lang) => (
+                  <button
+                    key={lang.code}
+                    onClick={() => handleSelectLang(lang.code)}
+                    title={lang.label}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                      selectedLang === lang.code
+                        ? 'bg-purple-600 text-white shadow'
+                        : 'text-slate-400 hover:text-white hover:bg-white/5'
+                    }`}
+                  >
+                    {lang.short}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start relative z-10">
+
+            {/* Left: Synchronized Multilingual HTML5 Player */}
+            <div className="lg:col-span-7 flex flex-col">
+              <div
+                ref={containerRef}
+                className="relative rounded-xl sm:rounded-2xl overflow-hidden border border-white/15 bg-black shadow-2xl flex flex-col"
+              >
+                {/* Video Surface */}
+                <div
+                  className="relative aspect-video bg-black cursor-pointer group/vid"
+                  onClick={togglePlay}
+                >
+                  <video
+                    key={currentVideo.videoSrc}
+                    ref={videoRef}
+                    src={currentVideo.videoSrc}
+                    muted
+                    playsInline
+                    preload="metadata"
+                    onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
+                    onTimeUpdate={handleTimeUpdate}
+                    onEnded={handleEnded}
+                    className="w-full h-full object-contain bg-black"
+                  >
+                    <track
+                      key={`${selectedVideoId}-${selectedLang}`}
+                      kind="subtitles"
+                      src={subSrc}
+                      srcLang={selectedLang}
+                      label={VIDEO_LANGUAGES.find((l) => l.code === selectedLang)?.label || 'English'}
+                      default
+                    />
+                  </video>
+
+                  {/* Synchronized Dubbed Audio Track */}
+                  <audio
+                    ref={audioRef}
+                    src={audioSrc}
+                    preload="auto"
+                  />
+
+                  {/* Center Play Overlay when Paused */}
+                  {!isPlaying && (
+                    <div className="absolute inset-0 bg-black/35 flex items-center justify-center transition-opacity">
+                      <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-tr from-purple-600 to-indigo-500 text-white flex items-center justify-center shadow-2xl shadow-purple-500/50 group-hover/vid:scale-110 transition-transform">
+                        <Play className="w-7 h-7 sm:w-9 sm:h-9 ml-1 fill-white" />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Active Language Pill */}
+                  <div className="absolute top-3 left-3 flex items-center gap-2 pointer-events-none">
+                    <span className="px-2.5 py-1 rounded-md bg-black/75 text-purple-300 border border-purple-400/30 text-[10px] font-bold uppercase tracking-wider backdrop-blur-md">
+                      {VIDEO_LANGUAGES.find((l) => l.code === selectedLang)?.label} Audio
+                    </span>
                   </div>
-                  <span className="text-xs sm:text-sm font-bold tracking-wide text-white/90 uppercase bg-black/60 px-3 py-1 rounded-full border border-white/15 backdrop-blur-md">
-                    Watch Backend Video Walkthrough
-                  </span>
                 </div>
 
-                {/* Duration Badge */}
-                <div className="absolute bottom-3 right-3 px-2.5 py-1 rounded-md bg-black/80 backdrop-blur-md text-[11px] font-mono text-white flex items-center gap-1.5 border border-white/10">
-                  <Clock className="w-3 h-3 text-purple-400" />
-                  <span>7:45 min</span>
-                </div>
+                {/* Custom Synced Control Bar */}
+                <div className="px-3.5 py-2.5 bg-slate-950/95 border-t border-white/10 flex flex-col gap-2">
+                  {/* Seek Bar */}
+                  <input
+                    type="range"
+                    min={0}
+                    max={duration || 100}
+                    step={0.1}
+                    value={currentTime}
+                    onChange={(e) => seekTo(parseFloat(e.target.value), false)}
+                    className="w-full h-1.5 accent-purple-500 cursor-pointer rounded-lg"
+                    aria-label="Seek video"
+                  />
 
-                {/* Platform Tags */}
-                <div className="absolute top-3 left-3 flex gap-2">
-                  <span className="px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold uppercase tracking-wider backdrop-blur-md">
-                    Google Colab
-                  </span>
-                  <span className="px-2.5 py-1 rounded-md bg-sky-500/20 text-sky-400 border border-sky-500/30 text-[10px] font-bold uppercase tracking-wider backdrop-blur-md">
-                    Kaggle GPU
-                  </span>
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5">
+                      <button
+                        onClick={togglePlay}
+                        className="p-1.5 rounded-lg bg-white/10 hover:bg-purple-600 text-white transition-colors cursor-pointer"
+                        aria-label={isPlaying ? 'Pause' : 'Play'}
+                      >
+                        {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 fill-white" />}
+                      </button>
+
+                      <span className="text-[11px] font-mono text-slate-300">
+                        {formatClock(currentTime)} / {formatClock(duration) || currentVideo.duration}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      {/* Mute & Volume */}
+                      <button
+                        onClick={() => setIsMuted((m) => !m)}
+                        className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                        aria-label={isMuted ? 'Unmute' : 'Mute'}
+                      >
+                        {isMuted || volume === 0 ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                      </button>
+                      <input
+                        type="range"
+                        min={0}
+                        max={1}
+                        step={0.05}
+                        value={isMuted ? 0 : volume}
+                        onChange={(e) => {
+                          setIsMuted(false);
+                          setVolume(parseFloat(e.target.value));
+                        }}
+                        className="hidden sm:block w-16 h-1 accent-purple-500 cursor-pointer"
+                        aria-label="Volume"
+                      />
+
+                      {/* Captions Toggle */}
+                      <button
+                        onClick={() => setShowCaptions((c) => !c)}
+                        className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                          showCaptions
+                            ? 'bg-purple-600/30 text-purple-300 border border-purple-500/40'
+                            : 'text-slate-400 hover:text-white hover:bg-white/10'
+                        }`}
+                        title="Toggle Subtitles"
+                        aria-label="Toggle Subtitles"
+                      >
+                        <Subtitles className="w-4 h-4" />
+                      </button>
+
+                      {/* Fullscreen */}
+                      <button
+                        onClick={handleFullscreen}
+                        className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                        title="Fullscreen"
+                        aria-label="Fullscreen"
+                      >
+                        <Maximize className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
 
-            {/* Right: Video Info & Interactive Timestamps */}
+            {/* Right: Video Info & Clickable Seek Chapters */}
             <div className="lg:col-span-5 flex flex-col text-left">
               <div className="inline-flex items-center gap-2 text-xs font-mono font-bold text-emerald-400 uppercase tracking-wider mb-2">
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                Step-by-Step Cloud GPU Linking
+                {currentVideo.badge}
               </div>
-              
+
               <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight mb-3">
-                How to Connect Google Colab & Kaggle
+                {currentVideo.title}
               </h2>
-              
+
               <p className="text-xs sm:text-sm text-slate-300 leading-relaxed mb-5">
-                Learn how to boot our pre-built Google Colab (Tesla T4) or Kaggle (Dual T4s) server, copy the encrypted Cloudflare tunnel link, and link it directly to your HappyGen Studio desktop, web, or mobile APK.
+                {currentVideo.description}
               </p>
 
-              {/* Video Chapters List */}
+              {/* Interactive Video Chapters List */}
               <div className="space-y-1.5 border-t border-white/10 pt-4">
-                <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">
-                  Video Chapters
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                    Jump to Chapter
+                  </span>
+                  <span className="text-[11px] font-mono text-slate-500 flex items-center gap-1">
+                    <Clock className="w-3 h-3" /> {currentVideo.duration}
+                  </span>
                 </div>
-                {CHAPTERS.map((c, i) => (
-                  <button
-                    key={i}
-                    onClick={() => {
-                      trackEvent('walkthrough_chapter_click', { chapter: c.label, time: c.time });
-                      setIsVideoModalOpen(true);
-                    }}
-                    className="w-full text-left flex items-center gap-2.5 py-1.5 px-2.5 rounded-lg text-xs text-slate-300 hover:text-white hover:bg-white/5 transition-colors cursor-pointer group/item"
-                  >
-                    <span className="font-mono text-purple-400 font-bold text-[11px] min-w-[32px]">{c.time}</span>
-                    <span className="truncate flex-1 group-hover/item:translate-x-0.5 transition-transform">{c.label}</span>
-                    <Play className="w-3 h-3 text-slate-500 group-hover/item:text-purple-400 flex-shrink-0" />
-                  </button>
-                ))}
+                {currentVideo.chapters.map((c, i) => {
+                  const nextSec = currentVideo.chapters[i + 1]?.seconds ?? Infinity;
+                  const isActive = currentTime >= c.seconds && currentTime < nextSec;
+                  return (
+                    <button
+                      key={i}
+                      onClick={() => {
+                        trackEvent('walkthrough_chapter_click', { video: selectedVideoId, chapter: c.label, time: c.time });
+                        seekTo(c.seconds, true);
+                      }}
+                      className={`w-full text-left flex items-center gap-2.5 py-1.5 px-2.5 rounded-lg text-xs transition-colors cursor-pointer group/item ${
+                        isActive
+                          ? 'bg-purple-500/20 text-white border border-purple-500/30'
+                          : 'text-slate-300 hover:text-white hover:bg-white/5'
+                      }`}
+                    >
+                      <span className="font-mono text-purple-400 font-bold text-[11px] min-w-[32px]">{c.time}</span>
+                      <span className="truncate flex-1 group-hover/item:translate-x-0.5 transition-transform">{c.label}</span>
+                      <Play className="w-3 h-3 text-slate-500 group-hover/item:text-purple-400 flex-shrink-0" />
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -197,7 +549,6 @@ export default function WalkthroughPage() {
               animate={{ opacity: 1, y: 0 }}
               className="space-y-4"
             >
-              {/* Direct Notebook Action Banner */}
               <div className="p-4 sm:p-6 rounded-2xl bg-gradient-to-r from-emerald-950/40 via-slate-900 to-slate-950 border border-emerald-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-3.5">
                   <div className="w-11 h-11 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center flex-shrink-0 border border-emerald-500/30">
@@ -221,13 +572,12 @@ export default function WalkthroughPage() {
                 </a>
               </div>
 
-              {/* 4 Steps Grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className="p-5 rounded-2xl bg-slate-950/80 border border-slate-800">
                   <div className="text-xs font-mono font-bold text-emerald-400 mb-2">STEP 01</div>
-                  <h4 className="text-sm font-bold text-white mb-1.5">Verify T4 GPU Runtime</h4>
+                  <h4 className="text-sm font-bold text-white mb-1.5">Pick a GPU (No TPU)</h4>
                   <p className="text-xs text-slate-400 leading-relaxed">
-                    Click <strong>Runtime ➔ Change runtime type</strong> in Colab. Ensure <strong>T4 GPU</strong> is selected, then click Save.
+                    Click <strong>Runtime ➔ Change runtime type</strong>. Pick <strong>T4 GPU</strong> (Google AI Plus, Pro &amp; Ultra unlock stronger GPUs too — just avoid <strong>TPU</strong>), then Save.
                   </p>
                 </div>
 
@@ -235,7 +585,7 @@ export default function WalkthroughPage() {
                   <div className="text-xs font-mono font-bold text-emerald-400 mb-2">STEP 02</div>
                   <h4 className="text-sm font-bold text-white mb-1.5">Run All Cells</h4>
                   <p className="text-xs text-slate-400 leading-relaxed">
-                    Press <kbd className="px-1.5 py-0.5 rounded bg-slate-800 text-[11px] font-mono text-slate-300">Ctrl + F9</kbd> or click <strong>Runtime ➔ Run all</strong>. Colab will prepare the environment in 2-3 minutes.
+                    Press <kbd className="px-1.5 py-0.5 rounded bg-slate-800 text-[11px] font-mono text-slate-300">Ctrl + F9</kbd> or click <strong>Runtime ➔ Run all</strong>. Colab will prepare the environment in 2–3 minutes.
                   </p>
                 </div>
 
@@ -254,7 +604,7 @@ export default function WalkthroughPage() {
                   <div className="text-xs font-mono font-bold text-emerald-400 mb-2">STEP 04</div>
                   <h4 className="text-sm font-bold text-white mb-1.5">Paste in HappyGen Studio</h4>
                   <p className="text-xs text-slate-400 leading-relaxed">
-                    In HappyGen Studio, click <strong>Server ➔ Colab / Kaggle</strong>, paste your tunnel URL, and click <strong>Check Status</strong>.
+                    In HappyGen Studio, click <strong>Server ➔ Colab / Kaggle</strong>, paste your tunnel URL, and click <strong>Test Connection</strong>.
                   </p>
                 </div>
               </div>
@@ -268,7 +618,6 @@ export default function WalkthroughPage() {
               animate={{ opacity: 1, y: 0 }}
               className="space-y-4"
             >
-              {/* Direct Notebook Action Banner */}
               <div className="p-4 sm:p-6 rounded-2xl bg-gradient-to-r from-sky-950/40 via-slate-900 to-slate-950 border border-sky-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-3.5">
                   <div className="w-11 h-11 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center flex-shrink-0 border border-sky-500/30">
@@ -292,7 +641,6 @@ export default function WalkthroughPage() {
                 </a>
               </div>
 
-              {/* 4 Steps Grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className="p-5 rounded-2xl bg-slate-950/80 border border-slate-800">
                   <div className="text-xs font-mono font-bold text-sky-400 mb-2">STEP 01</div>
@@ -366,9 +714,9 @@ export default function WalkthroughPage() {
 
         <TracingBeam className="px-0 sm:px-6">
           <div className="space-y-6 sm:space-y-12">
-            
+
             {/* Guide 1: Stacking LoRAs */}
-            <motion.section 
+            <motion.section
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
@@ -393,7 +741,7 @@ export default function WalkthroughPage() {
             </motion.section>
 
             {/* Guide 2: Inpainting Secrets */}
-            <motion.section 
+            <motion.section
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
@@ -416,7 +764,7 @@ export default function WalkthroughPage() {
             </motion.section>
 
             {/* Guide 3: Performance Optimization */}
-            <motion.section 
+            <motion.section
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
@@ -442,67 +790,6 @@ export default function WalkthroughPage() {
         </TracingBeam>
 
       </div>
-
-      {/* ══════════════════════════════════════════════════════════════
-          VIDEO MODAL PLAYER (Opens when user clicks Play)
-      ══════════════════════════════════════════════════════════════ */}
-      <AnimatePresence>
-        {isVideoModalOpen && (
-          <div 
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/80 backdrop-blur-md animate-in fade-in"
-            onClick={() => setIsVideoModalOpen(false)}
-          >
-            <div 
-              className="relative w-full max-w-4xl bg-slate-900 border border-slate-700 rounded-2xl overflow-hidden shadow-2xl flex flex-col"
-              onClick={e => e.stopPropagation()}
-            >
-              {/* Modal Header */}
-              <div className="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between bg-slate-950">
-                <div className="flex items-center gap-2">
-                  <Play className="w-4 h-4 text-purple-400" />
-                  <span className="font-bold text-sm text-white">Walkthrough: Connecting Colab & Kaggle GPUs</span>
-                </div>
-                <button
-                  onClick={() => setIsVideoModalOpen(false)}
-                  className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              {/* Video Content */}
-              <div className="aspect-video bg-black flex flex-col items-center justify-center relative">
-                {videoEmbedUrl ? (
-                  <iframe
-                    src={videoEmbedUrl}
-                    title="HappyGen Studio Backend Walkthrough"
-                    className="w-full h-full border-0"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                  />
-                ) : (
-                  <div className="p-8 text-center max-w-md">
-                    <div className="w-16 h-16 rounded-full bg-purple-500/20 text-purple-400 flex items-center justify-center mx-auto mb-4 border border-purple-500/30">
-                      <Play className="w-8 h-8 ml-1" />
-                    </div>
-                    <h3 className="text-lg font-bold text-white mb-2">Video Recording in Progress</h3>
-                    <p className="text-xs text-slate-400 mb-5 leading-relaxed">
-                      Follow our interactive step-by-step cards below to connect your free Google Colab or Kaggle backend right now. Once recorded, the final video will stream directly here!
-                    </p>
-                    <button
-                      onClick={() => setIsVideoModalOpen(false)}
-                      className="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs shadow-lg shadow-purple-500/25 transition-all"
-                    >
-                      Follow Step-by-Step Guide
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-      </AnimatePresence>
-
     </div>
   );
 }

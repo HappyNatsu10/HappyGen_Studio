@@ -53,3 +53,4 @@ patch*.py
 scratch/
 jdk-21.0.2/
 jdk-21.zip
+tutorial/

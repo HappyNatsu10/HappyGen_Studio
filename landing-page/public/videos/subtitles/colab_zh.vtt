@@ -1,0 +1,25 @@
+WEBVTT
+
+00:00:00.300 --> 00:00:08.570
+你好！让我们把 HappyGen Studio 连接到免费的 Google Colab GPU。点击右上角的服务器按钮。
+
+00:00:08.770 --> 00:00:15.090
+点击 Open Google Colab Notebook，在浏览器中打开预配置的服务器笔记本。
+
+00:00:15.290 --> 00:00:21.280
+加载完成后，点击顶部菜单的 Runtime，然后选择 Change runtime type。
+
+00:00:21.480 --> 00:00:32.810
+选择 T4 GPU。如果你有 Google AI Plus、Pro 或 Ultra 账号，还可以使用其他 GPU，但请不要选择不支持的 TPU，然后点击 Save。
+
+00:00:33.010 --> 00:00:40.770
+接着点击 Runtime 并选择 Run all，在 Google 的提示框中点击 Run anyway 启动服务器。
+
+00:00:40.970 --> 00:00:48.630
+Colab 会自动连接 GPU 并安装依赖。准备就绪后，向下滚动到最底部的单元格。
+
+00:00:48.830 --> 00:00:55.290
+右键点击标有 Copy This URL 的 Cloudflare 链接，选择复制链接地址。
+
+00:00:55.490 --> 00:01:03.340
+回到 HappyGen Studio，粘贴链接并点击 Test Connection。显示 Connected 后点击关闭，即可开始创作！

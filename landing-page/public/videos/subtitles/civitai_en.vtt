@@ -1,0 +1,19 @@
+WEBVTT
+
+00:00:00.300 --> 00:00:06.940
+Hey there! To download restricted CivitAI models, go ahead and click the server button in the top-right corner.
+
+00:00:07.140 --> 00:00:13.040
+Then click CivitAI Account Security Settings right below the key field to open your account page.
+
+00:00:13.240 --> 00:00:19.830
+Click Add API Key, and switch the permission preset to Read Only—that's all HappyGen Studio needs.
+
+00:00:20.030 --> 00:00:23.470
+Give it a name like HappyGen Studio, then hit Save.
+
+00:00:25.300 --> 00:00:29.900
+Once your key appears, tap the copy icon to grab it, and close the popup.
+
+00:00:33.200 --> 00:00:39.380
+Now head back to HappyGen Studio, paste your key into the field, and click Close. You're all set!

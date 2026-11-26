@@ -20,6 +20,7 @@ import {
 } from 'firebase/auth';
 import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 import { auth, db } from '../config/firebase';
+import { formatAuthError } from '../utils/errorHandler';
 
 const AuthContext = createContext(null);
 
@@ -153,7 +154,7 @@ export function AuthProvider({ children }) {
       return user;
     } catch (error) {
       console.error(error);
-      throw new Error(error.message || 'Failed to create account.');
+      throw new Error(formatAuthError(error, 'Failed to create account.'));
     }
   };
 
@@ -224,10 +225,7 @@ export function AuthProvider({ children }) {
       return user;
     } catch (error) {
       console.error("Login Error:", error);
-      if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
-        throw new Error('Invalid email or password. Please try again.');
-      }
-      throw new Error(error.message || 'An error occurred during sign in.');
+      throw new Error(formatAuthError(error, 'An error occurred during sign in.'));
     }
   };
 
@@ -339,7 +337,7 @@ export function AuthProvider({ children }) {
       return null;
     } catch (error) {
       console.error("Social Auth Error:", error);
-      throw new Error(error.message || 'An error occurred during social sign in.');
+      throw new Error(formatAuthError(error, 'An error occurred during social sign in.'));
     }
   };
 
@@ -584,7 +582,7 @@ export function AuthProvider({ children }) {
       return true;
     } catch (error) {
       console.error(error);
-      throw new Error(error.message || "Failed to change password.");
+      throw new Error(formatAuthError(error, 'Failed to change password.'));
     }
   };
 
@@ -613,10 +611,7 @@ export function AuthProvider({ children }) {
       return true;
     } catch (error) {
       console.error(error);
-      if (error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
-        throw new Error("Incorrect password.");
-      }
-      throw new Error(error.message || "Failed to delete account. You may need to sign in again first.");
+      throw new Error(formatAuthError(error, 'Failed to delete account. You may need to sign in again first.'));
     }
   };
 

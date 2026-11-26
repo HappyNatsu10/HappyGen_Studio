@@ -33,8 +33,7 @@ import { useUpdateStore } from './store/useUpdateStore';
 import { 
   initNotifications, 
   requestNotificationPermission, 
-  getNotificationPermissionStatus, 
-  sendTestNotification 
+  getNotificationPermissionStatus
 } from './services/notificationService';
 
 function MainApp() {
@@ -216,7 +215,11 @@ function MainApp() {
 
 // Simple settings page connected to Zustand
 function SettingsPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const guideLang = ['en', 'es', 'fr', 'ja', 'ko', 'zh'].includes((i18n.language || 'en').slice(0, 2).toLowerCase())
+    ? (i18n.language || 'en').slice(0, 2).toLowerCase()
+    : 'en';
+  const videoGuidesUrl = `https://happygenstudio.online/walkthrough?lang=${guideLang}`;
   const { isAdultMode, setIsAdultMode, setShowBackendModal, setHasSeenTutorial, setHasSeenInteractiveTour, setShowThemeModal, setShowFeedbackModal, adultVaultPin } = useAppStore();
   const { 
     currentVersion, 
@@ -238,13 +241,6 @@ function SettingsPage() {
   const handleEnableNotifications = async () => {
     const granted = await requestNotificationPermission();
     setNotificationStatus(granted ? 'granted' : getNotificationPermissionStatus());
-    if (granted) {
-      await sendTestNotification();
-    }
-  };
-
-  const handleTestNotification = async () => {
-    await sendTestNotification();
   };
 
   const handleCheckUpdateClick = async () => {
@@ -370,19 +366,10 @@ function SettingsPage() {
           </div>
           <div className="flex items-center gap-2">
             {notificationStatus === 'granted' ? (
-              <>
-                <span className="flex items-center gap-1 text-[11px] font-medium text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                  Active
-                </span>
-                <button
-                  type="button"
-                  onClick={handleTestNotification}
-                  className="btn btn-secondary text-[11px] px-2.5 py-1 hover:bg-white/10"
-                >
-                  Test Alert
-                </button>
-              </>
+              <span className="flex items-center gap-1 text-[11px] font-medium text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                Active
+              </span>
             ) : notificationStatus === 'denied' ? (
               <span className="text-[11px] text-rose-400 font-medium bg-rose-500/10 border border-rose-500/20 px-2 py-0.5 rounded-md">
                 Blocked in Browser
@@ -403,8 +390,17 @@ function SettingsPage() {
       {/* App Walkthrough */}
       <div className="card p-4">
         <div className="text-[13px] font-medium mb-1" style={{ color: 'var(--text-primary)' }}>{t('settings.helpTitle', 'Help & Tutorials')}</div>
-        <p className="text-[11px] mb-3" style={{ color: 'var(--text-tertiary)' }}>{t('settings.helpDesc', 'Replay the introductory guide or take an interactive tour.')}</p>
+        <p className="text-[11px] mb-3" style={{ color: 'var(--text-tertiary)' }}>{t('settings.helpDesc', 'Watch multilingual setup guides, replay the welcome guide, or take an interactive tour.')}</p>
         <div className="flex flex-col gap-2">
+          <a
+            href={videoGuidesUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn btn-primary w-full text-[12px] py-2 cursor-pointer transition-colors flex items-center justify-center gap-2 font-medium"
+          >
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+            {t('settings.videoGuides', 'Watch Video Setup Guides (Colab & CivitAI)')}
+          </a>
           <button onClick={() => setShowDocs(true)} className="btn btn-secondary w-full text-[12px] py-2 cursor-pointer transition-colors hover:bg-white/10 flex items-center justify-center gap-2">
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
             {t('settings.systemDocs', 'System Documentation')}

@@ -3,11 +3,12 @@ import { Brush, Loader2, AlertCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import InpaintCanvas from './generate/InpaintCanvas';
 import PromptEditor from './generate/PromptEditor';
-import { inpaintImage } from '../services/aiService';
+import { inpaintImage, initGeneration } from '../services/aiService';
 import ImageUploadZone from './generate/ImageUploadZone';
 import ImageViewerModal from './common/ImageViewerModal';
 import { Maximize2 } from 'lucide-react';
 import ErrorCard from './common/ErrorCard';
+import { isCancelledError } from '../utils/errorHandler';
 
 import useAppStore from '../store/useAppStore';
 import useWorkspaceStore from '../store/useWorkspaceStore';
@@ -44,6 +45,7 @@ export default function InpaintStudio() {
       return;
     }
 
+    initGeneration();
     setIsGenerating(true);
     requestNotificationPermission().catch(() => {});
     setError(null);
@@ -55,8 +57,11 @@ export default function InpaintStudio() {
       
       // Get exact image dimensions to prevent squashing/scaling
       const img = new Image();
-      img.src = sourceImage;
-      await new Promise(resolve => { img.onload = resolve; });
+      await new Promise((resolve, reject) => {
+        img.onload = resolve;
+        img.onerror = () => reject(new Error('Could not read the uploaded image. Please try another file.'));
+        img.src = sourceImage;
+      });
       const width = img.naturalWidth || aspectRatio?.w || 1024;
       const height = img.naturalHeight || aspectRatio?.h || 1024;
       const { denoisingStrength } = useGenerateStore.getState();
@@ -87,7 +92,7 @@ export default function InpaintStudio() {
         count: images.length
       });
     } catch (err) {
-      setError(err);
+      if (!isCancelledError(err)) setError(err);
     } finally {
       setIsGenerating(false);
     }

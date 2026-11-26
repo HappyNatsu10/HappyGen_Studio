@@ -214,14 +214,3 @@ export const getNotificationPermissionStatus = () => {
   return 'unsupported';
 };
 
-/**
- * Sends a test notification to verify laptop desktop banners and chime audio
- */
-export const sendTestNotification = async () => {
-  await notifyGenerationDone({
-    title: '🔔 Desktop Alert Active',
-    body: 'Laptop notifications and audio alerts are working on your device!',
-    count: 1
-  });
-};
-

@@ -1,14 +1,15 @@
 import React from 'react';
-import { AlertOctagon, RotateCw, MessageSquare, Terminal } from 'lucide-react';
+import { AlertOctagon, RotateCw, MessageSquare, Terminal, Check, RefreshCw } from 'lucide-react';
 import { isDevEnvironment } from '../../utils/errorHandler';
 
 export default class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { 
-      hasError: false, 
-      error: null, 
-      errorInfo: null 
+    this.state = {
+      hasError: false,
+      error: null,
+      errorInfo: null,
+      reportCopied: false,
     };
   }
 
@@ -20,6 +21,10 @@ export default class ErrorBoundary extends React.Component {
     this.setState({ errorInfo });
     console.error('[ErrorBoundary caught error]:', error, errorInfo);
   }
+
+  handleRecover = () => {
+    this.setState({ hasError: false, error: null, errorInfo: null, reportCopied: false });
+  };
 
   handleReload = () => {
     window.location.reload();
@@ -33,14 +38,18 @@ export default class ErrorBoundary extends React.Component {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          content: `🚨 **Crash Report**: ${this.state.error?.message || 'Unknown'}\n\`\`\`\n${(this.state.errorInfo?.componentStack || '').slice(0, 1500)}\n\`\`\``
-        })
+          content: `🚨 **Crash Report**: ${this.state.error?.message || 'Unknown'}\n\`\`\`\n${(this.state.errorInfo?.componentStack || '').slice(0, 1500)}\n\`\`\``,
+        }),
       }).catch(() => {});
     }
-    
-    // Copy to clipboard as fallback
-    navigator.clipboard?.writeText(reportText);
-    alert('Crash report details copied to clipboard. You can paste this in Discord or GitHub!');
+
+    try {
+      navigator.clipboard?.writeText(reportText);
+    } catch {
+      // ignore clipboard errors
+    }
+    this.setState({ reportCopied: true });
+    setTimeout(() => this.setState({ reportCopied: false }), 3000);
   };
 
   render() {
@@ -68,6 +77,13 @@ export default class ErrorBoundary extends React.Component {
               )}
               <div className="flex gap-3 pt-2">
                 <button
+                  onClick={this.handleRecover}
+                  className="btn btn-secondary px-4 py-2 text-xs flex items-center gap-2 cursor-pointer font-semibold"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>Try Recovering</span>
+                </button>
+                <button
                   onClick={this.handleReload}
                   className="btn btn-primary px-4 py-2 text-xs flex items-center gap-2 cursor-pointer font-bold"
                 >
@@ -87,13 +103,13 @@ export default class ErrorBoundary extends React.Component {
             <div className="w-12 h-12 rounded-2xl bg-rose-500/15 border border-rose-500/30 mx-auto flex items-center justify-center text-rose-400">
               <AlertOctagon className="w-6 h-6" />
             </div>
-            
+
             <div className="space-y-1">
               <h3 className="text-lg font-bold text-white tracking-tight">
                 Something went wrong in this section
               </h3>
               <p className="text-xs text-slate-400 leading-relaxed">
-                An unexpected display issue occurred. You can safely reload the studio to continue your work.
+                An unexpected display issue occurred. You can try recovering without losing your work, or reload the studio.
               </p>
             </div>
 
@@ -101,13 +117,21 @@ export default class ErrorBoundary extends React.Component {
               <span className="font-semibold text-slate-200 block text-[11px] uppercase tracking-wider">
                 How to fix this:
               </span>
-              <p>Click below to reload. If the problem continues, please report it so we can issue an update.</p>
+              <p>Tap Try Again first. If the issue persists, reload the studio or copy the crash report to share with support.</p>
             </div>
 
-            <div className="flex gap-2 justify-center pt-2">
+            <div className="flex flex-wrap gap-2 justify-center pt-2">
+              <button
+                onClick={this.handleRecover}
+                className="btn btn-primary px-4 py-2 text-xs font-semibold flex items-center gap-2 cursor-pointer shadow-md"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Try Again</span>
+              </button>
+
               <button
                 onClick={this.handleReload}
-                className="btn btn-primary px-4 py-2 text-xs font-semibold flex items-center gap-2 cursor-pointer shadow-md"
+                className="btn btn-secondary px-4 py-2 text-xs font-semibold flex items-center gap-2 cursor-pointer text-slate-200 hover:text-white"
               >
                 <RotateCw className="w-3.5 h-3.5" />
                 <span>Reload Studio</span>
@@ -117,8 +141,17 @@ export default class ErrorBoundary extends React.Component {
                 onClick={this.handleReport}
                 className="btn btn-secondary px-4 py-2 text-xs flex items-center gap-2 cursor-pointer text-slate-300 hover:text-white"
               >
-                <MessageSquare className="w-3.5 h-3.5" />
-                <span>Report Issue</span>
+                {this.state.reportCopied ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-400" />
+                    <span className="text-emerald-400">Report Copied!</span>
+                  </>
+                ) : (
+                  <>
+                    <MessageSquare className="w-3.5 h-3.5" />
+                    <span>Copy Report</span>
+                  </>
+                )}
               </button>
             </div>
           </div>

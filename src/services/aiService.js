@@ -107,8 +107,32 @@ export const cancelGeneration = () => {
     // Ignore error
   }
 };
+const formatBackendCatchError = (err, backendUrl, context = 'generation') => {
+  if (err?.name === 'AbortError' || globalAbortController?.signal?.aborted) {
+    const cancelErr = new Error('Generation cancelled');
+    cancelErr.name = 'AbortError';
+    return cancelErr;
+  }
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return new Error('You appear to be offline. Please check your internet connection.');
+  }
+  let errorMessage = err?.message || 'Connection failed';
+  const lower = errorMessage.toLowerCase();
+  const isRemoteTunnel = /trycloudflare\.com|ngrok|loca\.lt/i.test(backendUrl || '');
+  if (lower.includes('failed to fetch') || lower.includes('networkerror')) {
+    if (isRemoteTunnel) {
+      errorMessage = context === 'generation'
+        ? 'Connection dropped. If you just changed models, the backend might still be downloading it (Cloudflare proxies timeout after 100s), or your Colab/Kaggle session disconnected.'
+        : 'Connection dropped. The backend may still be loading the model or your Colab/Kaggle session may have disconnected.';
+    } else {
+      errorMessage = `Connection refused at ${backendUrl}. Make sure your backend server is running or connect a Colab/Kaggle GPU.`;
+    }
+  }
+  return new Error(`Backend Error (${backendUrl}): ${errorMessage}`);
+};
+
 const asyncFetch = async (url, options) => {
-  if (!globalAbortController) {
+  if (!globalAbortController || globalAbortController.signal.aborted) {
     globalAbortController = new AbortController();
   }
   if (!options) options = {};
@@ -118,15 +142,25 @@ const asyncFetch = async (url, options) => {
   try {
     const res = await fetch(url, options);
     if (!res.ok) {
-      const errData = await res.json().catch(() => ({}));
-      throw new Error(errData.error || errData.message || errData.detail || `Server returned HTTP ${res.status}`);
+      const contentType = res.headers.get('content-type') || '';
+      if (contentType.includes('application/json')) {
+        const errData = await res.json().catch(() => ({}));
+        const detail = errData.error || errData.message || errData.detail || '';
+        throw new Error(detail ? `${detail} (HTTP ${res.status})` : `Server returned HTTP ${res.status}`);
+      }
+      const rawText = await res.text().catch(() => '');
+      const statusHint = res.status === 530 ? 'Cloudflare Tunnel unreachable (Error 1033 / HTTP 530)'
+        : res.status === 524 ? 'Cloudflare Gateway Timeout (HTTP 524)'
+        : res.status === 502 ? 'Bad Gateway (HTTP 502)'
+        : res.status === 503 ? 'Service Unavailable (HTTP 503)'
+        : `Server returned HTTP ${res.status}`;
+      const snippet = rawText && !rawText.trim().startsWith('<') ? ` — ${rawText.slice(0, 180)}` : '';
+      throw new Error(`${statusHint}${snippet}`);
     }
     const data = await res.json();
     return data;
   } finally {
     activeGenerations--;
-    // We don't nullify globalAbortController here anymore, 
-    // so it survives across multiple batch requests.
   }
 };
 
@@ -222,7 +256,7 @@ export const generateImageAI = async ({
             fileName: baseModel.version?.fileName || baseModel.fileName,
             downloadUrl: baseModel.version?.downloadUrl || baseModel.downloadUrl,
             architecture: baseModel.version?.baseModel || baseModel.baseModel || "SDXL 1.0"
-          } : (baseModel || engine),
+          } : (baseModel || ''),
           loras: loras.map(l => ({
             name: l.id || l.name,
             weight: l.weight ?? 0.8,
@@ -258,11 +292,7 @@ export const generateImageAI = async ({
         if (data.source) usedEngineName = data.source;
       }
     } catch (err) {
-      let errorMessage = err.message || "Connection failed";
-      if (errorMessage.includes("Failed to fetch") || errorMessage.includes("NetworkError")) {
-        errorMessage = "Connection dropped. If you just changed models, the backend might still be downloading it. Cloudflare/proxies often timeout after 100s. Please wait 1-2 minutes and try again.";
-      }
-      throw new Error(`Backend Error (${backendUrl}): ${errorMessage}`);
+      throw formatBackendCatchError(err, backendUrl, 'generation');
     }
 
     if (!imageUrl) {
@@ -337,11 +367,7 @@ export const interrogateImage = async ({ sourceImage, model = 'clip' }) => {
     if (data.caption) return data.caption;
     throw new Error('No caption returned from the server.');
   } catch (err) {
-    let errorMessage = err.message || "Connection failed";
-    if (errorMessage.includes("Failed to fetch") || errorMessage.includes("NetworkError")) {
-      errorMessage = "Connection dropped. The interrogation may take a while on the first run as the model loads. Please try again.";
-    }
-    throw new Error(`Backend Error (${backendUrl}): ${errorMessage}`);
+    throw formatBackendCatchError(err, backendUrl, 'interrogate');
   }
 };
 
@@ -372,11 +398,7 @@ export const upscaleImageAI = async ({ sourceImage, scale = 2, upscalerName = "R
     }
     throw new Error("No image data returned from upscaler.");
   } catch (err) {
-    let errorMessage = err.message || "Connection failed";
-    if (errorMessage.includes("Failed to fetch") || errorMessage.includes("NetworkError")) {
-      errorMessage = "Connection dropped. Upscaling may take a while on first use as the model loads. Please try again.";
-    }
-    throw new Error(`Backend Error (${backendUrl}): ${errorMessage}`);
+    throw formatBackendCatchError(err, backendUrl, 'upscale');
   }
 };
 
@@ -489,11 +511,7 @@ export const generateImg2Img = async ({
         });
       }
     } catch (err) {
-      let errorMessage = err.message || "Connection failed";
-      if (errorMessage.includes("Failed to fetch") || errorMessage.includes("NetworkError")) {
-        errorMessage = "Connection dropped. If you just changed models, the backend might still be downloading it. Cloudflare/proxies often timeout after 100s. Please wait 1-2 minutes and try again.";
-      }
-      throw new Error(`Backend Error (${backendUrl}): ${errorMessage}`);
+      throw formatBackendCatchError(err, backendUrl, 'generation');
     }
   }
 
@@ -537,11 +555,7 @@ export const faceFixImage = async ({ sourceImage, prompt, engine = "GFPGAN", bas
     }
     throw new Error("No image data returned from face fix.");
   } catch (err) {
-    let errorMessage = err.message || "Connection failed";
-    if (errorMessage.includes("Failed to fetch") || errorMessage.includes("NetworkError")) {
-      errorMessage = "Connection dropped. Face fix may take a while on first use as the model loads. Please try again.";
-    }
-    throw new Error(`Backend Error (${backendUrl}): ${errorMessage}`);
+    throw formatBackendCatchError(err, backendUrl, 'facefix');
   }
 };
 
@@ -628,7 +642,7 @@ export const inpaintImage = async ({
     }
     throw new Error("No image data returned from inpaint.");
   } catch (err) {
-    throw new Error(`Backend Error (${backendUrl}): ${err.message || "Connection failed"}. Check your server.`);
+    throw formatBackendCatchError(err, backendUrl, 'inpaint');
   }
 };
 
