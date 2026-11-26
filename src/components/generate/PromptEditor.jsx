@@ -1,5 +1,5 @@
 import React from 'react';
-import { Wand2, Lightbulb } from 'lucide-react';
+import { Wand2, Lightbulb, SlidersHorizontal, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import ImageToPromptModal from './ImageToPromptModal';
 
@@ -7,6 +7,15 @@ const QUICK_TAGS = [
   '1girl', 'solo', 'masterpiece', 'best quality', 'detailed eyes',
   'long hair', 'smile', 'outdoors', 'night sky',
   'school uniform', 'fantasy armor', 'dynamic pose', 'close-up portrait',
+];
+
+const WEIGHT_SNIPPETS = [
+  { label: '+ 1.1×', desc: 'Light boost', wrap: (s) => s.includes(' ') ? `(${s})+` : `${s}+`, sample: 'cinematic lighting+' },
+  { label: '++ 1.21×', desc: 'Strong boost', wrap: (s) => s.includes(' ') ? `(${s})++` : `${s}++`, sample: '(detailed eyes)++' },
+  { label: '( )1.3', desc: 'Exact boost', wrap: (s) => `(${s})1.3`, sample: '(golden hour)1.3' },
+  { label: '- 0.9×', desc: 'Tone down', wrap: (s) => s.includes(' ') ? `(${s})-` : `${s}-`, sample: '(crowd)-' },
+  { label: '( )0.6', desc: 'Soften', wrap: (s) => `(${s})0.6`, sample: '(background blur)0.6' },
+  { label: '.blend()', desc: 'Mix styles', wrap: (s) => `("${s}", "oil painting").blend(0.7, 0.3)`, sample: '("anime", "watercolor").blend(0.7, 0.3)' },
 ];
 
 export default function PromptEditor({
@@ -19,6 +28,31 @@ export default function PromptEditor({
 }) {
   const { t } = useTranslation();
   const [isPromptModalOpen, setIsPromptModalOpen] = React.useState(false);
+  const [showWeightGuide, setShowWeightGuide] = React.useState(false);
+  const textareaRef = React.useRef(null);
+
+  const handleApplyWeight = (snippet) => {
+    const el = textareaRef.current;
+    if (el && el.selectionStart !== el.selectionEnd) {
+      const start = el.selectionStart;
+      const end = el.selectionEnd;
+      const selected = prompt.slice(start, end).trim();
+      if (selected) {
+        const wrapped = snippet.wrap(selected);
+        const next = prompt.slice(0, start) + wrapped + prompt.slice(end);
+        setPrompt(next);
+        requestAnimationFrame(() => {
+          el.focus();
+          el.setSelectionRange(start, start + wrapped.length);
+        });
+        return;
+      }
+    }
+    setPrompt((prev) => {
+      const trimmed = prev.trim();
+      return trimmed ? `${trimmed}, ${snippet.sample}` : snippet.sample;
+    });
+  };
 
   const handleAppendTag = (tag) => {
     setPrompt(prev => {
@@ -46,25 +80,95 @@ export default function PromptEditor({
     <div className="space-y-3">
       {/* Main Prompt */}
       <div>
-        <div className="flex items-center justify-between mb-1.5">
-          <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between mb-1.5 gap-2">
+          <div className="flex items-center flex-wrap gap-2">
             <label className="text-[12px] font-medium" style={{ color: 'var(--text-secondary)' }}>
               {t('viewer.prompt', 'Prompt')}
             </label>
             <button
+              type="button"
               onClick={() => setIsPromptModalOpen(true)}
-              className="text-[10px] font-medium px-2 py-1 rounded bg-purple-500/10 text-purple-400 hover:bg-purple-500/20 hover:text-purple-300 transition-colors flex items-center gap-1"
+              className="text-[10px] font-medium px-2 py-1 rounded bg-purple-500/10 text-purple-400 hover:bg-purple-500/20 hover:text-purple-300 transition-colors flex items-center gap-1 cursor-pointer"
             >
               <Lightbulb className="w-3 h-3" />
               {t('viewer.imageToPrompt', 'Image To Prompt')}
             </button>
+            <button
+              type="button"
+              onClick={() => setShowWeightGuide((v) => !v)}
+              className={`text-[10px] font-medium px-2 py-1 rounded transition-colors flex items-center gap-1 cursor-pointer ${
+                showWeightGuide
+                  ? 'bg-indigo-500/25 text-indigo-300 border border-indigo-400/40'
+                  : 'bg-indigo-500/10 text-indigo-400 hover:bg-indigo-500/20 hover:text-indigo-300'
+              }`}
+              title={t('promptEditor.weightGuideTitle', 'Prompt Weight Styling Guide')}
+            >
+              <SlidersHorizontal className="w-3 h-3" />
+              {t('promptEditor.weightGuide', 'Weight Guide')}
+            </button>
           </div>
-          <span className="text-[10px] font-mono" style={{ color: 'var(--text-tertiary)' }}>
+          <span className="text-[10px] font-mono shrink-0" style={{ color: 'var(--text-tertiary)' }}>
             {prompt.length} {t('promptEditor.chars', 'chars')}
           </span>
         </div>
+
+        {/* Inline Collapsible Prompt Weight Styling Guide */}
+        {showWeightGuide && (
+          <div className="mb-2.5 p-3 rounded-xl bg-[var(--surface-2)] border border-indigo-500/30 text-[11px] space-y-2.5 shadow-sm">
+            <div className="flex items-center justify-between gap-2">
+              <div className="font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
+                <SlidersHorizontal className="w-3.5 h-3.5 text-indigo-400" />
+                <span>{t('promptEditor.weightGuideTitle', 'Prompt Weight Styling')}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowWeightGuide(false)}
+                className="p-0.5 rounded text-[var(--text-tertiary)] hover:text-[var(--text-primary)] cursor-pointer"
+                aria-label="Close weight guide"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+              {t('promptEditor.weightGuideHint', 'Highlight text in your prompt and click a chip below to wrap it (or click to insert a sample). Stay between 0.6 and 1.4 to avoid artifacts.')}
+            </p>
+
+            {/* Clickable Compel Syntax Chips */}
+            <div className="flex flex-wrap gap-1.5">
+              {WEIGHT_SNIPPETS.map((s) => (
+                <button
+                  key={s.label}
+                  type="button"
+                  onClick={() => handleApplyWeight(s)}
+                  title={`${s.desc} — e.g. ${s.sample}`}
+                  className="px-2 py-1 rounded-lg bg-[var(--surface-0)] hover:bg-indigo-500/15 border border-[var(--border-subtle)] hover:border-indigo-400/40 text-[10px] font-mono text-[var(--text-primary)] transition-colors cursor-pointer flex items-center gap-1"
+                >
+                  <span className="text-indigo-400 font-bold">{s.label}</span>
+                  <span style={{ color: 'var(--text-tertiary)' }}>{s.desc}</span>
+                </button>
+              ))}
+            </div>
+
+            {/* Backend Syntax Reference */}
+            <div className="pt-1.5 border-t border-[var(--border-subtle)] space-y-1 text-[10px] leading-snug" style={{ color: 'var(--text-tertiary)' }}>
+              <div>
+                <strong className="text-indigo-400">Colab / Kaggle (SDXL &amp; SD 1.5 — Compel):</strong>{' '}
+                <code className="text-[var(--text-primary)]">word+</code>, <code className="text-[var(--text-primary)]">(phrase)++</code>, <code className="text-[var(--text-primary)]">(phrase)1.3</code> <em>(no colon)</em>, <code className="text-[var(--text-primary)]">word-</code>
+              </div>
+              <div>
+                <strong className="text-amber-400">Flux &amp; Anima:</strong> Use plain natural language (T5 encoder ignores weight symbols).
+              </div>
+              <div>
+                <strong className="text-sky-400">Local A1111 / Forge:</strong> Use colon syntax <code className="text-[var(--text-primary)]">(word:1.3)</code>, <code className="text-[var(--text-primary)]">((word))</code>, or <code className="text-[var(--text-primary)]">[word]</code>.
+              </div>
+            </div>
+          </div>
+        )}
+
         <div className="relative">
           <textarea
+            ref={textareaRef}
             spellCheck={false}
             value={prompt}
             onInput={e => setPrompt(e.target.value)}

@@ -1,10 +1,28 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Layers, Brush, Bell, Video, ShieldCheck, 
-  Search, Download, Check, Sparkles, CheckCircle2,
-  Lock, Unlock, Fingerprint
+  Check, Sparkles, Copy, ScanSearch, ArrowRight
 } from 'lucide-react';
+
+const IMAGE_TO_PROMPT_MODES = {
+  anime: {
+    label: 'Anime Tags (WD14)',
+    badge: 'Best for SDXL Anime / Pony',
+    output: '1girl, solo, white silk cheongsam, qipao, crimson floral embroidery, black hair, updo, hair ornament, sitting, carved wooden chair, courtyard window, soft sunlight, warm atmosphere, masterpiece, highres'
+  },
+  realistic: {
+    label: 'Realistic Text (CLIP)',
+    badge: 'Best for Photorealistic',
+    output: 'elegant young woman wearing an embroidered white silk cheongsam sitting in a vintage rosewood chair beside a sunlit traditional courtyard window, soft natural lighting, shallow depth of field, 85mm lens'
+  },
+  vlm: {
+    label: 'Detailed (VLM)',
+    badge: 'Best for Flux / Anima',
+    output: 'A refined portrait of a young woman seated gracefully in an ornate carved rosewood armchair inside a sunlit traditional courtyard room. She wears a fitted white silk cheongsam accented with delicate crimson floral embroidery, illuminated by soft directional window light.'
+  }
+};
 
 /* ──────────────────────────────────────────────────────────────
    Exact Bento Grid Feature Showcase matching media_1792512934090.png
@@ -69,10 +87,15 @@ const CIVITAI_TABS_DATA = {
 
 export function WorkstationBentoGrid() {
   const [activeTab, setActiveTab] = useState('Checkpoint');
-  const [denoise, setDenoise] = useState(0.65);
-  const [motionBucket, setMotionBucket] = useState(127);
-  const [isLocked, setIsLocked] = useState(true);
   const [simulatingBatch, setSimulatingBatch] = useState(false);
+  const [img2PromptMode, setImg2PromptMode] = useState('anime');
+  const [copiedImg2Prompt, setCopiedImg2Prompt] = useState(false);
+
+  const handleCopyImg2Prompt = () => {
+    navigator.clipboard.writeText(IMAGE_TO_PROMPT_MODES[img2PromptMode].output);
+    setCopiedImg2Prompt(true);
+    setTimeout(() => setCopiedImg2Prompt(false), 1800);
+  };
 
   const triggerSimulation = () => {
     if (simulatingBatch) return;
@@ -449,6 +472,131 @@ export function WorkstationBentoGrid() {
             >
               Face ID / Touch ID
             </span>
+          </div>
+        </div>
+
+        {/* ══════════════════════════════════════════════
+            CARD 6 (FULL WIDTH, SPAN 3 COLS):
+            Image-to-Prompt Reverse Engineering (3 AI Modes)
+        ══════════════════════════════════════════════ */}
+        <div 
+          className="md:col-span-3 rounded-[20px] sm:rounded-[24px] p-4 sm:p-7 lg:p-8 transition-all duration-300 hover:border-pink-500/40"
+          style={{
+            background: '#070914',
+            border: '1px solid rgba(255, 255, 255, 0.08)',
+            boxShadow: '0 20px 60px -15px rgba(0, 0, 0, 0.7)'
+          }}
+        >
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            {/* Left Copy & Sample Source Image */}
+            <div className="lg:col-span-5 flex flex-col gap-4">
+              <div>
+                <div className="flex items-center gap-2 mb-3">
+                  <span 
+                    className="inline-flex items-center gap-1.5 px-3 py-0.5 sm:px-3.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-semibold"
+                    style={{
+                      background: 'rgba(236, 72, 153, 0.14)',
+                      border: '1px solid rgba(236, 72, 153, 0.35)',
+                      color: '#f472b6'
+                    }}
+                  >
+                    <ScanSearch className="w-3.5 h-3.5" />
+                    <span>Reverse Prompting</span>
+                  </span>
+                  <span className="text-[11px] font-mono text-slate-400">3 Extraction Engines</span>
+                </div>
+
+                <h3 className="text-xl sm:text-2xl lg:text-3xl font-black text-white mb-2 tracking-tight">
+                  Image-to-Prompt Extractor
+                </h3>
+                <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
+                  Drop any reference artwork or photo into the Prompt Editor and reverse-engineer its exact tags, lighting, and composition in seconds. Switch between <strong className="text-slate-200">Anime Tags (WD14)</strong>, <strong className="text-slate-200">Realistic Text (CLIP)</strong>, and <strong className="text-slate-200">Detailed Vision (VLM)</strong> — then click <em>Use Prompt</em> to remix it immediately.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-3 p-2.5 rounded-xl bg-[#0c1022] border border-white/10">
+                <img
+                  src="/studio/anime-cheongsam.jpg"
+                  alt="Sample Reference Image"
+                  className="w-16 h-16 sm:w-20 sm:h-20 rounded-lg object-cover border border-white/10 shrink-0"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-bold text-white mb-0.5">Sample Reference Image</div>
+                  <div className="text-[11px] text-slate-400 leading-snug">
+                    Toggle the 3 extraction modes on the right to see how HappyGen Studio formats prompts for Anime, Photorealistic, or Flux/Anima models.
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Interactive Output Preview */}
+            <div 
+              className="lg:col-span-7 rounded-xl sm:rounded-2xl p-3.5 sm:p-5 flex flex-col gap-3.5"
+              style={{
+                background: '#0c1022',
+                border: '1px solid rgba(255, 255, 255, 0.08)'
+              }}
+            >
+              {/* Mode Switcher Tabs */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap gap-1.5">
+                  {Object.entries(IMAGE_TO_PROMPT_MODES).map(([key, mode]) => {
+                    const isActive = img2PromptMode === key;
+                    return (
+                      <button
+                        key={key}
+                        onClick={() => setImg2PromptMode(key)}
+                        className="px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer"
+                        style={{
+                          background: isActive ? '#db2777' : '#141834',
+                          color: isActive ? '#ffffff' : '#94a3b8',
+                          boxShadow: isActive ? '0 4px 14px rgba(219, 39, 119, 0.35)' : 'none'
+                        }}
+                      >
+                        {mode.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <button
+                  onClick={handleCopyImg2Prompt}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-[11px] font-semibold text-slate-300 hover:text-white transition-colors cursor-pointer"
+                >
+                  {copiedImg2Prompt ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copiedImg2Prompt ? 'Copied!' : 'Copy Sample'}</span>
+                </button>
+              </div>
+
+              {/* Extracted Prompt Box */}
+              <div className="p-3.5 sm:p-4 rounded-xl bg-[#070a16] border border-white/10 min-h-[116px] flex flex-col justify-between gap-3">
+                <AnimatePresence mode="wait">
+                  <motion.p
+                    key={img2PromptMode}
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.15 }}
+                    className="text-xs sm:text-[13px] font-mono leading-relaxed text-pink-100/90"
+                  >
+                    {IMAGE_TO_PROMPT_MODES[img2PromptMode].output}
+                  </motion.p>
+                </AnimatePresence>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/5 text-[11px]">
+                  <span className="font-mono text-pink-400 font-semibold">
+                    {IMAGE_TO_PROMPT_MODES[img2PromptMode].badge}
+                  </span>
+                  <Link
+                    to="/walkthrough#image-to-prompt"
+                    className="inline-flex items-center gap-1 font-bold text-indigo-400 hover:text-indigo-300 transition-colors"
+                  >
+                    <span>Read Image-to-Prompt &amp; Prompt Weight Guide</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 

@@ -97,7 +97,7 @@ export default function LandingPage() {
             
             {/* Subtitle (Technical, Grounded, No Clichés) */}
             <motion.p variants={fadeInUp} className="text-xs min-[400px]:text-sm sm:text-lg md:text-xl text-slate-400 mb-6 sm:mb-8 max-w-3xl mx-auto leading-relaxed px-1">
-              Run SDXL base models, multi-LoRA dynamic stacks, inpainting, and motion pipelines directly on your GPU or connect free Google Colab & Kaggle cloud GPU instances. Uncensored, 100% offline-ready, and forever open source.
+              Run SDXL &amp; Flux models, multi-LoRA stacks, Image-to-Prompt reverse engineering, inpainting, and motion pipelines directly on your GPU or free Google Colab &amp; Kaggle cloud GPUs. Uncensored, 100% offline-ready, and forever open source.
             </motion.p>
             
             {/* Direct OS-Detected Download Action */}
@@ -114,14 +114,14 @@ export default function LandingPage() {
               <button 
                 onClick={(e) => {
                   e.preventDefault();
-                  trackEvent('cta_click', { cta_label: 'Explore Workstation Demo', location: 'hero' });
+                  trackEvent('cta_click', { cta_label: 'Preview Studio UI', location: 'hero' });
                   document.getElementById('demo')?.scrollIntoView({ behavior: 'smooth' });
                   window.history.replaceState(null, '', window.location.pathname);
                 }} 
                 className="px-6 py-3.5 sm:px-10 sm:py-4 text-sm sm:text-base font-bold flex items-center gap-2.5 w-full sm:w-auto justify-center rounded-2xl border border-slate-700 bg-slate-900/70 hover:bg-slate-800 text-slate-200 transition-all hover:text-white cursor-pointer"
               >
                 <Eye className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-400" />
-                <span>Explore Workstation Demo</span>
+                <span>Preview Studio UI</span>
               </button>
             </motion.div>
 

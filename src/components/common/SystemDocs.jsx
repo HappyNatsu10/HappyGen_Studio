@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Server, Cpu, Key, FileText, Zap, BookOpen, DownloadCloud } from 'lucide-react';
+import { Server, Cpu, Key, FileText, Zap, BookOpen, DownloadCloud, SlidersHorizontal } from 'lucide-react';
 
 export default function SystemDocs() {
   const { t } = useTranslation();
@@ -80,12 +80,34 @@ export default function SystemDocs() {
         </div>
       </section>
 
-      {/* VLM Proxy */}
+      {/* Prompt Weight Styling */}
       <section className="space-y-3">
         <h3 className="text-lg font-semibold text-[var(--text-primary)] flex items-center gap-2">
-          <FileText className="w-5 h-5 text-pink-400" /> {t('docs.vlm.title', 'Interrogation (VLM Proxy)')}
+          <SlidersHorizontal className="w-5 h-5 text-indigo-400" /> {t('docs.weights.title', 'Prompt Weight Styling')}
         </h3>
-        <p>{t('docs.vlm.desc', 'The "Extract Prompt" (Interrogate) feature uses a Vision Language Model to analyze an uploaded image and extract a descriptive prompt. To protect API secrets, this feature proxies the request through a Vercel Serverless Function which securely authenticates with Google\'s Gemini VLM APIs.')}</p>
+        <p>{t('docs.weights.desc', 'Fine-tune how strongly the model focuses on specific words or phrases inside your prompt. You can also open the Weight Guide right above the Prompt box to wrap highlighted text in one click.')}</p>
+        <div className="bg-[var(--surface-2)] border border-[var(--border-subtle)] rounded-xl p-4 space-y-2 text-xs">
+          <div>
+            <strong className="text-indigo-400">Colab / Kaggle Cloud GPU (Compel — SDXL &amp; SD 1.5):</strong>{' '}
+            Use <code>word+</code> (1.1×), <code>(multi word)++</code> (1.21×), <code>(phrase)1.3</code> <em>(no colon)</em>, <code>word-</code> (0.9×), or <code>(&quot;style A&quot;, &quot;style B&quot;).blend(0.7, 0.3)</code>. Long prompts over 77 tokens are supported automatically.
+          </div>
+          <div>
+            <strong className="text-amber-400">Flux &amp; Anima Models:</strong>{' '}
+            These architectures use T5 natural-language encoders natively and bypass Compel — describe emphasis in plain sentences instead of weight symbols.
+          </div>
+          <div>
+            <strong className="text-sky-400">Local AUTOMATIC1111 / Forge Backends:</strong>{' '}
+            Use standard colon syntax: <code>(keyword:1.3)</code>, <code>((keyword))</code> to boost, or <code>[keyword]</code> to reduce weight. Keep weights between 0.6 and 1.4 for clean results.
+          </div>
+        </div>
+      </section>
+
+      {/* Image-to-Prompt */}
+      <section className="space-y-3">
+        <h3 className="text-lg font-semibold text-[var(--text-primary)] flex items-center gap-2">
+          <FileText className="w-5 h-5 text-pink-400" /> {t('docs.vlm.title', 'Image-to-Prompt (Anime Tags, CLIP & VLM)')}
+        </h3>
+        <p>{t('docs.vlm.desc', 'Click "Image To Prompt" above the Prompt Editor to upload any reference image and reverse-engineer its prompt. Choose Anime Tags (WD14 / DeepDanbooru) for booru-tagged SDXL/Pony checkpoints, Realistic Text (CLIP) for photographic descriptions, or Detailed (VLM) powered by Gemini Vision for rich multi-sentence Flux/Anima prompts.')}</p>
       </section>
 
     </div>

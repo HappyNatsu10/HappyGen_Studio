@@ -3,7 +3,8 @@ import { motion } from 'framer-motion';
 import {
   BookOpen, Layers, Zap, Brush, Play, Pause, Server, Cloud,
   ExternalLink, Copy, Check, Terminal, AlertTriangle, Clock,
-  Volume2, VolumeX, Subtitles, Maximize, Globe, Key, Loader2
+  Volume2, VolumeX, Subtitles, Maximize, Globe, Key, Loader2,
+  ScanSearch, SlidersHorizontal
 } from 'lucide-react';
 import { TracingBeam } from '../../components/marketing/TracingBeam';
 import { trackEvent, trackOutboundLink } from '../../utils/analytics';
@@ -102,6 +103,16 @@ export default function WalkthroughPage() {
   const currentVideo = TUTORIAL_VIDEOS[selectedVideoId];
   const videoSrc = `${currentVideo.videoPrefix}_${selectedLang}.mp4`;
   const subSrc = `${currentVideo.subPrefix}_${selectedLang}.vtt`;
+
+  // Support deep links like /walkthrough#image-to-prompt or /walkthrough#prompt-weights
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.location.hash) return;
+    const id = window.location.hash.replace('#', '');
+    const timer = setTimeout(() => {
+      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 150);
+    return () => clearTimeout(timer);
+  }, []);
 
   // Sync volume & mute directly on the single unified <video> element
   useEffect(() => {
@@ -765,7 +776,157 @@ export default function WalkthroughPage() {
         <TracingBeam className="px-0 sm:px-6">
           <div className="space-y-6 sm:space-y-12">
 
-            {/* Guide 1: Stacking LoRAs */}
+            {/* Guide 1: Prompt Weight Styling */}
+            <motion.section
+              id="prompt-weights"
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              className="scroll-mt-28 glass-panel p-4 sm:p-8 lg:p-10 rounded-[18px] sm:rounded-[22px] border border-[var(--border-subtle)] bg-[var(--surface-1)]/80 shadow-xl"
+            >
+              <div className="flex items-center gap-3 sm:gap-4 mb-4 sm:mb-6">
+                <div className="w-10 h-10 sm:w-12 sm:h-12 bg-indigo-500/20 backdrop-blur-md rounded-xl flex items-center justify-center border border-indigo-500/30 flex-shrink-0">
+                  <SlidersHorizontal className="w-5 h-5 sm:w-6 sm:h-6 text-indigo-300" />
+                </div>
+                <div>
+                  <h2 className="text-xl sm:text-2xl font-bold text-white">Prompt Weight Styling Guide</h2>
+                  <p className="text-xs text-slate-400">Control exactly which concepts the AI emphasizes or tones down in your image.</p>
+                </div>
+              </div>
+
+              <div className="space-y-5 text-slate-300 text-xs sm:text-sm leading-relaxed">
+                <p>
+                  HappyGen Studio&apos;s official <strong>Google Colab</strong> and <strong>Kaggle</strong> notebooks use the <strong>Compel</strong> prompt weighting engine for <strong>SDXL</strong> and <strong>SD 1.5</strong> checkpoints (with unlimited prompt length — no 77-token cutoff).
+                </p>
+
+                {/* Compel Syntax Cheat Sheet Grid */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="p-3.5 rounded-xl bg-slate-950/80 border border-indigo-500/25">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-300 mb-1.5">Boost Emphasis (+)</div>
+                    <code className="block text-xs font-mono text-emerald-300 bg-black/50 px-2.5 py-1.5 rounded-lg mb-2">
+                      glowing+ &nbsp;|&nbsp; eyes++ &nbsp;|&nbsp; (cinematic lighting)++
+                    </code>
+                    <p className="text-xs text-slate-400">
+                      Each <code className="text-slate-200">+</code> multiplies attention by <strong>1.1×</strong> (<code className="text-slate-200">++</code> = 1.21×, <code className="text-slate-200">+++</code> = 1.33×). Wrap multi-word phrases in parentheses.
+                    </p>
+                  </div>
+
+                  <div className="p-3.5 rounded-xl bg-slate-950/80 border border-indigo-500/25">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-300 mb-1.5">Exact Numeric Weight (No Colon)</div>
+                    <code className="block text-xs font-mono text-emerald-300 bg-black/50 px-2.5 py-1.5 rounded-lg mb-2">
+                      (golden hour)1.3 &nbsp;|&nbsp; (raindrops)0.65
+                    </code>
+                    <p className="text-xs text-slate-400">
+                      Put the multiplier directly after the closing parenthesis. <strong>Important:</strong> Compel does <em>not</em> use a colon inside parentheses.
+                    </p>
+                  </div>
+
+                  <div className="p-3.5 rounded-xl bg-slate-950/80 border border-indigo-500/25">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-300 mb-1.5">Reduce Emphasis (-)</div>
+                    <code className="block text-xs font-mono text-amber-300 bg-black/50 px-2.5 py-1.5 rounded-lg mb-2">
+                      blur- &nbsp;|&nbsp; crowd-- &nbsp;|&nbsp; (dark shadows)-
+                    </code>
+                    <p className="text-xs text-slate-400">
+                      Each <code className="text-slate-200">-</code> scales attention down by <strong>0.9×</strong> (<code className="text-slate-200">--</code> = 0.81×), softening overpowering elements without banning them completely.
+                    </p>
+                  </div>
+
+                  <div className="p-3.5 rounded-xl bg-slate-950/80 border border-indigo-500/25">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-300 mb-1.5">Blend Two Styles (.blend)</div>
+                    <code className="block text-xs font-mono text-purple-300 bg-black/50 px-2.5 py-1.5 rounded-lg mb-2">
+                      (&quot;anime portrait&quot;, &quot;oil painting&quot;).blend(0.7, 0.3)
+                    </code>
+                    <p className="text-xs text-slate-400">
+                      Smoothly fuse two concepts or art styles with exact ratios right inside your prompt.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Example Full Prompt */}
+                <div className="p-4 rounded-xl bg-indigo-950/30 border border-indigo-500/25">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-300 mb-1.5">Full Example Prompt (Colab / Kaggle SDXL)</div>
+                  <code className="block text-xs font-mono text-slate-100 leading-relaxed">
+                    masterpiece, 1girl, (silver hair)1.25, (glowing emerald eyes)++, white silk jacket, (neon cyberpunk alley)0.85, cinematic rim lighting+, shallow depth of field
+                  </code>
+                </div>
+
+                {/* Backend & Model Notes */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+                  <div className="p-3.5 rounded-xl bg-amber-950/20 border border-amber-500/25 text-xs">
+                    <strong className="text-amber-300 block mb-1">Flux &amp; Anima Models (T5 Encoder)</strong>
+                    <span className="text-slate-300">
+                      Flux and Anima bypass Compel and use native T5 natural language understanding. Write clear descriptive phrases (e.g., <em>&quot;dramatic golden rim lighting&quot;</em>) instead of <code className="text-amber-200">++</code> or numeric weights.
+                    </span>
+                  </div>
+                  <div className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 text-xs">
+                    <strong className="text-sky-300 block mb-1">Local AUTOMATIC1111 / Forge Backends</strong>
+                    <span className="text-slate-300">
+                      If you connect a local A1111 or Forge server instead of our Colab/Kaggle notebooks, use classic A1111 colon syntax: <code className="text-sky-200">(keyword:1.3)</code>, <code className="text-sky-200">((keyword))</code>, or <code className="text-sky-200">[keyword]</code> to reduce weight.
+                    </span>
+                  </div>
+                </div>
+
+                <ul className="list-disc pl-5 space-y-1.5 text-slate-300">
+                  <li><strong>Sweet Spot:</strong> Keep numeric weights between <strong>0.6</strong> and <strong>1.4</strong> (or up to <code className="text-slate-100">+++</code>). Values above <strong>1.5</strong> often cause oversaturated colors or distorted anatomy.</li>
+                  <li><strong>Built-in Studio Helper:</strong> Click the <strong>Weight Guide</strong> button right above the Prompt box inside HappyGen Studio to wrap highlighted text with weight syntax in one click.</li>
+                </ul>
+              </div>
+            </motion.section>
+
+            {/* Guide 2: Image-to-Prompt (Reverse Engineering Prompts) */}
+            <motion.section
+              id="image-to-prompt"
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              className="scroll-mt-28 glass-panel p-4 sm:p-8 lg:p-10 rounded-[18px] sm:rounded-[22px] border border-[var(--border-subtle)] bg-[var(--surface-1)]/80 shadow-xl"
+            >
+              <div className="flex items-center gap-3 sm:gap-4 mb-4 sm:mb-6">
+                <div className="w-10 h-10 sm:w-12 sm:h-12 bg-pink-500/20 backdrop-blur-md rounded-xl flex items-center justify-center border border-pink-500/30 flex-shrink-0">
+                  <ScanSearch className="w-5 h-5 sm:w-6 sm:h-6 text-pink-300" />
+                </div>
+                <div>
+                  <h2 className="text-xl sm:text-2xl font-bold text-white">Image-to-Prompt (Reverse Prompting)</h2>
+                  <p className="text-xs text-slate-400">Turn any reference image into ready-to-generate tags or natural descriptions.</p>
+                </div>
+              </div>
+
+              <div className="space-y-4 text-slate-300 text-xs sm:text-sm leading-relaxed">
+                <p>
+                  Found an artwork, pose, or lighting style you want to recreate or remix? Click <strong>Image To Prompt</strong> right above the Prompt Editor in HappyGen Studio and upload any JPG, PNG, or WebP image (up to 10 MB).
+                </p>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div className="p-3.5 rounded-xl bg-slate-950/80 border border-pink-500/25">
+                    <div className="text-xs font-bold text-pink-300 mb-1">1. Anime Tags (WD14)</div>
+                    <p className="text-xs text-slate-400">
+                      Extracts crisp booru-style comma-separated tags (hair, outfit, camera angle, mood). Best for <strong>SDXL Anime, Pony, and Illustrious</strong> models.
+                    </p>
+                  </div>
+                  <div className="p-3.5 rounded-xl bg-slate-950/80 border border-pink-500/25">
+                    <div className="text-xs font-bold text-pink-300 mb-1">2. Realistic Text (CLIP)</div>
+                    <p className="text-xs text-slate-400">
+                      Generates natural descriptive phrasing with lighting, lens, and texture cues. Ideal for <strong>photorealistic SDXL &amp; SD 1.5</strong> checkpoints.
+                    </p>
+                  </div>
+                  <div className="p-3.5 rounded-xl bg-slate-950/80 border border-pink-500/25">
+                    <div className="text-xs font-bold text-pink-300 mb-1">3. Detailed (VLM)</div>
+                    <p className="text-xs text-slate-400">
+                      Uses a Vision Language Model to write rich multi-sentence breakdowns of complex scenes. Tailored for <strong>Flux, Anima, and storytelling prompts</strong>.
+                    </p>
+                  </div>
+                </div>
+
+                <ol className="list-decimal pl-5 space-y-1.5 text-slate-300">
+                  <li>Open the <strong>Generate</strong> tab and click the <strong>Image To Prompt</strong> pill above the Prompt box.</li>
+                  <li>Drag &amp; drop a reference image — extraction starts automatically.</li>
+                  <li>Switch between <strong>Anime Tags</strong>, <strong>Realistic Text</strong>, and <strong>Detailed (VLM)</strong> at the top to re-analyze the same image instantly.</li>
+                  <li>Click <strong>Use Prompt</strong> to drop it directly into your editor, tweak or apply prompt weights, and hit Generate.</li>
+                </ol>
+              </div>
+            </motion.section>
+
+            {/* Guide 3: Stacking LoRAs */}
             <motion.section
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}

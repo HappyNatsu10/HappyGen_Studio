@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { Link } from 'react-router-dom';
 import { 
   Image as ImageIcon, Video, Brush, Layers, FolderOpen, Settings,
-  Sparkles, Download, Copy, Check, Server, Maximize2, ImagePlus,
-  RefreshCw, Plus, X, ChevronDown, User, ChevronLeft, Sliders,
-  HelpCircle, Sun, Moon, Smartphone, Monitor
+  Sparkles, Download, Copy, Check, Maximize2,
+  RefreshCw, X, Sun, Moon, Smartphone, Monitor,
+  Lock, Info, ArrowDownToLine
 } from 'lucide-react';
 
 /* ──────────────────────────────────────────────────────────────
@@ -49,7 +50,7 @@ export function InteractiveStudioHero() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [copiedSeed, setCopiedSeed] = useState(false);
   const [copiedPrompt, setCopiedPrompt] = useState(false);
-  const [customPrompt, setCustomPrompt] = useState('');
+  const [previewNotice, setPreviewNotice] = useState(null);
 
   // Automatically default to mobile view on small screens/phones
   useEffect(() => {
@@ -61,8 +62,12 @@ export function InteractiveStudioHero() {
 
   const current = STUDIO_PRESETS.find(p => p.id === selectedPresetId) || STUDIO_PRESETS[0];
 
+  const showPreviewCallout = (reason) => {
+    setPreviewNotice(reason);
+  };
+
   const handleCopyPrompt = () => {
-    navigator.clipboard.writeText(customPrompt || current.prompt);
+    navigator.clipboard.writeText(current.prompt);
     setCopiedPrompt(true);
     setTimeout(() => setCopiedPrompt(false), 1800);
   };
@@ -73,17 +78,19 @@ export function InteractiveStudioHero() {
     setTimeout(() => setCopiedSeed(false), 1800);
   };
 
-  const handleGenerate = () => {
-    if (isGenerating) return;
-    setIsGenerating(true);
-    setTimeout(() => setIsGenerating(false), 1200);
+  const handleSwitchPreset = (preset) => {
+    setSelectedPresetId(preset.id);
+    setLoraWeight(preset.defaultWeight);
+    setPreviewNotice(null);
   };
 
-  const addTag = (tag) => {
-    const base = customPrompt || current.prompt;
-    if (!base.includes(tag)) {
-      setCustomPrompt(`${base}, ${tag}`);
-    }
+  const handlePreviewGenerate = () => {
+    if (isGenerating) return;
+    setIsGenerating(true);
+    setTimeout(() => {
+      setIsGenerating(false);
+      showPreviewCallout('Live AI generation runs on your local GPU or free Google Colab / Kaggle inside the HappyGen Studio app — this web preview shows pre-rendered sample outputs.');
+    }, 900);
   };
 
   // Color tokens based on theme
@@ -176,13 +183,19 @@ export function InteractiveStudioHero() {
         </div>
       </div>
 
-      {/* 2. Prompt Area */}
+      {/* 2. Prompt Area (Read-Only Sample Preview) */}
       <div className="space-y-1.5">
-        <div className="flex items-center justify-between text-xs">
-          <label className="font-bold" style={{ color: theme.textPrimary }}>Prompt</label>
+        <div className="flex items-center justify-between text-xs gap-2">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <label className="font-bold" style={{ color: theme.textPrimary }}>Sample Prompt</label>
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/25 text-[9px] font-bold uppercase tracking-wider">
+              <Lock className="w-2.5 h-2.5" />
+              Preview
+            </span>
+          </div>
           <button 
             onClick={handleCopyPrompt}
-            className="flex items-center gap-1 text-[11px] font-semibold text-purple-600 hover:text-purple-700 cursor-pointer"
+            className="flex items-center gap-1 text-[11px] font-semibold text-purple-600 hover:text-purple-700 cursor-pointer shrink-0"
           >
             {copiedPrompt ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
             <span>{copiedPrompt ? 'Copied' : 'Copy'}</span>
@@ -190,10 +203,12 @@ export function InteractiveStudioHero() {
         </div>
 
         <textarea
-          value={customPrompt || current.prompt}
-          onChange={e => setCustomPrompt(e.target.value)}
+          value={current.prompt}
+          readOnly
+          onClick={() => showPreviewCallout('Prompts in this web preview are read-only samples. Download HappyGen Studio free to write custom prompts, weight tags, or extract prompts from any image.')}
           rows={isCompact ? 3 : 4}
-          className="w-full p-2.5 sm:p-3 rounded-xl text-xs font-mono leading-relaxed resize-none focus:outline-none focus:ring-2 focus:ring-purple-500/30 transition-all"
+          title="Read-only sample prompt — download HappyGen Studio to generate with your own prompts"
+          className="w-full p-2.5 sm:p-3 rounded-xl text-xs font-mono leading-relaxed resize-none focus:outline-none focus:ring-2 focus:ring-amber-500/30 transition-all cursor-pointer select-text"
           style={{
             background: theme.inputBg,
             border: `1px solid ${theme.border}`,
@@ -201,20 +216,9 @@ export function InteractiveStudioHero() {
           }}
         />
 
-        {/* Quick Tags */}
-        <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
-          <span className="text-[10px] text-slate-400 font-semibold">Tags:</span>
-          {['1girl', 'masterpiece', 'cinematic lighting', 'detailed eyes', 'smile'].map(tag => (
-            <button
-              key={tag}
-              onClick={() => addTag(tag)}
-              className="text-[10px] px-2 py-0.5 rounded-md font-medium transition-all cursor-pointer hover:bg-purple-100 dark:hover:bg-purple-900/40 hover:text-purple-600"
-              style={{ background: theme.tagBg, color: theme.tagText }}
-            >
-              +{tag}
-            </button>
-          ))}
-        </div>
+        <p className="text-[10px] leading-snug" style={{ color: theme.textMuted }}>
+          Showing the exact prompt used to render this preset. Switch presets above or download the app to generate your own.
+        </p>
       </div>
 
       {/* 3. Negative Prompt (Collapsible on mobile) */}
@@ -249,9 +253,9 @@ export function InteractiveStudioHero() {
         />
       </div>
 
-      {/* 5. Generate Button */}
+      {/* 5. Preview Generate Button */}
       <button
-        onClick={handleGenerate}
+        onClick={handlePreviewGenerate}
         disabled={isGenerating}
         className="w-full py-3 sm:py-3.5 rounded-xl text-xs sm:text-sm font-bold tracking-wide text-white flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-purple-600/25 transition-all hover:brightness-105 active:scale-[0.99]"
         style={{ background: 'linear-gradient(135deg, #9333ea 0%, #7c3aed 100%)' }}
@@ -259,12 +263,12 @@ export function InteractiveStudioHero() {
         {isGenerating ? (
           <>
             <RefreshCw className="w-4 h-4 animate-spin text-white" />
-            <span>Generating with Cloud GPU...</span>
+            <span>Simulating UI Flow...</span>
           </>
         ) : (
           <>
             <Sparkles className="w-4 h-4 text-white" />
-            <span>Generate Artwork</span>
+            <span>Preview Generation Flow</span>
           </>
         )}
       </button>
@@ -285,6 +289,12 @@ export function InteractiveStudioHero() {
         }`}
         style={{ background: theme.canvasBg }}
       >
+        {/* Top-left Pre-Rendered Sample Badge */}
+        <div className="absolute top-3 left-3 z-10 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wide bg-slate-950/80 text-amber-300 border border-amber-400/35 backdrop-blur-md">
+          <Info className="w-3 h-3" />
+          <span>UI Preview • Pre-Rendered Sample</span>
+        </div>
+
         <AnimatePresence mode="wait">
           {isGenerating ? (
             <motion.div 
@@ -298,17 +308,17 @@ export function InteractiveStudioHero() {
                 <RefreshCw className="w-6 h-6 text-purple-600 animate-spin" />
               </div>
               <div className="text-xs sm:text-sm font-bold" style={{ color: theme.textPrimary }}>
-                Rendering Latent Diffusion...
+                Simulating Studio Workflow...
               </div>
               <div className="text-[10px] sm:text-xs font-mono text-slate-400">
-                {current.backend}
+                Sample Output Preview • {current.backend}
               </div>
             </motion.div>
           ) : (
             <motion.img
               key={current.id}
               src={current.image}
-              alt="HappyGen Output"
+              alt="HappyGen Sample Output"
               initial={{ opacity: 0, scale: 0.99 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0 }}
@@ -317,6 +327,55 @@ export function InteractiveStudioHero() {
                 isCompact ? 'max-h-[300px]' : 'max-h-[380px] lg:max-h-[500px]'
               }`}
             />
+          )}
+        </AnimatePresence>
+
+        {/* Dismissible In-Demo Notice Banner when user tries to edit/generate/upscale */}
+        <AnimatePresence>
+          {previewNotice && !isGenerating && (
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 12 }}
+              className="absolute inset-x-3 bottom-14 z-20 p-3.5 rounded-2xl bg-slate-950/95 border border-purple-500/40 shadow-2xl backdrop-blur-md text-left"
+            >
+              <div className="flex items-start justify-between gap-2.5">
+                <div className="space-y-2 flex-1">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-amber-300 uppercase tracking-wider">
+                    <Info className="w-3.5 h-3.5 shrink-0" />
+                    <span>Interactive UI Preview Only</span>
+                  </div>
+                  <p className="text-xs text-slate-200 leading-relaxed">
+                    {previewNotice}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                    <Link
+                      to="/download"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-[11px] font-bold shadow-md transition-all"
+                    >
+                      <ArrowDownToLine className="w-3.5 h-3.5" />
+                      <span>Download HappyGen Studio Free</span>
+                    </Link>
+                    <button
+                      onClick={() => {
+                        const next = STUDIO_PRESETS.find(p => p.id !== selectedPresetId) || STUDIO_PRESETS[0];
+                        handleSwitchPreset(next);
+                      }}
+                      className="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-slate-200 text-[11px] font-semibold transition-colors cursor-pointer"
+                    >
+                      Try Other Sample Preset
+                    </button>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setPreviewNotice(null)}
+                  className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                  aria-label="Dismiss preview notice"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </motion.div>
           )}
         </AnimatePresence>
 
@@ -330,24 +389,24 @@ export function InteractiveStudioHero() {
             }}
           >
             <button 
-              onClick={() => alert(`Full Resolution Preview: ${current.dimensions}`)}
+              onClick={() => showPreviewCallout(`Full-resolution viewer (${current.dimensions}), lossless PNG exports, and 4x Real-ESRGAN upscaling are built into the desktop & mobile HappyGen Studio app.`)}
               className="p-1 rounded-full text-slate-600 dark:text-slate-300 hover:text-purple-600 transition-colors cursor-pointer"
-              title="Full Resolution"
+              title="Full Resolution (Available in App)"
             >
               <Maximize2 className="w-3.5 h-3.5" />
             </button>
             <div className="w-px h-3 bg-slate-300 dark:bg-white/15" />
             <button 
-              onClick={() => alert('Download PNG')}
+              onClick={() => showPreviewCallout('One-click PNG saving with embedded prompt & seed metadata is available inside the HappyGen Studio app.')}
               className="p-1 rounded-full text-slate-600 dark:text-slate-300 hover:text-purple-600 transition-colors cursor-pointer"
-              title="Download"
+              title="Download PNG (Available in App)"
             >
               <Download className="w-3.5 h-3.5" />
             </button>
             <button 
-              onClick={() => alert('Upscaling 4K...')}
+              onClick={() => showPreviewCallout('4K Real-ESRGAN upscaling and GFPGAN / ADetailer face restoration run on your GPU inside the HappyGen Studio app.')}
               className="p-1 rounded-full text-purple-600 transition-colors cursor-pointer"
-              title="Upscale 4K"
+              title="Upscale 4K (Available in App)"
             >
               <Sparkles className="w-3.5 h-3.5" />
             </button>
@@ -376,12 +435,31 @@ export function InteractiveStudioHero() {
   return (
     <div className="relative w-full max-w-[1560px] mx-auto px-2 sm:px-4">
 
+      {/* ── Clear Interactive UI Preview Disclaimer Banner ───────────── */}
+      <div className="mb-4 px-3.5 py-2.5 rounded-2xl bg-amber-500/10 border border-amber-400/25 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 text-left">
+        <div className="flex items-start sm:items-center gap-2.5 text-xs text-amber-100/90">
+          <span className="px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-400/35 text-amber-300 font-bold text-[10px] uppercase tracking-wider shrink-0">
+            UI Preview
+          </span>
+          <span className="leading-snug text-slate-200">
+            Interactive interface preview using pre-rendered Studio samples. Live image generation with your own prompts runs in the free app.
+          </span>
+        </div>
+        <Link
+          to="/download"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-bold text-[11px] shrink-0 transition-colors"
+        >
+          <ArrowDownToLine className="w-3.5 h-3.5" />
+          <span>Download App</span>
+        </Link>
+      </div>
+
       {/* ── Experience Mode Selector & Style Presets Bar ────────────── */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mb-4 w-full">
         {/* Device View Toggle (Mobile App vs Desktop Workstation) */}
         <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-start">
           <span className="text-[11px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider">
-            Experience:
+            Preview Mode:
           </span>
           <div className="inline-flex items-center p-1 rounded-xl bg-slate-900/80 dark:bg-white/10 border border-slate-800 dark:border-white/10">
             <button
@@ -411,15 +489,11 @@ export function InteractiveStudioHero() {
 
         {/* Style Presets */}
         <div className="flex items-center gap-2 overflow-x-auto max-w-full pb-1 sm:pb-0">
-          <span className="text-[11px] sm:text-xs font-semibold text-slate-400 hidden sm:inline">Presets:</span>
+          <span className="text-[11px] sm:text-xs font-semibold text-slate-400 hidden sm:inline">Sample Presets:</span>
           {STUDIO_PRESETS.map(preset => (
             <button
               key={preset.id}
-              onClick={() => {
-                setSelectedPresetId(preset.id);
-                setLoraWeight(preset.defaultWeight);
-                setCustomPrompt('');
-              }}
+              onClick={() => handleSwitchPreset(preset)}
               className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                 selectedPresetId === preset.id
                   ? 'bg-purple-600 text-white shadow-sm'
@@ -478,9 +552,9 @@ export function InteractiveStudioHero() {
                 {isDark ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-indigo-600" />}
               </button>
 
-              <div className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                <span>Connected</span>
+              <div className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/25">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                <span>UI Preview</span>
               </div>
 
               <div className="w-6 h-6 rounded-full bg-gradient-to-tr from-purple-500 to-indigo-500 text-white text-[10px] font-bold flex items-center justify-center">
@@ -601,13 +675,13 @@ export function InteractiveStudioHero() {
               <div 
                 className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium"
                 style={{
-                  background: isDark ? 'rgba(52, 211, 153, 0.1)' : '#f0fdf4',
-                  border: isDark ? '1px solid rgba(52, 211, 153, 0.3)' : '1px solid #bbf7d0',
-                  color: '#16a34a'
+                  background: isDark ? 'rgba(245, 158, 11, 0.12)' : '#fffbeb',
+                  border: isDark ? '1px solid rgba(245, 158, 11, 0.35)' : '1px solid #fde68a',
+                  color: isDark ? '#fbbf24' : '#b45309'
                 }}
               >
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse flex-shrink-0" />
-                <span className="font-semibold text-[11px]">Connected</span>
+                <span className="w-2 h-2 rounded-full bg-amber-500 flex-shrink-0" />
+                <span className="font-semibold text-[11px]">UI Preview</span>
               </div>
 
               <div 
