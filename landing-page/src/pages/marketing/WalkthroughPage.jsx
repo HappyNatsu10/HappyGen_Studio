@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import {
   BookOpen, Layers, Zap, Brush, Play, Pause, Server, Cloud,
   ExternalLink, Copy, Check, Terminal, AlertTriangle, Clock,
-  Volume2, VolumeX, Subtitles, Maximize, Globe, Key
+  Volume2, VolumeX, Subtitles, Maximize, Globe, Key, Loader2
 } from 'lucide-react';
 import { TracingBeam } from '../../components/marketing/TracingBeam';
 import { trackEvent, trackOutboundLink } from '../../utils/analytics';
@@ -26,8 +26,8 @@ const TUTORIAL_VIDEOS = {
     description:
       'Boot the pre-built Google Colab server (free T4 GPU — or faster GPUs on Google AI Plus, Pro & Ultra; skip TPU), copy the Cloudflare tunnel link, and connect HappyGen Studio in under a minute.',
     duration: '1:05',
-    videoSrc: '/videos/colab.mp4',
-    audioPrefix: '/videos/audio/colab',
+    videoPrefix: '/videos/colab',
+    posterSrc: '/videos/posters/colab.jpg',
     subPrefix: '/videos/subtitles/colab',
     chapters: [
       { time: '0:00', seconds: 0, label: 'Open Backend Server Settings' },
@@ -47,8 +47,8 @@ const TUTORIAL_VIDEOS = {
     description:
       'Create a safe Read-Only CivitAI API key from your account security settings and paste it into HappyGen Studio so you can download restricted and member-only checkpoints & LoRAs.',
     duration: '0:43',
-    videoSrc: '/videos/civitai.mp4',
-    audioPrefix: '/videos/audio/civitai',
+    videoPrefix: '/videos/civitai',
+    posterSrc: '/videos/posters/civitai.jpg',
     subPrefix: '/videos/subtitles/civitai',
     chapters: [
       { time: '0:00', seconds: 0, label: 'Open Backend Server Modal' },
@@ -83,11 +83,16 @@ export default function WalkthroughPage() {
   const [selectedLang, setSelectedLang] = useState(detectInitialLang);
   const [copiedTunnel, setCopiedTunnel] = useState(false);
 
-  // Player state
+  // Lazy-activate the <video> stream ONLY when the user clicks Play or a Chapter.
+  // Switching videos or languages before playing downloads ZERO video bytes.
+  const [hasActivatedPlayer, setHasActivatedPlayer] = useState(false);
+
   const videoRef = useRef(null);
-  const audioRef = useRef(null);
   const containerRef = useRef(null);
+  const pendingActionRef = useRef(null); // { seekTo?: number, autoPlay?: boolean }
+
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isBuffering, setIsBuffering] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [volume, setVolume] = useState(0.9);
   const [showCaptions, setShowCaptions] = useState(true);
@@ -95,18 +100,18 @@ export default function WalkthroughPage() {
   const [duration, setDuration] = useState(0);
 
   const currentVideo = TUTORIAL_VIDEOS[selectedVideoId];
-  const audioSrc = `${currentVideo.audioPrefix}_${selectedLang}.m4a`;
+  const videoSrc = `${currentVideo.videoPrefix}_${selectedLang}.mp4`;
   const subSrc = `${currentVideo.subPrefix}_${selectedLang}.vtt`;
 
-  // Sync audio volume & mute
+  // Sync volume & mute directly on the single unified <video> element
   useEffect(() => {
-    if (audioRef.current) {
-      audioRef.current.volume = isMuted ? 0 : volume;
-      audioRef.current.muted = isMuted;
-    }
-  }, [volume, isMuted]);
+    const v = videoRef.current;
+    if (!v) return;
+    v.volume = isMuted ? 0 : volume;
+    v.muted = isMuted;
+  }, [volume, isMuted, hasActivatedPlayer, videoSrc]);
 
-  // Sync active subtitle track visibility
+  // Sync subtitle track visibility
   useEffect(() => {
     const v = videoRef.current;
     if (!v) return;
@@ -118,40 +123,63 @@ export default function WalkthroughPage() {
     applyTrackMode();
     v.textTracks.addEventListener?.('addtrack', applyTrackMode);
     return () => v.textTracks.removeEventListener?.('addtrack', applyTrackMode);
-  }, [showCaptions, selectedLang, selectedVideoId]);
+  }, [showCaptions, selectedLang, selectedVideoId, hasActivatedPlayer]);
 
-  // Keep dubbed audio element in sync when switching language mid-playback
+  // Execute any queued seek/autoplay once the newly selected video loads metadata
+  const handleLoadedMetadata = (e) => {
+    const v = e.currentTarget;
+    setDuration(v.duration || 0);
+    v.volume = isMuted ? 0 : volume;
+    v.muted = isMuted;
+
+    const pending = pendingActionRef.current;
+    if (pending) {
+      pendingActionRef.current = null;
+      if (typeof pending.seekTo === 'number' && pending.seekTo > 0) {
+        try {
+          v.currentTime = Math.min(pending.seekTo, v.duration || pending.seekTo);
+          setCurrentTime(v.currentTime);
+        } catch {}
+      }
+      if (pending.autoPlay) {
+        v.play().catch(() => setIsBuffering(false));
+      }
+    }
+  };
+
+  // Switch language cleanly:
+  // - If user hasn't started playing yet, just update the state (ZERO network request!)
+  // - If already watching, swap to the single muxed MP4 for that language and resume at the same timestamp
   const handleSelectLang = (langCode) => {
     if (langCode === selectedLang) return;
     const v = videoRef.current;
-    const wasPlaying = v && !v.paused;
-    const resumeTime = v ? v.currentTime : 0;
+    const wasPlaying = hasActivatedPlayer && v && !v.paused;
+    const resumeTime = hasActivatedPlayer && v ? v.currentTime : 0;
+
+    if (wasPlaying) {
+      pendingActionRef.current = { seekTo: resumeTime, autoPlay: true };
+      setIsBuffering(true);
+    } else {
+      // Return to lightweight poster until user clicks Play again so we don't download unused languages
+      setHasActivatedPlayer(false);
+      setIsPlaying(false);
+      setIsBuffering(false);
+      setCurrentTime(0);
+      setDuration(0);
+    }
 
     setSelectedLang(langCode);
     trackEvent('walkthrough_language_change', { video: selectedVideoId, lang: langCode });
-
-    requestAnimationFrame(() => {
-      const a = audioRef.current;
-      if (!a) return;
-      const syncAudio = () => {
-        try {
-          a.currentTime = resumeTime;
-        } catch {}
-        if (wasPlaying) {
-          a.play().catch(() => {});
-        }
-      };
-      a.addEventListener('loadedmetadata', syncAudio, { once: true });
-      a.load();
-    });
   };
 
-  // Switch between Colab and CivitAI video guides
+  // Switch between Colab and CivitAI guides (stays on poster until Play is clicked — zero unwanted download!)
   const handleSelectVideo = (vidId) => {
     if (vidId === selectedVideoId) return;
     if (videoRef.current) videoRef.current.pause();
-    if (audioRef.current) audioRef.current.pause();
+    pendingActionRef.current = null;
+    setHasActivatedPlayer(false);
     setIsPlaying(false);
+    setIsBuffering(false);
     setCurrentTime(0);
     setDuration(0);
     setSelectedVideoId(vidId);
@@ -159,50 +187,39 @@ export default function WalkthroughPage() {
   };
 
   const togglePlay = () => {
+    if (!hasActivatedPlayer) {
+      pendingActionRef.current = { seekTo: 0, autoPlay: true };
+      setHasActivatedPlayer(true);
+      setIsBuffering(true);
+      trackEvent('walkthrough_video_play', { video: selectedVideoId, lang: selectedLang });
+      return;
+    }
+
     const v = videoRef.current;
-    const a = audioRef.current;
-    if (!v || !a) return;
+    if (!v) return;
     if (v.paused) {
-      a.currentTime = v.currentTime;
       v.play().catch(() => {});
-      a.play().catch(() => {});
-      setIsPlaying(true);
       trackEvent('walkthrough_video_play', { video: selectedVideoId, lang: selectedLang });
     } else {
       v.pause();
-      a.pause();
-      setIsPlaying(false);
     }
   };
 
   const seekTo = (sec, autoPlay = false) => {
+    if (!hasActivatedPlayer) {
+      pendingActionRef.current = { seekTo: sec, autoPlay: true };
+      setHasActivatedPlayer(true);
+      setIsBuffering(true);
+      return;
+    }
     const v = videoRef.current;
-    const a = audioRef.current;
-    if (!v || !a) return;
+    if (!v) return;
     const clamped = Math.max(0, Math.min(sec, v.duration || sec));
     v.currentTime = clamped;
-    a.currentTime = clamped;
     setCurrentTime(clamped);
     if (autoPlay && v.paused) {
       v.play().catch(() => {});
-      a.play().catch(() => {});
-      setIsPlaying(true);
     }
-  };
-
-  const handleTimeUpdate = () => {
-    const v = videoRef.current;
-    const a = audioRef.current;
-    if (!v) return;
-    setCurrentTime(v.currentTime);
-    if (a && !v.paused && Math.abs(a.currentTime - v.currentTime) > 0.25) {
-      a.currentTime = v.currentTime;
-    }
-  };
-
-  const handleEnded = () => {
-    setIsPlaying(false);
-    if (audioRef.current) audioRef.current.pause();
   };
 
   const handleFullscreen = () => {
@@ -286,7 +303,7 @@ export default function WalkthroughPage() {
             <div className="flex flex-wrap items-center gap-2">
               <div className="flex items-center gap-1.5 text-[11px] text-slate-400 mr-1">
                 <Globe className="w-3.5 h-3.5 text-purple-400" />
-                <span className="font-semibold">Audio & CC:</span>
+                <span className="font-semibold">Audio &amp; CC:</span>
               </div>
               <div className="flex flex-wrap gap-1 p-1 rounded-xl bg-black/50 border border-white/10">
                 {VIDEO_LANGUAGES.map((lang) => (
@@ -309,52 +326,85 @@ export default function WalkthroughPage() {
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start relative z-10">
 
-            {/* Left: Synchronized Multilingual HTML5 Player */}
+            {/* Left: Single Unified Muxed Video Player (Zero Audio/Video Desync, Lazy-Loaded on Play) */}
             <div className="lg:col-span-7 flex flex-col">
               <div
                 ref={containerRef}
                 className="relative rounded-xl sm:rounded-2xl overflow-hidden border border-white/15 bg-black shadow-2xl flex flex-col"
               >
-                {/* Video Surface */}
+                {/* Video / Poster Surface */}
                 <div
                   className="relative aspect-video bg-black cursor-pointer group/vid"
                   onClick={togglePlay}
                 >
-                  <video
-                    key={currentVideo.videoSrc}
-                    ref={videoRef}
-                    src={currentVideo.videoSrc}
-                    muted
-                    playsInline
-                    preload="metadata"
-                    onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
-                    onTimeUpdate={handleTimeUpdate}
-                    onEnded={handleEnded}
-                    className="w-full h-full object-contain bg-black"
-                  >
-                    <track
-                      key={`${selectedVideoId}-${selectedLang}`}
-                      kind="subtitles"
-                      src={subSrc}
-                      srcLang={selectedLang}
-                      label={VIDEO_LANGUAGES.find((l) => l.code === selectedLang)?.label || 'English'}
-                      default
+                  {hasActivatedPlayer ? (
+                    <video
+                      key={videoSrc}
+                      ref={videoRef}
+                      src={videoSrc}
+                      poster={currentVideo.posterSrc}
+                      autoPlay
+                      playsInline
+                      preload="metadata"
+                      controlsList="nodownload"
+                      onLoadedMetadata={handleLoadedMetadata}
+                      onPlay={() => {
+                        setIsPlaying(true);
+                        setIsBuffering(false);
+                      }}
+                      onPause={() => setIsPlaying(false)}
+                      onWaiting={() => setIsBuffering(true)}
+                      onPlaying={() => {
+                        setIsPlaying(true);
+                        setIsBuffering(false);
+                      }}
+                      onCanPlay={() => setIsBuffering(false)}
+                      onError={() => {
+                        setIsPlaying(false);
+                        setIsBuffering(false);
+                      }}
+                      onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
+                      onEnded={() => {
+                        setIsPlaying(false);
+                        setIsBuffering(false);
+                      }}
+                      className="w-full h-full object-contain bg-black"
+                    >
+                      <track
+                        key={`${selectedVideoId}-${selectedLang}`}
+                        kind="subtitles"
+                        src={subSrc}
+                        srcLang={selectedLang}
+                        label={VIDEO_LANGUAGES.find((l) => l.code === selectedLang)?.label || 'English'}
+                        default
+                      />
+                    </video>
+                  ) : (
+                    <img
+                      src={currentVideo.posterSrc}
+                      alt={currentVideo.title}
+                      className="w-full h-full object-cover opacity-85 group-hover/vid:opacity-95 transition-opacity"
                     />
-                  </video>
+                  )}
 
-                  {/* Synchronized Dubbed Audio Track */}
-                  <audio
-                    ref={audioRef}
-                    src={audioSrc}
-                    preload="auto"
-                  />
+                  {/* Buffering Spinner */}
+                  {isBuffering && (
+                    <div className="absolute inset-0 bg-black/45 flex items-center justify-center pointer-events-none">
+                      <Loader2 className="w-10 h-10 text-purple-400 animate-spin" />
+                    </div>
+                  )}
 
-                  {/* Center Play Overlay when Paused */}
-                  {!isPlaying && (
-                    <div className="absolute inset-0 bg-black/35 flex items-center justify-center transition-opacity">
+                  {/* Center Play Overlay when Paused or Not Started */}
+                  {!isPlaying && !isBuffering && (
+                    <div className="absolute inset-0 bg-black/35 flex flex-col items-center justify-center gap-3 transition-opacity">
                       <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-tr from-purple-600 to-indigo-500 text-white flex items-center justify-center shadow-2xl shadow-purple-500/50 group-hover/vid:scale-110 transition-transform">
                         <Play className="w-7 h-7 sm:w-9 sm:h-9 ml-1 fill-white" />
                       </div>
+                      {!hasActivatedPlayer && (
+                        <span className="text-[11px] font-bold tracking-wide text-white/95 uppercase bg-black/65 px-3 py-1 rounded-full border border-white/15 backdrop-blur-md">
+                          Play in {VIDEO_LANGUAGES.find((l) => l.code === selectedLang)?.label}
+                        </span>
+                      )}
                     </div>
                   )}
 
@@ -366,7 +416,7 @@ export default function WalkthroughPage() {
                   </div>
                 </div>
 
-                {/* Custom Synced Control Bar */}
+                {/* Custom Unified Control Bar */}
                 <div className="px-3.5 py-2.5 bg-slate-950/95 border-t border-white/10 flex flex-col gap-2">
                   {/* Seek Bar */}
                   <input
@@ -391,7 +441,7 @@ export default function WalkthroughPage() {
                       </button>
 
                       <span className="text-[11px] font-mono text-slate-300">
-                        {formatClock(currentTime)} / {formatClock(duration) || currentVideo.duration}
+                        {formatClock(currentTime)} / {duration ? formatClock(duration) : currentVideo.duration}
                       </span>
                     </div>
 
@@ -474,7 +524,7 @@ export default function WalkthroughPage() {
                 </div>
                 {currentVideo.chapters.map((c, i) => {
                   const nextSec = currentVideo.chapters[i + 1]?.seconds ?? Infinity;
-                  const isActive = currentTime >= c.seconds && currentTime < nextSec;
+                  const isActive = hasActivatedPlayer && currentTime >= c.seconds && currentTime < nextSec;
                   return (
                     <button
                       key={i}
