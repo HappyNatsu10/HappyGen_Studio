@@ -790,13 +790,13 @@ export default function WalkthroughPage() {
                 </div>
                 <div>
                   <h2 className="text-xl sm:text-2xl font-bold text-white">Prompt Weight Styling Guide</h2>
-                  <p className="text-xs text-slate-400">Control exactly which concepts the AI emphasizes or tones down in your image.</p>
+                  <p className="text-xs text-slate-400">Exact weighting syntax powered by HappyGen Studio&apos;s Compel engine.</p>
                 </div>
               </div>
 
               <div className="space-y-5 text-slate-300 text-xs sm:text-sm leading-relaxed">
                 <p>
-                  HappyGen Studio&apos;s official <strong>Google Colab</strong> and <strong>Kaggle</strong> notebooks use the <strong>Compel</strong> prompt weighting engine for <strong>SDXL</strong> and <strong>SD 1.5</strong> checkpoints (with unlimited prompt length — no 77-token cutoff).
+                  In <strong>Text-to-Image</strong>, HappyGen Studio&apos;s <strong>Google Colab</strong> and <strong>Kaggle</strong> backends encode both your <strong>Positive</strong> and <strong>Negative</strong> prompts with <strong>Compel</strong> (<code className="text-indigo-300">truncate_long_prompts=False</code>) for <strong>SDXL, Pony, Illustrious, and SD 1.5</strong> checkpoints — giving you precise token weighting and unlimited prompt length beyond 77 tokens.
                 </p>
 
                 {/* Compel Syntax Cheat Sheet Grid */}
@@ -807,17 +807,17 @@ export default function WalkthroughPage() {
                       glowing+ &nbsp;|&nbsp; eyes++ &nbsp;|&nbsp; (cinematic lighting)++
                     </code>
                     <p className="text-xs text-slate-400">
-                      Each <code className="text-slate-200">+</code> multiplies attention by <strong>1.1×</strong> (<code className="text-slate-200">++</code> = 1.21×, <code className="text-slate-200">+++</code> = 1.33×). Wrap multi-word phrases in parentheses.
+                      Each <code className="text-slate-200">+</code> multiplies attention by <strong>1.1×</strong> (<code className="text-slate-200">++</code> = 1.21×, <code className="text-slate-200">+++</code> = 1.33×). Single words need no parentheses; wrap multi-word phrases in <code className="text-slate-200">( )</code>.
                     </p>
                   </div>
 
                   <div className="p-3.5 rounded-xl bg-slate-950/80 border border-indigo-500/25">
                     <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-300 mb-1.5">Exact Numeric Weight (No Colon)</div>
                     <code className="block text-xs font-mono text-emerald-300 bg-black/50 px-2.5 py-1.5 rounded-lg mb-2">
-                      (golden hour)1.3 &nbsp;|&nbsp; (raindrops)0.65
+                      (golden hour)1.3 &nbsp;|&nbsp; (raindrops)0.6
                     </code>
                     <p className="text-xs text-slate-400">
-                      Put the multiplier directly after the closing parenthesis. <strong>Important:</strong> Compel does <em>not</em> use a colon inside parentheses.
+                      Place the number directly after the closing parenthesis. You can also nest weights: <code className="text-slate-200">(portrait with (blue eyes)1.3)1.1</code>.
                     </p>
                   </div>
 
@@ -827,48 +827,69 @@ export default function WalkthroughPage() {
                       blur- &nbsp;|&nbsp; crowd-- &nbsp;|&nbsp; (dark shadows)-
                     </code>
                     <p className="text-xs text-slate-400">
-                      Each <code className="text-slate-200">-</code> scales attention down by <strong>0.9×</strong> (<code className="text-slate-200">--</code> = 0.81×), softening overpowering elements without banning them completely.
+                      Each <code className="text-slate-200">-</code> scales attention down by <strong>0.9×</strong> (<code className="text-slate-200">--</code> = 0.81×), softening overpowering elements without putting them in the negative prompt.
                     </p>
                   </div>
 
                   <div className="p-3.5 rounded-xl bg-slate-950/80 border border-indigo-500/25">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-300 mb-1.5">Blend Two Styles (.blend)</div>
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-300 mb-1.5">Full-Prompt Blend (.blend)</div>
                     <code className="block text-xs font-mono text-purple-300 bg-black/50 px-2.5 py-1.5 rounded-lg mb-2">
                       (&quot;anime portrait&quot;, &quot;oil painting&quot;).blend(0.7, 0.3)
                     </code>
                     <p className="text-xs text-slate-400">
-                      Smoothly fuse two concepts or art styles with exact ratios right inside your prompt.
+                      Mathematically blends two complete prompts. <strong>Important:</strong> <code className="text-slate-200">.blend()</code> must wrap the <em>entire</em> prompt (cannot be placed after commas inside a longer prompt).
                     </p>
                   </div>
                 </div>
 
-                {/* Example Full Prompt */}
-                <div className="p-4 rounded-xl bg-indigo-950/30 border border-indigo-500/25">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-300 mb-1.5">Full Example Prompt (Colab / Kaggle SDXL)</div>
-                  <code className="block text-xs font-mono text-slate-100 leading-relaxed">
-                    masterpiece, 1girl, (silver hair)1.25, (glowing emerald eyes)++, white silk jacket, (neon cyberpunk alley)0.85, cinematic rim lighting+, shallow depth of field
-                  </code>
+                {/* Common Mistake Callout: Do NOT use A1111 colons on Colab/Kaggle */}
+                <div className="p-3.5 rounded-xl bg-rose-950/25 border border-rose-500/30 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <strong className="text-rose-300 block mb-0.5">Avoid A1111 Colon Syntax on Colab / Kaggle</strong>
+                    <span className="text-slate-300">
+                      Do <strong>not</strong> write <code className="text-rose-200 line-through">(detailed eyes:1.3)</code> or <code className="text-rose-200 line-through">[crowd]</code> on HappyGen&apos;s Colab/Kaggle notebooks — Compel uses <code className="text-emerald-300">(detailed eyes)1.3</code> and <code className="text-emerald-300">crowd-</code> instead.
+                    </span>
+                  </div>
                 </div>
 
-                {/* Backend & Model Notes */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
-                  <div className="p-3.5 rounded-xl bg-amber-950/20 border border-amber-500/25 text-xs">
-                    <strong className="text-amber-300 block mb-1">Flux &amp; Anima Models (T5 Encoder)</strong>
+                {/* Example Full Prompt */}
+                <div className="p-4 rounded-xl bg-indigo-950/30 border border-indigo-500/25 space-y-2">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-300">Working Positive &amp; Negative Example (Text-to-Image)</div>
+                  <div className="text-xs font-mono text-slate-100 leading-relaxed">
+                    <span className="text-emerald-400 font-bold">Positive: </span>
+                    masterpiece, 1girl, (silver hair)1.25, (glowing emerald eyes)++, white silk jacket, (neon cyberpunk alley)0.85, cinematic rim lighting+, shallow depth of field
+                  </div>
+                  <div className="text-xs font-mono text-slate-300 leading-relaxed">
+                    <span className="text-rose-400 font-bold">Negative: </span>
+                    lowres, (bad hands)1.3, (extra fingers)++, blurry+, watermark
+                  </div>
+                </div>
+
+                {/* Exact HappyGen Studio Model & Mode Rules */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
+                  <div className="p-3.5 rounded-xl bg-purple-950/20 border border-purple-500/25 text-xs">
+                    <strong className="text-purple-300 block mb-1">Pony Auto-Score Prefix</strong>
                     <span className="text-slate-300">
-                      Flux and Anima bypass Compel and use native T5 natural language understanding. Write clear descriptive phrases (e.g., <em>&quot;dramatic golden rim lighting&quot;</em>) instead of <code className="text-amber-200">++</code> or numeric weights.
+                      On Pony models, HappyGen automatically prepends <code className="text-purple-200">score_9, score_8_up, score_7_up, source_anime,</code> unless <code className="text-purple-200">score_</code> is already in your prompt (include <code className="text-purple-200">score_</code> inside strings if using <code className="text-purple-200">.blend()</code> on Pony).
+                    </span>
+                  </div>
+                  <div className="p-3.5 rounded-xl bg-amber-950/20 border border-amber-500/25 text-xs">
+                    <strong className="text-amber-300 block mb-1">Flux, Anima &amp; Img2Img / Inpaint</strong>
+                    <span className="text-slate-300">
+                      <strong>Flux</strong> &amp; <strong>Anima</strong> bypass Compel to use native T5/Qwen natural language. <strong>Img2Img</strong> &amp; <strong>Inpainting</strong> on Colab/Kaggle also use standard Diffusers encoding — write plain descriptive prompts there.
                     </span>
                   </div>
                   <div className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 text-xs">
-                    <strong className="text-sky-300 block mb-1">Local AUTOMATIC1111 / Forge Backends</strong>
+                    <strong className="text-sky-300 block mb-1">Local A1111 / Forge Server</strong>
                     <span className="text-slate-300">
-                      If you connect a local A1111 or Forge server instead of our Colab/Kaggle notebooks, use classic A1111 colon syntax: <code className="text-sky-200">(keyword:1.3)</code>, <code className="text-sky-200">((keyword))</code>, or <code className="text-sky-200">[keyword]</code> to reduce weight.
+                      Only if you connect your own local AUTOMATIC1111 or Forge instance in Backend Settings should you switch to colon syntax: <code className="text-sky-200">(keyword:1.3)</code>, <code className="text-sky-200">((keyword))</code>, or <code className="text-sky-200">[keyword]</code>.
                     </span>
                   </div>
                 </div>
 
                 <ul className="list-disc pl-5 space-y-1.5 text-slate-300">
-                  <li><strong>Sweet Spot:</strong> Keep numeric weights between <strong>0.6</strong> and <strong>1.4</strong> (or up to <code className="text-slate-100">+++</code>). Values above <strong>1.5</strong> often cause oversaturated colors or distorted anatomy.</li>
-                  <li><strong>Built-in Studio Helper:</strong> Click the <strong>Weight Guide</strong> button right above the Prompt box inside HappyGen Studio to wrap highlighted text with weight syntax in one click.</li>
+                  <li><strong>Safe Sweet Spot:</strong> Keep weights between <strong>0.6</strong> and <strong>1.4</strong> (or up to <code className="text-slate-100">+++</code>). Pushing above <strong>1.5</strong> frequently causes oversaturated colors or distorted anatomy.</li>
+                  <li><strong>Built-in Studio Helper:</strong> Click <strong>Weight Guide</strong> right above the Prompt box inside HappyGen Studio to wrap highlighted words or phrases with exact Compel syntax in one click.</li>
                 </ul>
               </div>
             </motion.section>

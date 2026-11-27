@@ -10,12 +10,11 @@ const QUICK_TAGS = [
 ];
 
 const WEIGHT_SNIPPETS = [
-  { label: '+ 1.1×', desc: 'Light boost', wrap: (s) => s.includes(' ') ? `(${s})+` : `${s}+`, sample: 'cinematic lighting+' },
+  { label: '+ 1.1×', desc: 'Light boost', wrap: (s) => s.includes(' ') ? `(${s})+` : `${s}+`, sample: '(cinematic lighting)+' },
   { label: '++ 1.21×', desc: 'Strong boost', wrap: (s) => s.includes(' ') ? `(${s})++` : `${s}++`, sample: '(detailed eyes)++' },
   { label: '( )1.3', desc: 'Exact boost', wrap: (s) => `(${s})1.3`, sample: '(golden hour)1.3' },
   { label: '- 0.9×', desc: 'Tone down', wrap: (s) => s.includes(' ') ? `(${s})-` : `${s}-`, sample: '(crowd)-' },
   { label: '( )0.6', desc: 'Soften', wrap: (s) => `(${s})0.6`, sample: '(background blur)0.6' },
-  { label: '.blend()', desc: 'Mix styles', wrap: (s) => `("${s}", "oil painting").blend(0.7, 0.3)`, sample: '("anime", "watercolor").blend(0.7, 0.3)' },
 ];
 
 export default function PromptEditor({
@@ -153,14 +152,14 @@ export default function PromptEditor({
             {/* Backend Syntax Reference */}
             <div className="pt-1.5 border-t border-[var(--border-subtle)] space-y-1 text-[10px] leading-snug" style={{ color: 'var(--text-tertiary)' }}>
               <div>
-                <strong className="text-indigo-400">Colab / Kaggle (SDXL &amp; SD 1.5 — Compel):</strong>{' '}
-                <code className="text-[var(--text-primary)]">word+</code>, <code className="text-[var(--text-primary)]">(phrase)++</code>, <code className="text-[var(--text-primary)]">(phrase)1.3</code> <em>(no colon)</em>, <code className="text-[var(--text-primary)]">word-</code>
+                <strong className="text-indigo-400">Text-to-Image on Colab / Kaggle (SDXL, Pony, Illustrious, SD 1.5 — Compel):</strong>{' '}
+                Works in Positive &amp; Negative prompts with unlimited length. Use <code className="text-[var(--text-primary)]">word+</code>, <code className="text-[var(--text-primary)]">(phrase)++</code>, <code className="text-[var(--text-primary)]">(phrase)1.3</code> <em>(no colon — avoid A1111 colons)</em>, or <code className="text-[var(--text-primary)]">word-</code>. Full-prompt blend: <code className="text-[var(--text-primary)]">(&quot;prompt A&quot;, &quot;prompt B&quot;).blend(0.7, 0.3)</code> (must wrap entire prompt).
               </div>
               <div>
-                <strong className="text-amber-400">Flux &amp; Anima:</strong> Use plain natural language (T5 encoder ignores weight symbols).
+                <strong className="text-amber-400">Flux, Anima &amp; Img2Img / Inpaint:</strong> Compel is skipped on Flux/Anima (native T5/Qwen) and Img2Img/Inpaint on Colab/Kaggle — write plain descriptive language there.
               </div>
               <div>
-                <strong className="text-sky-400">Local A1111 / Forge:</strong> Use colon syntax <code className="text-[var(--text-primary)]">(word:1.3)</code>, <code className="text-[var(--text-primary)]">((word))</code>, or <code className="text-[var(--text-primary)]">[word]</code>.
+                <strong className="text-sky-400">Local A1111 / Forge Server Only:</strong> Use colon syntax <code className="text-[var(--text-primary)]">(word:1.3)</code>, <code className="text-[var(--text-primary)]">((word))</code>, or <code className="text-[var(--text-primary)]">[word]</code>.
               </div>
             </div>
           </div>

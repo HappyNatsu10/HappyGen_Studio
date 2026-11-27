@@ -85,19 +85,19 @@ export default function SystemDocs() {
         <h3 className="text-lg font-semibold text-[var(--text-primary)] flex items-center gap-2">
           <SlidersHorizontal className="w-5 h-5 text-indigo-400" /> {t('docs.weights.title', 'Prompt Weight Styling')}
         </h3>
-        <p>{t('docs.weights.desc', 'Fine-tune how strongly the model focuses on specific words or phrases inside your prompt. You can also open the Weight Guide right above the Prompt box to wrap highlighted text in one click.')}</p>
+        <p>{t('docs.weights.desc', 'Fine-tune how strongly the model focuses on specific words or phrases inside your prompt. Open the Weight Guide right above the Prompt box to wrap highlighted text with exact Compel syntax in one click.')}</p>
         <div className="bg-[var(--surface-2)] border border-[var(--border-subtle)] rounded-xl p-4 space-y-2 text-xs">
           <div>
-            <strong className="text-indigo-400">Colab / Kaggle Cloud GPU (Compel — SDXL &amp; SD 1.5):</strong>{' '}
-            Use <code>word+</code> (1.1×), <code>(multi word)++</code> (1.21×), <code>(phrase)1.3</code> <em>(no colon)</em>, <code>word-</code> (0.9×), or <code>(&quot;style A&quot;, &quot;style B&quot;).blend(0.7, 0.3)</code>. Long prompts over 77 tokens are supported automatically.
+            <strong className="text-indigo-400">Text-to-Image on Colab / Kaggle (Compel — SDXL, Pony, Illustrious, SD 1.5):</strong>{' '}
+            Applies to both Positive and Negative prompts with unlimited prompt length. Use <code>word+</code> (1.1×), <code>(multi word)++</code> (1.21×), <code>(phrase)1.3</code> <em>(no colon — do not use A1111 colon syntax)</em>, <code>word-</code> (0.9×), or full-prompt blending <code>(&quot;prompt A&quot;, &quot;prompt B&quot;).blend(0.7, 0.3)</code> (must wrap the entire prompt). On Pony models, HappyGen automatically prepends <code>score_9, score_8_up, score_7_up, source_anime,</code> unless <code>score_</code> is already present.
           </div>
           <div>
-            <strong className="text-amber-400">Flux &amp; Anima Models:</strong>{' '}
-            These architectures use T5 natural-language encoders natively and bypass Compel — describe emphasis in plain sentences instead of weight symbols.
+            <strong className="text-amber-400">Flux, Anima &amp; Img2Img / Inpaint:</strong>{' '}
+            Flux and Anima bypass Compel to use native T5/Qwen natural-language encoders, and Img2Img/Inpaint on Colab/Kaggle use standard Diffusers encoding — describe emphasis in plain sentences there.
           </div>
           <div>
-            <strong className="text-sky-400">Local AUTOMATIC1111 / Forge Backends:</strong>{' '}
-            Use standard colon syntax: <code>(keyword:1.3)</code>, <code>((keyword))</code> to boost, or <code>[keyword]</code> to reduce weight. Keep weights between 0.6 and 1.4 for clean results.
+            <strong className="text-sky-400">Local AUTOMATIC1111 / Forge Server Only:</strong>{' '}
+            If connected to your own local A1111/Forge server, use colon syntax: <code>(keyword:1.3)</code>, <code>((keyword))</code> to boost, or <code>[keyword]</code> to reduce weight. Keep weights between 0.6 and 1.4 for clean results.
           </div>
         </div>
       </section>
