@@ -1,8 +1,9 @@
 /**
- * HappyGen Studio — Global Language Registry (Tier 1 Bundled Offline + Tier 2 On-Demand Cached)
+ * HappyGen Studio — Global Language Registry (36 Bundled Offline + 77 On-Demand Cached)
  *
  * Tier 1 (`bundled: true`): 36 pre-translated, Vite lazy-loaded offline packs (~95%+ global coverage).
- * Tier 2 (`bundled: false`): 70+ additional world languages translated on first pick & permanently cached locally.
+ * Tier 2: 77 additional world languages translated on first pick (Google + Batched MyMemory fallback)
+ *         and permanently cached locally for instant offline use.
  */
 
 export const RTL_LANGUAGE_CODES = new Set([

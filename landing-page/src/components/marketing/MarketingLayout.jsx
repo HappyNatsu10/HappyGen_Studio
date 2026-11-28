@@ -75,7 +75,7 @@ const MarketingNavbar = () => {
           <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
             <div className="hidden lg:flex items-center gap-2 mr-1">
               <a href="https://x.com/happygenstudio" target="_blank" rel="noreferrer" onClick={() => trackOutboundLink('https://x.com/happygenstudio', 'X / Twitter (Navbar)')} className="text-slate-400 hover:text-white transition-colors p-1"><XIcon className="w-4 h-4" /></a>
-              <a href="https://discord.gg/TNb3XcFaM" target="_blank" rel="noreferrer" onClick={() => trackOutboundLink('https://discord.gg/TNb3XcFaM', 'Discord (Navbar)')} className="text-slate-400 hover:text-white transition-colors p-1"><DiscordIcon className="w-[18px] h-[18px]" /></a>
+              <a href="https://discord.gg/6AbVBYcz6t" target="_blank" rel="noreferrer" onClick={() => trackOutboundLink('https://discord.gg/6AbVBYcz6t', 'Discord (Navbar)')} className="text-slate-400 hover:text-white transition-colors p-1"><DiscordIcon className="w-[18px] h-[18px]" /></a>
             </div>
 
             <Link
@@ -166,7 +166,7 @@ const MarketingNavbar = () => {
                 <span className="text-xs text-slate-400">Connect with us</span>
                 <div className="flex gap-4 items-center">
                   <a href="https://x.com/happygenstudio" target="_blank" rel="noreferrer" onClick={() => trackOutboundLink('https://x.com/happygenstudio', 'X / Twitter (Mobile Menu)')} className="p-2 rounded-lg bg-white/5 text-slate-400 hover:text-white transition-colors"><XIcon className="w-4 h-4" /></a>
-                  <a href="https://discord.gg/TNb3XcFaM" target="_blank" rel="noreferrer" onClick={() => trackOutboundLink('https://discord.gg/TNb3XcFaM', 'Discord (Mobile Menu)')} className="p-2 rounded-lg bg-white/5 text-slate-400 hover:text-white transition-colors"><DiscordIcon className="w-[18px] h-[18px]" /></a>
+                  <a href="https://discord.gg/6AbVBYcz6t" target="_blank" rel="noreferrer" onClick={() => trackOutboundLink('https://discord.gg/6AbVBYcz6t', 'Discord (Mobile Menu)')} className="p-2 rounded-lg bg-white/5 text-slate-400 hover:text-white transition-colors"><DiscordIcon className="w-[18px] h-[18px]" /></a>
                 </div>
               </div>
             </div>
@@ -215,7 +215,7 @@ const MarketingFooter = () => {
             <li><Link to="/terms" className="text-slate-400 hover:text-purple-400 text-sm transition-colors">Terms of Service</Link></li>
             <li className="pt-4 flex gap-4">
               <a href="https://x.com/happygenstudio" target="_blank" rel="noreferrer" onClick={() => trackOutboundLink('https://x.com/happygenstudio', 'X / Twitter (Footer)')} className="text-slate-400 hover:text-white transition-colors"><XIcon className="w-5 h-5" /></a>
-              <a href="https://discord.gg/TNb3XcFaM" target="_blank" rel="noreferrer" onClick={() => trackOutboundLink('https://discord.gg/TNb3XcFaM', 'Discord (Footer)')} className="text-slate-400 hover:text-white transition-colors"><DiscordIcon className="w-5 h-5" /></a>
+              <a href="https://discord.gg/6AbVBYcz6t" target="_blank" rel="noreferrer" onClick={() => trackOutboundLink('https://discord.gg/6AbVBYcz6t', 'Discord (Footer)')} className="text-slate-400 hover:text-white transition-colors"><DiscordIcon className="w-5 h-5" /></a>
             </li>
           </ul>
         </div>

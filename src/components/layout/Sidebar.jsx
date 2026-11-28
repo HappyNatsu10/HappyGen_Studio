@@ -50,7 +50,7 @@ export default function Sidebar() {
     { 
       label: t('sidebar.community', 'COMMUNITY'), 
       items: [
-        { id: 'discord', label: 'Discord', isExternal: true, url: 'https://discord.gg/TNb3XcFaM', icon: DiscordIcon },
+        { id: 'discord', label: 'Discord', isExternal: true, url: 'https://discord.gg/6AbVBYcz6t', icon: DiscordIcon },
         { id: 'x', label: 'X (Twitter)', isExternal: true, url: 'https://x.com/happygenstudio', icon: XIcon }
       ] 
     }

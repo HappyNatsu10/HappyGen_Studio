@@ -72,7 +72,7 @@ export default function ContactPage() {
                 </div>
               </a>
               
-              <a href="https://discord.gg/TNb3XcFaM" target="_blank" rel="noreferrer" className="flex items-start gap-4 group cursor-pointer">
+              <a href="https://discord.gg/6AbVBYcz6t" target="_blank" rel="noreferrer" className="flex items-start gap-4 group cursor-pointer">
                 <div className="w-12 h-12 bg-indigo-500/20 backdrop-blur-md rounded-xl flex items-center justify-center flex-shrink-0 border border-indigo-500/30 group-hover:bg-indigo-500/30 transition-colors">
                   <MessageSquare className="w-6 h-6 text-indigo-300" />
                 </div>
