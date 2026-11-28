@@ -10,11 +10,10 @@ const QUICK_TAGS = [
 ];
 
 const WEIGHT_SNIPPETS = [
-  { label: '+ 1.1×', desc: 'Light boost', wrap: (s) => s.includes(' ') ? `(${s})+` : `${s}+`, sample: '(cinematic lighting)+' },
-  { label: '++ 1.21×', desc: 'Strong boost', wrap: (s) => s.includes(' ') ? `(${s})++` : `${s}++`, sample: '(detailed eyes)++' },
-  { label: '( )1.3', desc: 'Exact boost', wrap: (s) => `(${s})1.3`, sample: '(golden hour)1.3' },
-  { label: '- 0.9×', desc: 'Tone down', wrap: (s) => s.includes(' ') ? `(${s})-` : `${s}-`, sample: '(crowd)-' },
-  { label: '( )0.6', desc: 'Soften', wrap: (s) => `(${s})0.6`, sample: '(background blur)0.6' },
+  { label: '+', desc: 'More', wrap: (s) => s.includes(' ') ? `(${s})+` : `${s}+`, sample: '(cinematic lighting)+' },
+  { label: '++', desc: 'Much more', wrap: (s) => s.includes(' ') ? `(${s})++` : `${s}++`, sample: '(detailed eyes)++' },
+  { label: '1.3', desc: 'Exact', wrap: (s) => `(${s})1.3`, sample: '(golden hour)1.3' },
+  { label: '-', desc: 'Less', wrap: (s) => s.includes(' ') ? `(${s})-` : `${s}-`, sample: '(crowd)-' },
 ];
 
 export default function PromptEditor({
@@ -111,14 +110,13 @@ export default function PromptEditor({
           </span>
         </div>
 
-        {/* Inline Collapsible Prompt Weight Styling Guide */}
+        {/* Compact Prompt Weight Helper */}
         {showWeightGuide && (
-          <div className="mb-2.5 p-3 rounded-xl bg-[var(--surface-2)] border border-indigo-500/30 text-[11px] space-y-2.5 shadow-sm">
+          <div className="mb-2.5 p-3 rounded-xl bg-[var(--surface-2)] border border-[var(--border-subtle)] text-[11px] space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <div className="font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
-                <SlidersHorizontal className="w-3.5 h-3.5 text-indigo-400" />
-                <span>{t('promptEditor.weightGuideTitle', 'Prompt Weight Styling')}</span>
-              </div>
+              <span className="font-semibold text-[var(--text-primary)]">
+                {t('promptEditor.weightGuideTitle', 'Prompt Weights')}
+              </span>
               <button
                 type="button"
                 onClick={() => setShowWeightGuide(false)}
@@ -129,38 +127,40 @@ export default function PromptEditor({
               </button>
             </div>
 
-            <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-              {t('promptEditor.weightGuideHint', 'Highlight text in your prompt and click a chip below to wrap it (or click to insert a sample). Stay between 0.6 and 1.4 to avoid artifacts.')}
-            </p>
-
-            {/* Clickable Compel Syntax Chips */}
+            {/* Quick Wrap Buttons */}
             <div className="flex flex-wrap gap-1.5">
               {WEIGHT_SNIPPETS.map((s) => (
                 <button
                   key={s.label}
                   type="button"
                   onClick={() => handleApplyWeight(s)}
-                  title={`${s.desc} — e.g. ${s.sample}`}
-                  className="px-2 py-1 rounded-lg bg-[var(--surface-0)] hover:bg-indigo-500/15 border border-[var(--border-subtle)] hover:border-indigo-400/40 text-[10px] font-mono text-[var(--text-primary)] transition-colors cursor-pointer flex items-center gap-1"
+                  title={`Highlight text first, or click to insert ${s.sample}`}
+                  className="px-2.5 py-1 rounded-lg bg-[var(--surface-0)] hover:bg-indigo-500/15 border border-[var(--border-subtle)] hover:border-indigo-400/40 text-[11px] transition-colors cursor-pointer flex items-center gap-1.5"
                 >
-                  <span className="text-indigo-400 font-bold">{s.label}</span>
-                  <span style={{ color: 'var(--text-tertiary)' }}>{s.desc}</span>
+                  <span className="font-mono font-bold text-indigo-400">{s.label}</span>
+                  <span style={{ color: 'var(--text-secondary)' }}>{s.desc}</span>
                 </button>
               ))}
             </div>
 
-            {/* Backend Syntax Reference */}
-            <div className="pt-1.5 border-t border-[var(--border-subtle)] space-y-1 text-[10px] leading-snug" style={{ color: 'var(--text-tertiary)' }}>
-              <div>
-                <strong className="text-indigo-400">Text-to-Image on Colab / Kaggle (SDXL, Pony, Illustrious, SD 1.5 — Compel):</strong>{' '}
-                Works in Positive &amp; Negative prompts with unlimited length. Use <code className="text-[var(--text-primary)]">word+</code>, <code className="text-[var(--text-primary)]">(phrase)++</code>, <code className="text-[var(--text-primary)]">(phrase)1.3</code> <em>(no colon — avoid A1111 colons)</em>, or <code className="text-[var(--text-primary)]">word-</code>. Full-prompt blend: <code className="text-[var(--text-primary)]">(&quot;prompt A&quot;, &quot;prompt B&quot;).blend(0.7, 0.3)</code> (must wrap entire prompt).
+            {/* Minimal 3-Row Examples */}
+            <div className="grid grid-cols-1 gap-1 pt-1.5 border-t border-[var(--border-subtle)] text-[10px] font-mono">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[var(--text-primary)]">eyes+ &nbsp; (blue eyes)++</span>
+                <span className="font-sans text-emerald-400">Stronger</span>
               </div>
-              <div>
-                <strong className="text-amber-400">Flux, Anima &amp; Img2Img / Inpaint:</strong> Compel is skipped on Flux/Anima (native T5/Qwen) and Img2Img/Inpaint on Colab/Kaggle — write plain descriptive language there.
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[var(--text-primary)]">crowd- &nbsp; (blur)0.6</span>
+                <span className="font-sans text-amber-400">Softer</span>
               </div>
-              <div>
-                <strong className="text-sky-400">Local A1111 / Forge Server Only:</strong> Use colon syntax <code className="text-[var(--text-primary)]">(word:1.3)</code>, <code className="text-[var(--text-primary)]">((word))</code>, or <code className="text-[var(--text-primary)]">[word]</code>.
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[var(--text-primary)]">(golden hour)1.3</span>
+                <span className="font-sans text-indigo-400">Exact (no colon)</span>
               </div>
+            </div>
+
+            <div className="text-[10px] leading-snug" style={{ color: 'var(--text-tertiary)' }}>
+              Highlight words below and click a button to wrap them. Best kept between <strong>0.6–1.4</strong> (SDXL / Pony / SD 1.5 Text-to-Image).
             </div>
           </div>
         )}
