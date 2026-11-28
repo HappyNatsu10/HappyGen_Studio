@@ -127,7 +127,11 @@
     "updateReadyNotice": "Actualización lista para instalar en la app",
     "upToDateNotice": "HappyGen Studio está actualizado",
     "lastChecked": "Comprobado",
-    "updateDescription": "Mejoras de rendimiento y nuevas herramientas creativas"
+    "updateDescription": "Mejoras de rendimiento y nuevas herramientas creativas",
+    "notifications": "Notificaciones y sonido de escritorio",
+    "notificationsActive": "Alertas del sistema y timbres sonoros habilitados para completar la generación",
+    "notificationsBlocked": "Bloqueado por permisos del navegador. Permitir notificaciones en la configuración del sitio.",
+    "notificationsEnableDesc": "Reciba alertas en su computadora portátil cuando terminen las generaciones"
   },
   "updates": {
     "badgeUpdated": "Actualizado con éxito",
@@ -272,6 +276,10 @@
     "vlm": {
       "title": "Interrogación (Proxy VLM)",
       "desc": "La función \"Extraer Prompt\" (Interrogar) utiliza un modelo de lenguaje de visión (Vision Language Model) para analizar una imagen subida y extraer un prompt descriptivo. Para proteger los secretos de la API, esta función envía la solicitud a través de una función sin servidor de Vercel que se autentica de forma segura con las API de Gemini VLM de Google."
+    },
+    "weights": {
+      "title": "Estilo de peso rápido",
+      "desc": "Ajuste con qué intensidad el modelo se centra en palabras o frases específicas dentro de su mensaje. Abra la Guía de peso justo encima del cuadro Mensaje para ajustar el texto resaltado con la sintaxis exacta Compel con un solo clic."
     }
   },
   "backendModal": {
@@ -309,7 +317,12 @@
     "vlmConnected": "¡Gemini VLM conectado!",
     "vlmError": "Error de VLM: no se puede acceder al proxy de Vercel.",
     "connected": "Conectado",
-    "done": "Hecho"
+    "done": "Hecho",
+    "cloud": "Colab / Kaggle",
+    "cloudUrl": "Colab / Kaggle Túnel URL",
+    "openKaggle": "Abrir cuaderno Kaggle (gratuito GPU)",
+    "civitaiKey": "CivitAI API Clave (Requerida para algunos modelos)",
+    "civitaiDesc": "Obtenga su clave API de su"
   },
   "auth": {
     "fillAll": "Por favor complete todos los campos obligatorios.",
@@ -330,7 +343,9 @@
     "uploadCustom": "Upload Custom Picture",
     "or": "OR",
     "continueWithGoogle": "Continuar con Google",
-    "continueWithTwitter": "Continuar con X"
+    "continueWithTwitter": "Continuar con X",
+    "browserOpenedTitle": "Autorizando en su navegador...",
+    "browserOpenedDesc": "Complete el inicio de sesión en la pestaña de su navegador web predeterminado. HappyGen Studio iniciará sesión automáticamente una vez confirmado."
   },
   "profile": {
     "passwordLengthError": "La nueva contraseña debe tener al menos 6 caracteres.",
@@ -371,7 +386,9 @@
     "feedback": "Comentarios",
     "feedbackTitle": "Enviar comentarios",
     "feedbackDesc": "¿Tienes una sugerencia o encontraste un error? ¡Háznoslo saber!",
-    "sendFeedback": "Enviar comentarios"
+    "sendFeedback": "Enviar comentarios",
+    "typeDeleteError": "Por favor escriba BORRAR para confirmar.",
+    "typeDelete": "Escribe 'ELIMINAR' para confirmar"
   },
   "nav": {
     "create": "Crear",
@@ -452,7 +469,9 @@
     "deleteAssetDesc": "¿Estás seguro de que quieres eliminar este recurso de tu bóveda? Esta acción no se puede deshacer.",
     "setupPinDesc": "Configura un PIN de 4 dígitos para asegurar tu bóveda.",
     "setPinBtn": "Establecer PIN",
-    "unlockPinDesc": "Ingresa tu PIN de 4 dígitos para desbloquear."
+    "unlockPinDesc": "Ingresa tu PIN de 4 dígitos para desbloquear.",
+    "useBiometrics": "Utilice la biometría",
+    "delete": "Eliminar"
   },
   "viewer": {
     "imageDetails": "Image Details",
@@ -473,7 +492,11 @@
     "imageToPrompt": "Image To Prompt",
     "clickOrDrag": "Click or drag image to upload",
     "analyzing": "Analyzing Image...",
-    "generatedTags": "Generated tags will appear here..."
+    "generatedTags": "Generated tags will appear here...",
+    "copyDetails": "Copiar detalles",
+    "copied": "¡Copiado!",
+    "copy": "Copiar",
+    "date": "Fecha"
   },
   "theme": {
     "appearanceThemes": "Temas de Apariencia",
@@ -495,7 +518,10 @@
     "download": "Descargar",
     "clearImage": "Limpiar Imagen",
     "cancel": "Cancelar",
-    "delete": "Eliminar"
+    "delete": "Eliminar",
+    "change": "Cambiar",
+    "clearAll": "Borrar todo",
+    "remove": "Quitar"
   },
   "safety": {
     "consoleTitle": "Trust & Safety Audit Console",
@@ -583,7 +609,9 @@
     "inpainting": "Inpainting...",
     "inpaintRegion": "Región de Inpainting",
     "inpaintingRegion": "Inpainting Region...",
-    "waitingSubtitle": "Draw a mask and enter a prompt to see your result here."
+    "waitingSubtitle": "Draw a mask and enter a prompt to see your result here.",
+    "pan": "Panorámica/Zoom",
+    "resetZoom": "Restablecer vista"
   },
   "promptEditor": {
     "chars": "caracteres",
@@ -593,7 +621,9 @@
     "negativePlaceholder": "Cosas a evitar en la generación...",
     "animeTags": "Etiquetas Anime",
     "realisticText": "Texto Realista",
-    "detailedVlm": "Detallado (VLM)"
+    "detailedVlm": "Detallado (VLM)",
+    "weightGuideTitle": "Guía de estilo de peso rápido",
+    "weightGuide": "Guía de peso"
   },
   "app": {
     "bannerText": "¡Pronto habrá más modelos base y la avanzada Video Suite! Mantente al tanto."
@@ -619,5 +649,18 @@
     "removeDesc": "Ingresa tu PIN actual de 4 dígitos para deshabilitar la seguridad de la bóveda.",
     "verifyTitle": "Ingresar PIN",
     "verifyDesc": "Por favor ingresa tu PIN de 4 dígitos para continuar."
+  },
+  "languagePicker": {
+    "searchPlaceholder": "Busque en cualquier idioma (por ejemplo, alemán, العربية, yoruba)...",
+    "title": "Seleccionar idioma",
+    "subtitle": "Busque en más de 100 idiomas del mundo",
+    "offlineReady": "Sin conexión",
+    "cached": "En caché",
+    "download": "Descargar",
+    "downloading": "Descargando idioma...",
+    "noResults": "No se encontraron idiomas coincidentes",
+    "offlineError": "Conéctese a Internet una vez para descargar este idioma.",
+    "popular": "populares",
+    "allLanguages": "Todos los idiomas"
   }
 }

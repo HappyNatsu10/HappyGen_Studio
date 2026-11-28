@@ -127,7 +127,11 @@
     "updateReadyNotice": "アプリ内でのアップデート準備完了",
     "upToDateNotice": "HappyGen Studio は最新の状態です",
     "lastChecked": "最終確認",
-    "updateDescription": "パフォーマンス向上と新しいクリエイティブツール"
+    "updateDescription": "パフォーマンス向上と新しいクリエイティブツール",
+    "notifications": "デスクトップ通知とサウンド",
+    "notificationsActive": "生成完了時にシステム アラートとサウンド チャイムが有効になりました",
+    "notificationsBlocked": "ブラウザの権限によりブロックされています。サイト設定で通知を許可します。",
+    "notificationsEnableDesc": "世代が終了するとラップトップでアラートを受信します"
   },
   "updates": {
     "badgeUpdated": "更新が完了しました",
@@ -272,6 +276,10 @@
     "vlm": {
       "title": "プロンプト抽出（VLMプロキシ）",
       "desc": "「プロンプト抽出（Interrogate）」機能は、視覚言語モデル（Vision Language Model）を使用してアップロードされた画像を分析し、説明的なプロンプトを抽出します。APIシークレットを保護するために、この機能はGoogleのGemini VLM APIと安全に認証するVercel Serverless Functionを介してリクエストをプロキシします。"
+    },
+    "weights": {
+      "title": "プロンプトウェイトスタイリング",
+      "desc": "モデルがプロンプト内の特定の単語またはフレーズにどの程度重点を置くかを微調整します。プロンプト ボックスのすぐ上にあるウェイト ガイドを開くと、ワンクリックで強調表示されたテキストが正確な Compel 構文で折り返されます。"
     }
   },
   "backendModal": {
@@ -309,7 +317,12 @@
     "vlmConnected": "Gemini VLMに接続しました！",
     "vlmError": "VLM エラー: Vercelプロキシに到達できません。",
     "connected": "接続済み",
-    "done": "完了"
+    "done": "完了",
+    "cloud": "Colab / Kaggle",
+    "cloudUrl": "Colab / Kaggle トンネル URL",
+    "openKaggle": "Kaggle ノートブックを開く (無料 GPU)",
+    "civitaiKey": "CivitAI API キー (一部のモデルに必要)",
+    "civitaiDesc": "から API キーを取得します。"
   },
   "auth": {
     "fillAll": "必須項目をすべて入力してください。",
@@ -330,7 +343,9 @@
     "uploadCustom": "Upload Custom Picture",
     "or": "OR",
     "continueWithGoogle": "Google で続行",
-    "continueWithTwitter": "X で続行"
+    "continueWithTwitter": "X で続行",
+    "browserOpenedTitle": "ブラウザで認証しています...",
+    "browserOpenedDesc": "デフォルトの Web ブラウザー タブでサインインを完了してください。 HappyGen Studio が確認されると、自動的にサインインします。"
   },
   "profile": {
     "passwordLengthError": "新しいパスワードは6文字以上である必要があります。",
@@ -371,7 +386,9 @@
     "feedback": "フィードバック",
     "feedbackTitle": "フィードバックを送信",
     "feedbackDesc": "提案があるか、バグを見つけましたか？お知らせください！",
-    "sendFeedback": "フィードバックを送信"
+    "sendFeedback": "フィードバックを送信",
+    "typeDeleteError": "確認するには「DELETE」と入力してください。",
+    "typeDelete": "「DELETE」と入力して確認します"
   },
   "nav": {
     "create": "作成",
@@ -384,7 +401,10 @@
   },
   "gallery": {
     "canvasAwaits": "キャンバスが待っています",
-    "canvasDesc": "ビジョンを説明し、設定を調整して、HappyGen Studioで命を吹き込みましょう。"
+    "canvasDesc": "ビジョンを説明し、設定を調整して、HappyGen Studioで命を吹き込みましょう。",
+    "deleteImage": "画像の削除",
+    "deleteImageTitle": "画像の削除",
+    "deleteImageDesc": "この生成されたイメージを削除してもよろしいですか?この操作は元に戻すことができません。"
   },
   "model": {
     "baseModel": "ベースモデル",
@@ -447,7 +467,11 @@
     "sendToInpaint": "インペイントスタジオに送信",
     "setupPinDesc": "保管庫を保護するための4桁の暗証番号を設定します。",
     "setPinBtn": "暗証番号を設定",
-    "unlockPinDesc": "ロックを解除するには4桁の暗証番号を入力してください。"
+    "unlockPinDesc": "ロックを解除するには4桁の暗証番号を入力してください。",
+    "deleteAssetTitle": "アセットの削除",
+    "deleteAssetDesc": "このアセットをボールトから削除してもよろしいですか?この操作は元に戻すことができません。",
+    "useBiometrics": "生体認証を使用する",
+    "delete": "削除"
   },
   "viewer": {
     "imageDetails": "Image Details",
@@ -468,7 +492,11 @@
     "imageToPrompt": "Image To Prompt",
     "clickOrDrag": "Click or drag image to upload",
     "analyzing": "Analyzing Image...",
-    "generatedTags": "Generated tags will appear here..."
+    "generatedTags": "Generated tags will appear here...",
+    "copyDetails": "詳細をコピーする",
+    "copied": "コピーしました！",
+    "copy": "コピー",
+    "date": "日付"
   },
   "theme": {
     "appearanceThemes": "外観テーマ",
@@ -489,7 +517,11 @@
     "usePrompt": "プロンプトを使用",
     "download": "ダウンロード",
     "clearImage": "画像をクリア",
-    "cancel": "キャンセル"
+    "cancel": "キャンセル",
+    "delete": "削除",
+    "change": "変更",
+    "clearAll": "すべてクリア",
+    "remove": "削除"
   },
   "safety": {
     "consoleTitle": "Trust & Safety Audit Console",
@@ -577,7 +609,9 @@
     "inpainting": "Inpainting...",
     "inpaintRegion": "インペイント領域",
     "inpaintingRegion": "Inpainting Region...",
-    "waitingSubtitle": "Draw a mask and enter a prompt to see your result here."
+    "waitingSubtitle": "Draw a mask and enter a prompt to see your result here.",
+    "pan": "パン/ズーム",
+    "resetZoom": "ビューをリセット"
   },
   "promptEditor": {
     "chars": "文字",
@@ -587,7 +621,9 @@
     "negativePlaceholder": "生成時に避けるべきこと...",
     "animeTags": "アニメタグ",
     "realisticText": "リアルなテキスト",
-    "detailedVlm": "詳細 (VLM)"
+    "detailedVlm": "詳細 (VLM)",
+    "weightGuideTitle": "プロンプトウェイトスタイリングガイド",
+    "weightGuide": "重量ガイド"
   },
   "app": {
     "bannerText": "より多くのベースモデルと高度なビデオスイートがまもなく登場します！ご期待ください。"
@@ -613,5 +649,18 @@
     "removeDesc": "保管庫のセキュリティを無効にするには、現在の4桁の暗証番号を入力してください。",
     "verifyTitle": "暗証番号を入力",
     "verifyDesc": "続行するには4桁の暗証番号を入力してください。"
+  },
+  "languagePicker": {
+    "searchPlaceholder": "任意の言語を検索します (例: ドイツ語、オンライン、ヨルバ語)...",
+    "title": "言語の選択",
+    "subtitle": "100 以上の世界言語から検索",
+    "offlineReady": "オフライン",
+    "cached": "キャッシュされた",
+    "download": "ダウンロード",
+    "downloading": "言語をダウンロード中...",
+    "noResults": "一致する言語が見つかりませんでした",
+    "offlineError": "この言語をダウンロードするには、一度インターネットに接続してください。",
+    "popular": "人気のある",
+    "allLanguages": "すべての言語"
   }
 }

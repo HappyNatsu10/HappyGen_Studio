@@ -127,7 +127,11 @@
     "updateReadyNotice": "Mise à jour prête à installer dans l'application",
     "upToDateNotice": "HappyGen Studio est à jour",
     "lastChecked": "Vérifié",
-    "updateDescription": "Améliorations des performances et nouveaux outils créatifs"
+    "updateDescription": "Améliorations des performances et nouveaux outils créatifs",
+    "notifications": "Notifications et son du bureau",
+    "notificationsActive": "Alertes système et carillons sonores activés pour la fin de la génération",
+    "notificationsBlocked": "Bloqué par les autorisations du navigateur. Autoriser les notifications dans les paramètres du site.",
+    "notificationsEnableDesc": "Recevez des alertes sur votre ordinateur portable lorsque les générations se terminent"
   },
   "updates": {
     "badgeUpdated": "Mise à jour réussie",
@@ -272,6 +276,10 @@
     "vlm": {
       "title": "Interrogation (Proxy VLM)",
       "desc": "La fonctionnalité \"Extraire le Prompt\" (Interroger) utilise un modèle de langage visuel (Vision Language Model) pour analyser une image téléchargée et extraire un prompt descriptif. Pour protéger les secrets de l'API, cette fonctionnalité relaye la demande via une fonction Serverless Vercel qui s'authentifie en toute sécurité avec les API Gemini VLM de Google."
+    },
+    "weights": {
+      "title": "Coiffage de poids rapide",
+      "desc": "Affinez la mesure dans laquelle le modèle se concentre sur des mots ou des expressions spécifiques dans votre invite. Ouvrez le guide de poids juste au-dessus de la zone d'invite pour envelopper le texte en surbrillance avec la syntaxe exacte Compel en un seul clic."
     }
   },
   "backendModal": {
@@ -309,7 +317,12 @@
     "vlmConnected": "Gemini VLM connecté !",
     "vlmError": "Erreur VLM : Impossible d'atteindre le proxy Vercel.",
     "connected": "Connecté",
-    "done": "Terminé"
+    "done": "Terminé",
+    "cloud": "Colab / Kaggle",
+    "cloudUrl": "Colab / Kaggle Tunnel URL",
+    "openKaggle": "Ouvrez le bloc-notes Kaggle (GPU gratuit)",
+    "civitaiKey": "Clé CivitAI API (obligatoire pour certains modèles)",
+    "civitaiDesc": "Obtenez votre clé API auprès de votre"
   },
   "auth": {
     "fillAll": "Veuillez remplir tous les champs obligatoires.",
@@ -330,7 +343,9 @@
     "uploadCustom": "Upload Custom Picture",
     "or": "OR",
     "continueWithGoogle": "Continuer avec Google",
-    "continueWithTwitter": "Continuer avec X"
+    "continueWithTwitter": "Continuer avec X",
+    "browserOpenedTitle": "Autoriser dans votre navigateur...",
+    "browserOpenedDesc": "Veuillez vous connecter dans l'onglet de votre navigateur Web par défaut. HappyGen Studio vous connectera automatiquement une fois confirmé."
   },
   "profile": {
     "passwordLengthError": "Le nouveau mot de passe doit comporter au moins 6 caractères.",
@@ -371,7 +386,9 @@
     "feedback": "Commentaires",
     "feedbackTitle": "Envoyer des commentaires",
     "feedbackDesc": "Vous avez une suggestion ou avez trouvé un bug ? Faites-le nous savoir !",
-    "sendFeedback": "Envoyer des commentaires"
+    "sendFeedback": "Envoyer des commentaires",
+    "typeDeleteError": "Veuillez taper DELETE pour confirmer.",
+    "typeDelete": "Tapez « SUPPRIMER » pour confirmer"
   },
   "nav": {
     "create": "Créer",
@@ -452,7 +469,9 @@
     "deleteAssetDesc": "Êtes-vous sûr de vouloir supprimer cette ressource de votre coffre-fort ? Cette action est irréversible.",
     "setupPinDesc": "Définissez un code PIN à 4 chiffres pour sécuriser votre coffre.",
     "setPinBtn": "Définir le PIN",
-    "unlockPinDesc": "Entrez votre code PIN à 4 chiffres pour déverrouiller."
+    "unlockPinDesc": "Entrez votre code PIN à 4 chiffres pour déverrouiller.",
+    "useBiometrics": "Utiliser la biométrie",
+    "delete": "Supprimer"
   },
   "viewer": {
     "imageDetails": "Image Details",
@@ -473,7 +492,11 @@
     "imageToPrompt": "Image To Prompt",
     "clickOrDrag": "Click or drag image to upload",
     "analyzing": "Analyzing Image...",
-    "generatedTags": "Generated tags will appear here..."
+    "generatedTags": "Generated tags will appear here...",
+    "copyDetails": "Copier les détails",
+    "copied": "Copié!",
+    "copy": "Copier",
+    "date": "Date"
   },
   "theme": {
     "appearanceThemes": "Thèmes d'Apparence",
@@ -495,7 +518,10 @@
     "download": "Télécharger",
     "clearImage": "Effacer l'Image",
     "cancel": "Annuler",
-    "delete": "Supprimer"
+    "delete": "Supprimer",
+    "change": "Changement",
+    "clearAll": "Tout effacer",
+    "remove": "Supprimer"
   },
   "safety": {
     "consoleTitle": "Trust & Safety Audit Console",
@@ -583,7 +609,9 @@
     "inpainting": "Inpainting...",
     "inpaintRegion": "Région d'Inpainting",
     "inpaintingRegion": "Inpainting Region...",
-    "waitingSubtitle": "Draw a mask and enter a prompt to see your result here."
+    "waitingSubtitle": "Draw a mask and enter a prompt to see your result here.",
+    "pan": "Panoramique / Zoom",
+    "resetZoom": "Réinitialiser la vue"
   },
   "promptEditor": {
     "chars": "caractères",
@@ -593,7 +621,9 @@
     "negativePlaceholder": "Choses à éviter dans la génération...",
     "animeTags": "Tags Anime",
     "realisticText": "Texte Réaliste",
-    "detailedVlm": "Détaillé (VLM)"
+    "detailedVlm": "Détaillé (VLM)",
+    "weightGuideTitle": "Guide de style de poids rapide",
+    "weightGuide": "Guide des poids"
   },
   "app": {
     "bannerText": "Plus de modèles de base et la suite vidéo avancée arrivent bientôt ! Restez à l'écoute."
@@ -619,5 +649,18 @@
     "removeDesc": "Entrez votre code PIN actuel à 4 chiffres pour désactiver la sécurité.",
     "verifyTitle": "Entrer le code PIN",
     "verifyDesc": "Veuillez entrer votre code PIN à 4 chiffres pour continuer."
+  },
+  "languagePicker": {
+    "searchPlaceholder": "Recherchez n'importe quelle langue (par exemple Deutsch, العربية, Yoruba)...",
+    "title": "Sélectionnez la langue",
+    "subtitle": "Recherchez parmi plus de 100 langues du monde",
+    "offlineReady": "Hors ligne",
+    "cached": "En cache",
+    "download": "Télécharger",
+    "downloading": "Téléchargement de la langue...",
+    "noResults": "Aucune langue correspondante trouvée",
+    "offlineError": "Connectez-vous une fois à Internet pour télécharger cette langue.",
+    "popular": "Populaire",
+    "allLanguages": "Toutes les langues"
   }
 }

@@ -127,7 +127,11 @@
     "updateReadyNotice": "更新已就绪，可在应用内安装",
     "upToDateNotice": "HappyGen Studio 已是最新版本",
     "lastChecked": "已检查",
-    "updateDescription": "性能优化与全新创意工具"
+    "updateDescription": "性能优化与全新创意工具",
+    "notifications": "桌面通知和声音",
+    "notificationsActive": "生成完成时启用系统警报和声音提示",
+    "notificationsBlocked": "被浏览器权限阻止。在网站设置中允许通知。",
+    "notificationsEnableDesc": "当世代结束时，您的笔记本电脑上会收到提醒"
   },
   "updates": {
     "badgeUpdated": "更新成功",
@@ -272,6 +276,10 @@
     "vlm": {
       "title": "提示词反推 (VLM 代理)",
       "desc": "“提取提示词”（反推）功能使用视觉语言模型分析上传的图像并提取描述性提示词。为了保护API机密，此功能通过Vercel无服务器函数代理请求，安全地使用Google的Gemini VLM API进行身份验证。"
+    },
+    "weights": {
+      "title": "快速体重造型",
+      "desc": "微调模型对提示中特定单词或短语的关注程度。打开“提示”框上方的“重量指南”，一键使用精确的 Compel 语法换行突出显示的文本。"
     }
   },
   "backendModal": {
@@ -309,7 +317,12 @@
     "vlmConnected": "Gemini VLM 已连接！",
     "vlmError": "VLM 错误: 无法连接到 Vercel 代理。",
     "connected": "已连接",
-    "done": "完成"
+    "done": "完成",
+    "cloud": "Colab / Kaggle",
+    "cloudUrl": "Colab / Kaggle 隧道 URL",
+    "openKaggle": "打开 Kaggle 笔记本（免费 GPU）",
+    "civitaiKey": "CivitAI API 钥匙（某些型号需要）",
+    "civitaiDesc": "从您的"
   },
   "auth": {
     "fillAll": "请填写所有必填字段。",
@@ -330,7 +343,9 @@
     "uploadCustom": "上传自定义头像",
     "or": "OR",
     "continueWithGoogle": "使用 Google 账号继续",
-    "continueWithTwitter": "使用 X 账号继续"
+    "continueWithTwitter": "使用 X 账号继续",
+    "browserOpenedTitle": "在浏览器中授权...",
+    "browserOpenedDesc": "请在您的默认网络浏览器选项卡中完成登录。确认后，HappyGen Studio 将自动为您登录。"
   },
   "profile": {
     "passwordLengthError": "新密码必须至少包含6个字符。",
@@ -371,7 +386,9 @@
     "feedback": "反馈",
     "feedbackTitle": "发送反馈",
     "feedbackDesc": "有建议或发现错误？请告诉我们！",
-    "sendFeedback": "发送反馈"
+    "sendFeedback": "发送反馈",
+    "typeDeleteError": "请键入 DELETE 进行确认。",
+    "typeDelete": "输入“删除”进行确认"
   },
   "nav": {
     "create": "创作",
@@ -452,7 +469,9 @@
     "deleteAssetDesc": "您确定要从库中删除此资产吗？此操作无法撤销。",
     "setupPinDesc": "设置一个 4 位 PIN 码以保护您的保险库。",
     "setPinBtn": "设置 PIN 码",
-    "unlockPinDesc": "输入您的 4 位 PIN 码以解锁。"
+    "unlockPinDesc": "输入您的 4 位 PIN 码以解锁。",
+    "useBiometrics": "使用生物识别技术",
+    "delete": "删除"
   },
   "viewer": {
     "imageDetails": "图像详情",
@@ -473,7 +492,11 @@
     "imageToPrompt": "图生文 (反推提示词)",
     "clickOrDrag": "点击或拖拽图像上传",
     "analyzing": "正在分析图像...",
-    "generatedTags": "生成的提示词标签将在此显示..."
+    "generatedTags": "生成的提示词标签将在此显示...",
+    "copyDetails": "复制详情",
+    "copied": "复制了！",
+    "copy": "复制",
+    "date": "日期"
   },
   "theme": {
     "appearanceThemes": "外观主题",
@@ -495,7 +518,10 @@
     "download": "下载",
     "clearImage": "清除图像",
     "cancel": "取消",
-    "delete": "删除"
+    "delete": "删除",
+    "change": "改变",
+    "clearAll": "全部清除",
+    "remove": "删除"
   },
   "safety": {
     "consoleTitle": "信任与安全审计控制台",
@@ -583,7 +609,9 @@
     "inpainting": "正在重绘...",
     "inpaintRegion": "局部重绘区域",
     "inpaintingRegion": "正在重绘指定区域...",
-    "waitingSubtitle": "绘制蒙版并输入提示词，在此查看生成结果。"
+    "waitingSubtitle": "绘制蒙版并输入提示词，在此查看生成结果。",
+    "pan": "平移/缩放",
+    "resetZoom": "重置视图"
   },
   "promptEditor": {
     "chars": "字符",
@@ -593,7 +621,9 @@
     "negativePlaceholder": "在生成中要避免的内容...",
     "animeTags": "动漫标签",
     "realisticText": "真实文本",
-    "detailedVlm": "详细 (VLM)"
+    "detailedVlm": "详细 (VLM)",
+    "weightGuideTitle": "快速体重造型指南",
+    "weightGuide": "体重指南"
   },
   "app": {
     "bannerText": "更多基础模型和高级视频套件即将推出！敬请期待。"
@@ -619,5 +649,18 @@
     "removeDesc": "输入您当前的 4 位 PIN 码以禁用保险库安全。",
     "verifyTitle": "输入 PIN 码",
     "verifyDesc": "请输入您的 4 位 PIN 码以继续。"
+  },
+  "languagePicker": {
+    "searchPlaceholder": "搜索任何语言（例如德语、巴里语、约鲁巴语）...",
+    "title": "选择语言",
+    "subtitle": "搜索 100 多种世界语言",
+    "offlineReady": "离线",
+    "cached": "缓存",
+    "download": "下载",
+    "downloading": "正在下载语言...",
+    "noResults": "未找到匹配的语言",
+    "offlineError": "连接到互联网即可下载该语言。",
+    "popular": "热门",
+    "allLanguages": "所有语言"
   }
 }
