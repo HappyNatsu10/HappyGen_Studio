@@ -16,6 +16,45 @@ const WEIGHT_SNIPPETS = [
   { label: '-', desc: 'Less', wrap: (s) => s.includes(' ') ? `(${s})-` : `${s}-`, sample: '(crowd)-' },
 ];
 
+const findMatchingParenEnd = (str) => {
+  if (!str.startsWith('(')) return -1;
+  let depth = 0;
+  for (let i = 0; i < str.length; i++) {
+    if (str[i] === '(') depth++;
+    else if (str[i] === ')') {
+      depth--;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+};
+
+// Strip existing Compel or A1111 outer weight wrappers so clicking another weight replaces instead of stacking
+const unwrapWeight = (raw) => {
+  let text = raw.trim();
+  let prev;
+  do {
+    prev = text;
+    const closeIdx = findMatchingParenEnd(text);
+    if (closeIdx !== -1) {
+      const inner = text.slice(1, closeIdx);
+      const suffix = text.slice(closeIdx + 1);
+      if (/^(?:[+-]+|\d+(?:\.\d+)?)$/.test(suffix)) {
+        text = inner.trim();
+        continue;
+      }
+      if (suffix === '' && /:\d+(?:\.\d+)?$/.test(inner)) {
+        text = inner.replace(/:\d+(?:\.\d+)?$/, '').trim();
+        continue;
+      }
+    }
+    if (/^[^\s(),]+[+-]+$/.test(text)) {
+      text = text.replace(/[+-]+$/, '');
+    }
+  } while (text !== prev);
+  return text;
+};
+
 export default function PromptEditor({
   prompt,
   setPrompt,
@@ -34,14 +73,21 @@ export default function PromptEditor({
     if (el && el.selectionStart !== el.selectionEnd) {
       const start = el.selectionStart;
       const end = el.selectionEnd;
-      const selected = prompt.slice(start, end).trim();
-      if (selected) {
-        const wrapped = snippet.wrap(selected);
-        const next = prompt.slice(0, start) + wrapped + prompt.slice(end);
+      const rawSelected = prompt.slice(start, end);
+      const leadingSpace = rawSelected.match(/^\s*/)[0];
+      const trailingSpace = rawSelected.match(/\s*$/)[0];
+      const trimmed = rawSelected.trim();
+      if (trimmed) {
+        const clean = unwrapWeight(trimmed);
+        const candidate = snippet.wrap(clean);
+        // Clicking the same weight again toggles it back to plain text
+        const result = trimmed === candidate ? clean : candidate;
+        const next = prompt.slice(0, start) + leadingSpace + result + trailingSpace + prompt.slice(end);
+        const selStart = start + leadingSpace.length;
         setPrompt(next);
         requestAnimationFrame(() => {
           el.focus();
-          el.setSelectionRange(start, start + wrapped.length);
+          el.setSelectionRange(selStart, selStart + result.length);
         });
         return;
       }
