@@ -77,21 +77,21 @@ export default function LanguageSwitcher() {
     try {
       await loadAndSwitchLanguage(lang.code, {
         onProgress: (pct) => {
-          setDownloadingLang((prev) => (prev ? { ...prev, progress: pct } : prev));
+          setDownloadingLang({ code: lang.code, nativeName: lang.nativeName, progress: pct });
         },
       });
       setDownloadingLang(null);
       setIsOpen(false);
     } catch (err) {
+      console.error('[LanguageSwitcher] Failed to switch language:', lang.code, err);
       setDownloadingLang(null);
       if (err?.message === 'OFFLINE') {
         setErrorMsg(
           t('languagePicker.offlineError', 'Connect to the internet once to download this language.')
         );
       } else {
-        setErrorMsg(
-          t('languagePicker.offlineError', 'Could not download this language right now. Please try again when online.')
-        );
+        const detail = err?.message ? ` (${err.message.replace(/^TRANSLATION_FAILED:\s*/i, '')})` : '';
+        setErrorMsg(`Could not load ${lang.name}${detail}. Please refresh or try again.`);
       }
     }
   };

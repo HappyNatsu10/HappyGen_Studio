@@ -54,18 +54,20 @@ export default function LanguageSelectorModal() {
     try {
       await loadAndSwitchLanguage(lang.code, {
         onProgress: (pct) => {
-          setDownloadingLang((prev) => (prev ? { ...prev, progress: pct } : prev));
+          setDownloadingLang({ code: lang.code, nativeName: lang.nativeName, progress: pct });
         },
       });
       setDownloadingLang(null);
       setHasSelectedLanguage(true);
     } catch (err) {
+      console.error('[LanguageSelectorModal] Failed to switch language:', lang.code, err);
       setDownloadingLang(null);
-      setErrorMsg(
-        err?.message === 'OFFLINE'
-          ? 'Connect to the internet once to download this language, or choose an offline-ready language.'
-          : 'Could not download this language right now. Please try again or pick an offline language.'
-      );
+      if (err?.message === 'OFFLINE') {
+        setErrorMsg('Connect to the internet once to download this language, or choose an offline-ready language.');
+      } else {
+        const detail = err?.message ? ` (${err.message.replace(/^TRANSLATION_FAILED:\s*/i, '')})` : '';
+        setErrorMsg(`Could not load ${lang.name}${detail}. Please try again or pick another language.`);
+      }
     }
   };
 

@@ -1,7 +1,8 @@
 /**
  * HappyGen Studio — On-Demand UI Language Translation & Permanent Local Cache
  *
- * Used only for Tier 2 languages (not pre-bundled in src/locales/).
+ * Used for Tier 2 languages (not pre-bundled in src/locales/), and as an automatic
+ * fallback if a lazy locale chunk fails to fetch.
  * Translates en.json once in fast protected batches, then caches permanently in localStorage
  * so every subsequent app launch is instant and 100% offline.
  */
@@ -12,12 +13,20 @@ const CACHE_PREFIX = 'happygen_locale_cache_v1_';
 const PROTECTED_PATTERN =
   /(\{\{[^}]+\}\}|HappyGen Studio|HappyGen|AUTOMATIC1111|Real-ESRGAN|Google Colab|CivitAI|ComfyUI|SD-WebUI-Forge|ADetailer|GFPGAN|ESRGAN|Face ID|Touch ID|SDXL|LoRAs?|VRAM|CFG|API|URL|GPU|TPU|Colab|Kaggle|Forge|Compel|Flux|Anima|Pony|Illustrious|CLIP|VLM|WD14|NSFW|PNG|JPG|WebP|PIN|4K|18\+)/g;
 
-// Google Translate uses 'iw' for Hebrew and 'zh-CN' for Simplified Chinese
+// Google Translate language code aliases
 const GOOGLE_LANG_MAP = {
   he: 'iw',
   zh: 'zh-CN',
   'zh-TW': 'zh-TW',
+  jv: 'jw',
+  tw: 'ak',
 };
+
+function fetchWithTimeout(url, options = {}, timeoutMs = 12000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  return fetch(url, { ...options, signal: controller.signal }).finally(() => clearTimeout(timer));
+}
 
 function flattenObject(obj, prefix = '') {
   const out = {};
@@ -110,9 +119,29 @@ async function translateBatchGoogle(strings, targetCode) {
   const sep = '\n|||HGSEP|||\n';
   const payload = protectedItems.map((p) => p.protectedStr).join(sep);
 
-  const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=${encodeURIComponent(gCode)}&dt=t&q=${encodeURIComponent(payload)}`;
-  const res = await fetch(url, { signal: AbortSignal.timeout(12000) });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  // Use POST with form-urlencoded (CORS simple request — no preflight & no URL length limit)
+  const endpoint = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=${encodeURIComponent(gCode)}&dt=t`;
+  let res;
+  try {
+    res = await fetchWithTimeout(
+      endpoint,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+        body: new URLSearchParams({ q: payload }).toString(),
+      },
+      12000
+    );
+  } catch {
+    // Fallback to GET if a proxy blocks POST
+    res = await fetchWithTimeout(
+      `${endpoint}&q=${encodeURIComponent(payload)}`,
+      { method: 'GET' },
+      12000
+    );
+  }
+
+  if (!res.ok) throw new Error(`Google Translate HTTP ${res.status}`);
   const data = await res.json();
   const joined = (data?.[0] || []).map((seg) => seg?.[0] || '').join('');
   const parts = joined.split(/\s*\|\|\|\s*HGSEP\s*\|\|\|\s*/i);
@@ -120,7 +149,6 @@ async function translateBatchGoogle(strings, targetCode) {
   if (parts.length === strings.length) {
     return parts.map((p, i) => restoreText(p.trim(), protectedItems[i].tokens));
   }
-  // If separator count shifted, split batch in half
   if (strings.length > 1) {
     const mid = Math.floor(strings.length / 2);
     const left = await translateBatchGoogle(strings.slice(0, mid), targetCode);
@@ -130,29 +158,39 @@ async function translateBatchGoogle(strings, targetCode) {
   return [restoreText(joined.trim(), protectedItems[0].tokens)];
 }
 
-async function translateBatchMyMemory(strings, targetCode) {
-  const results = [];
-  for (const str of strings) {
-    const { protectedStr, tokens } = protectText(str);
-    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(protectedStr)}&langpair=en|${encodeURIComponent(targetCode)}`;
-    const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
-    if (!res.ok) throw new Error(`MyMemory HTTP ${res.status}`);
-    const data = await res.json();
-    const translated = data?.responseData?.translatedText || protectedStr;
-    results.push(restoreText(translated, tokens));
+async function translateBatchLingva(strings, targetCode) {
+  const gCode = GOOGLE_LANG_MAP[targetCode] || targetCode;
+  const protectedItems = strings.map(protectText);
+  const sep = ' |||HGSEP||| ';
+  const payload = protectedItems.map((p) => p.protectedStr).join(sep);
+  const url = `https://lingva.ml/api/v1/en/${encodeURIComponent(gCode)}/${encodeURIComponent(payload)}`;
+  const res = await fetchWithTimeout(url, { method: 'GET' }, 10000);
+  if (!res.ok) throw new Error(`Lingva HTTP ${res.status}`);
+  const data = await res.json();
+  const joined = data?.translation || '';
+  const parts = joined.split(/\s*\|\|\|\s*HGSEP\s*\|\|\|\s*/i);
+  if (parts.length === strings.length) {
+    return parts.map((p, i) => restoreText(p.trim(), protectedItems[i].tokens));
   }
-  return results;
+  throw new Error('Lingva separator mismatch');
 }
 
 async function translateBatchWithFallback(strings, targetCode) {
-  try {
-    return await translateBatchGoogle(strings, targetCode);
-  } catch (googleErr) {
+  let lastErr;
+  for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      return await translateBatchMyMemory(strings, targetCode);
-    } catch {
-      throw googleErr;
+      return await translateBatchGoogle(strings, targetCode);
+    } catch (err) {
+      lastErr = err;
+      if (attempt === 0) {
+        await new Promise((r) => setTimeout(r, 400));
+      }
     }
+  }
+  try {
+    return await translateBatchLingva(strings, targetCode);
+  } catch {
+    throw lastErr;
   }
 }
 
@@ -168,7 +206,7 @@ export async function translateBundleOnDemand(targetCode, enBundle, onProgress) 
   const enFlat = flattenObject(enBundle);
   const keys = Object.keys(enFlat);
 
-  // Chunk into character-safe batches (~1400 chars / up to 20 strings per request)
+  // Compact batches (~950 chars / up to 16 strings) so requests are fast and never hit rate/size limits
   const batches = [];
   let curKeys = [];
   let curVals = [];
@@ -176,7 +214,7 @@ export async function translateBundleOnDemand(targetCode, enBundle, onProgress) 
 
   for (const k of keys) {
     const val = enFlat[k];
-    if (curKeys.length > 0 && (curLen + val.length > 1400 || curKeys.length >= 20)) {
+    if (curKeys.length > 0 && (curLen + val.length > 950 || curKeys.length >= 16)) {
       batches.push({ keys: curKeys, vals: curVals });
       curKeys = [];
       curVals = [];
@@ -193,7 +231,8 @@ export async function translateBundleOnDemand(targetCode, enBundle, onProgress) 
   const translatedFlat = {};
   let completed = 0;
   let successBatches = 0;
-  const CONCURRENCY = 3;
+  let firstError = null;
+  const CONCURRENCY = 2;
 
   onProgress?.(5);
 
@@ -207,8 +246,8 @@ export async function translateBundleOnDemand(targetCode, enBundle, onProgress) 
             translatedFlat[k] = translatedVals[idx] || batch.vals[idx];
           });
           successBatches++;
-        } catch {
-          // Graceful per-batch fallback to English if a single batch fails
+        } catch (err) {
+          if (!firstError) firstError = err;
           batch.keys.forEach((k, idx) => {
             translatedFlat[k] = batch.vals[idx];
           });
@@ -222,7 +261,8 @@ export async function translateBundleOnDemand(targetCode, enBundle, onProgress) 
   }
 
   if (successBatches === 0) {
-    throw new Error('TRANSLATION_FAILED');
+    const reason = firstError?.message || 'Translation service unreachable';
+    throw new Error(`TRANSLATION_FAILED: ${reason}`);
   }
 
   const bundle = unflattenObject(translatedFlat);

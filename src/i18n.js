@@ -10,8 +10,9 @@ import {
   translateBundleOnDemand,
 } from './services/translationService';
 
-// Vite code-splits every Tier-1 bundled JSON into its own lazy chunk (zero startup bloat, 100% offline)
-const bundledLocaleLoaders = import.meta.glob('./locales/*.json');
+// Vite code-splits every Tier-1 bundled JSON into its own lazy chunk (zero startup bloat, 100% offline).
+// Using { import: 'default' } directly resolves the plain JSON object.
+const bundledLocaleLoaders = import.meta.glob('./locales/*.json', { import: 'default' });
 
 export function applyDocumentDirection(langCode) {
   if (typeof document === 'undefined') return;
@@ -65,12 +66,18 @@ export async function loadAndSwitchLanguage(rawCode, { onProgress } = {}) {
   // Tier 1: Lazy-load pre-bundled offline locale chunk
   const loader = bundledLocaleLoaders[`./locales/${code}.json`];
   if (loader) {
-    const mod = await loader();
-    const bundle = mod.default || mod;
-    i18n.addResourceBundle(code, 'translation', bundle, true, true);
-    await i18n.changeLanguage(code);
-    applyDocumentDirection(code);
-    return code;
+    try {
+      const loaded = await loader();
+      const bundle = loaded?.default || loaded;
+      if (bundle && typeof bundle === 'object' && Object.keys(bundle).length > 0) {
+        i18n.addResourceBundle(code, 'translation', bundle, true, true);
+        await i18n.changeLanguage(code);
+        applyDocumentDirection(code);
+        return code;
+      }
+    } catch (chunkErr) {
+      console.warn(`[i18n] Bundled chunk load failed for "${code}", trying fallback:`, chunkErr);
+    }
   }
 
   // Tier 2 (Already Cached): Instant & offline from localStorage
@@ -82,7 +89,7 @@ export async function loadAndSwitchLanguage(rawCode, { onProgress } = {}) {
     return code;
   }
 
-  // Tier 2 (First Selection): Translate once on-demand & cache permanently
+  // Tier 2 (First Selection) or chunk-error recovery: Translate once on-demand & cache permanently
   const translatedBundle = await translateBundleOnDemand(code, en, onProgress);
   i18n.addResourceBundle(code, 'translation', translatedBundle, true, true);
   await i18n.changeLanguage(code);
