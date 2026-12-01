@@ -54,6 +54,24 @@ const useGenerateStore = create(persist((set) => ({
   upscaleModel: 'R-ESRGAN 4x+ Anime6B',
   setUpscaleModel: (upscaleModel) => set({ upscaleModel }),
 
+  hiresScale: 1.5,
+  setHiresScale: (hiresScale) => set({ hiresScale }),
+
+  hiresDenoising: 0.4,
+  setHiresDenoising: (hiresDenoising) => set({ hiresDenoising }),
+
+  faceFixEngine: 'CodeFormer',
+  setFaceFixEngine: (faceFixEngine) => set({ faceFixEngine }),
+
+  faceFixDetector: 'face_anime',
+  setFaceFixDetector: (faceFixDetector) => set({ faceFixDetector }),
+
+  faceFixFidelity: 0.7,
+  setFaceFixFidelity: (faceFixFidelity) => set({ faceFixFidelity }),
+
+  faceFixDenoising: 0.4,
+  setFaceFixDenoising: (faceFixDenoising) => set({ faceFixDenoising }),
+
   autoFaceFix: false,
   setAutoFaceFix: (autoFaceFix) => set({ autoFaceFix }),
 

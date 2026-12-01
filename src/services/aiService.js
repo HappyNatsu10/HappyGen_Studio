@@ -364,6 +364,7 @@ export const interrogateImage = async ({ sourceImage, model = 'clip' }) => {
       }),
     });
 
+    if (data.error) throw new Error(data.error);
     if (data.caption) return data.caption;
     throw new Error('No caption returned from the server.');
   } catch (err) {
@@ -428,6 +429,7 @@ export const generateImg2Img = async ({
   }
   const backendUrl = resolveBackendUrl(typeof baseModel !== 'undefined' ? baseModel : null);
   const civitaiApiKey = typeof window !== 'undefined' ? (localStorage.getItem('omnigen_civitai_key') || '') : '';
+  const translatedPrompt = await translateToEnglish(prompt);
 
   const currentModelName = typeof baseModel === 'object' && baseModel ? baseModel.name : baseModel;
   await flushMemoryIfModelChanged(backendUrl, currentModelName);
@@ -441,7 +443,7 @@ export const generateImg2Img = async ({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          prompt,
+          prompt: translatedPrompt,
           negative_prompt: activeNegativePrompt,
           init_images: [sourceImage],
           denoising_strength: denoisingStrength,
@@ -521,7 +523,82 @@ export const generateImg2Img = async ({
   return images;
 };
 
-export const faceFixImage = async ({ sourceImage, prompt, engine = "GFPGAN", baseModel, civitaiApiKey }) => {
+/**
+ * True 2-Pass Image Hires Fix:
+ *   Pass 1: Generate clean composition & anatomy at native base resolution (txt2img)
+ *   Pass 2: Upscale with Real-ESRGAN (fallback to Lanczos) + low-denoising img2img refinement
+ */
+export const generateHiresFixAI = async (params, { onProgress } = {}) => {
+  const scale = Number(params.hiresScale || 1.5);
+  const hiresDenoising = Number(params.hiresDenoising ?? 0.4);
+  const baseW = Number(params.width || 1024);
+  const baseH = Number(params.height || 1024);
+
+  // Cap longest edge to 2048px and align to multiples of 64 for T4 15GB VRAM safety
+  const rawW = baseW * scale;
+  const rawH = baseH * scale;
+  const maxEdge = Math.max(rawW, rawH);
+  const capFactor = maxEdge > 2048 ? 2048 / maxEdge : 1;
+  const targetW = Math.max(512, Math.round((rawW * capFactor) / 64) * 64);
+  const targetH = Math.max(512, Math.round((rawH * capFactor) / 64) * 64);
+
+  onProgress?.(`Pass 1/2: Generating base image (${baseW}×${baseH})...`);
+  const baseImages = await generateImageAI(params);
+
+  const refinedImages = [];
+  for (let idx = 0; idx < baseImages.length; idx++) {
+    const baseImg = baseImages[idx];
+    const batchTag = baseImages.length > 1 ? ` (${idx + 1}/${baseImages.length})` : '';
+
+    // Upscale Pass 1 output cleanly before detail refinement (graceful fallback if upscaler unavailable)
+    let upscaledUrl = baseImg.url;
+    try {
+      onProgress?.(`Pass 2/2: Upscaling${batchTag} to ${targetW}×${targetH}...`);
+      const up = await upscaleImageAI({ sourceImage: baseImg.url, scale });
+      if (up?.[0]?.url) upscaledUrl = up[0].url;
+    } catch (upErr) {
+      if (upErr?.name === 'AbortError' || globalAbortController?.signal?.aborted) throw upErr;
+      console.warn('[HiresFix] Real-ESRGAN pre-upscale skipped, using Lanczos resize:', upErr?.message);
+    }
+
+    onProgress?.(`Pass 2/2: Refining high-res details${batchTag} (${targetW}×${targetH})...`);
+    const refineSteps = Math.max(12, Math.min(24, Number(params.steps || 20)));
+    const refined = await generateImg2Img({
+      ...params,
+      sourceImage: upscaledUrl,
+      width: targetW,
+      height: targetH,
+      seed: baseImg.seed || params.seed,
+      batchCount: 1,
+      steps: refineSteps,
+      denoisingStrength: hiresDenoising,
+    });
+
+    if (refined?.[0]) {
+      refinedImages.push({
+        ...refined[0],
+        id: `hires-${Date.now()}-${idx}-${Math.random().toString(36).substring(2, 7)}`,
+        width: targetW,
+        height: targetH,
+        modelUsed: `${baseImg.modelUsed || refined[0].modelUsed} • Hires ${scale}×`,
+        isHires: true,
+      });
+    }
+  }
+
+  return refinedImages.length > 0 ? refinedImages : baseImages;
+};
+
+export const faceFixImage = async ({
+  sourceImage,
+  prompt,
+  engine = 'CodeFormer',
+  detector = 'face_anime',
+  fidelity = 0.7,
+  denoisingStrength = 0.4,
+  baseModel,
+  civitaiApiKey,
+}) => {
   const backendUrl = resolveBackendUrl(typeof baseModel !== 'undefined' ? baseModel : null);
 
   try {
@@ -531,7 +608,10 @@ export const faceFixImage = async ({ sourceImage, prompt, engine = "GFPGAN", bas
       body: JSON.stringify({
         image: sourceImage,
         prompt: prompt || '',
-        engine: engine,
+        engine,
+        detector,
+        fidelity,
+        denoising_strength: denoisingStrength,
         base_model: typeof baseModel === 'object' && baseModel ? {
             name: baseModel.name,
             fileName: baseModel.version?.fileName || baseModel.fileName,
@@ -542,15 +622,22 @@ export const faceFixImage = async ({ sourceImage, prompt, engine = "GFPGAN", bas
       }),
     });
 
+    if (data.error) throw new Error(data.error);
+
+    const hasWarning = Array.isArray(data.warnings) && data.warnings.length > 0;
+    const warningReason = hasWarning ? data.warnings.join(' | ') : '';
+
     if (data.images?.length > 0) {
       const rawB64 = data.images[0];
       const imageUrl = rawB64.startsWith('data:') ? rawB64 : `data:image/png;base64,${rawB64}`;
       return [{
         id: `fix-${Date.now()}`,
         url: imageUrl,
-        prompt: 'Face Fix applied',
-        modelUsed: data.source || 'GFPGAN',
+        prompt: prompt || `Face Fix (${engine})`,
+        modelUsed: data.source || engine,
         createdAt: new Date().toISOString(),
+        hasWarning,
+        warningReason,
       }];
     }
     throw new Error("No image data returned from face fix.");

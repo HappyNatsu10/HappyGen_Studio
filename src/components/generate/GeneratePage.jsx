@@ -14,7 +14,7 @@ import ImageUploadZone from './ImageUploadZone';
 import InpaintCanvas from './InpaintCanvas';
 import Tooltip from '../common/Tooltip';
 import CustomSelect from '../common/CustomSelect';
-import { generateImageAI, generateImg2Img, upscaleImage, faceFixImage, inpaintImage, interrogateImage, cancelGeneration, initGeneration } from '../../services/aiService';
+import { generateImageAI, generateHiresFixAI, generateImg2Img, upscaleImage, faceFixImage, inpaintImage, interrogateImage, cancelGeneration, initGeneration } from '../../services/aiService';
 import EngineSelector from '../common/EngineSelector';
 import { IMAGE_ENGINES, isEngineClosed } from '../../config/engines';
 import useAppStore from '../../store/useAppStore';
@@ -76,14 +76,20 @@ export default function GeneratePage() {
     denoisingStrength, setDenoisingStrength,
     upscaleScale, setUpscaleScale,
     upscaleModel, setUpscaleModel,
+    hiresScale, setHiresScale,
+    hiresDenoising, setHiresDenoising,
+    faceFixEngine, setFaceFixEngine,
+    faceFixDetector, setFaceFixDetector,
+    faceFixFidelity, setFaceFixFidelity,
+    faceFixDenoising, setFaceFixDenoising,
     autoFaceFix, setAutoFaceFix
   } = useGenerateStore();
 
   const { isGenerating, setIsGenerating } = useGenerateStore();
   const [results, setResults] = useState([]);
   const [error, setError] = useState(null);
+  const [progressLabel, setProgressLabel] = useState('');
   const [showSettingsModal, setShowSettingsModal] = useState(false);
-  const [faceFixEngine, setFaceFixEngine] = useState('GFPGAN');
   const [showQueueAlert, setShowQueueAlert] = useState(false);
   const [queuedParams, setQueuedParams] = useState(null);
 
@@ -182,6 +188,7 @@ export default function GeneratePage() {
   const executeGeneration = async (overrideParams = null) => {
     initGeneration();
     setIsGenerating(true);
+    setProgressLabel('');
     setError(null);
     requestNotificationPermission().catch(() => {});
 
@@ -238,20 +245,36 @@ export default function GeneratePage() {
         denoisingStrength,
         upscaleScale,
         upscaleModel,
-        faceFixEngine
+        hiresScale,
+        hiresDenoising,
+        faceFixEngine,
+        faceFixDetector,
+        faceFixFidelity,
+        faceFixDenoising
       };
 
       let images = [];
       const mode = params.generationMode || generationMode;
       
-      if (['create', 'draft', 'hires'].includes(mode)) {
+      if (['create', 'draft'].includes(mode)) {
         images = await generateImageAI(params);
+      } else if (mode === 'hires') {
+        images = await generateHiresFixAI(params, { onProgress: setProgressLabel });
       } else if (['img2img', 'variations'].includes(mode)) {
         images = await generateImg2Img({ ...params, sourceImage: params.sourceImage, denoisingStrength: mode === 'variations' ? 0.7 : params.denoisingStrength });
       } else if (mode === 'upscale') {
         images = await upscaleImage({ sourceImage: params.sourceImage, scale: params.upscaleScale || 2 });
       } else if (mode === 'facefix') {
-        images = await faceFixImage({ sourceImage: params.sourceImage, prompt: params.prompt, engine: params.faceFixEngine, baseModel: params.baseModel, civitaiApiKey: localStorage.getItem('omnigen_civitai_key') || '' });
+        images = await faceFixImage({
+          sourceImage: params.sourceImage,
+          prompt: params.prompt,
+          engine: params.faceFixEngine,
+          detector: params.faceFixDetector,
+          fidelity: params.faceFixFidelity,
+          denoisingStrength: params.faceFixDenoising,
+          baseModel: params.baseModel,
+          civitaiApiKey: localStorage.getItem('omnigen_civitai_key') || '',
+        });
       }
 
       // ------------------------------------
@@ -261,11 +284,12 @@ export default function GeneratePage() {
         const p = (params.prompt || "").toLowerCase();
         // Skip if landscape/scenery
         if (!p.includes("landscape") && !p.includes("scenery") && !p.includes("empty room") && !p.includes("city streets")) {
-          // Determine engine
-          let engine = 'ADetailer'; // Default to ADetailer to preserve style
+          // Determine engine: CodeFormer for photorealistic, Crop-and-Paste ADetailer for anime/stylized
+          let engine = 'ADetailer';
           if (p.includes('photo') || p.includes('realistic') || p.includes('8k') || p.includes('raw') || (params.baseModel?.tags && params.baseModel.tags.some(t => t.toLowerCase() === 'photorealistic'))) {
-            engine = 'GFPGAN';
+            engine = 'CodeFormer';
           }
+          setProgressLabel(`Running Auto Face Fix (${engine})...`);
           
           let faceFixedImages = [];
           for (let img of images) {
@@ -273,7 +297,10 @@ export default function GeneratePage() {
               const fixed = await faceFixImage({ 
                 sourceImage: img.url, 
                 prompt: params.prompt, 
-                engine: engine, 
+                engine: engine,
+                detector: 'face_anime',
+                fidelity: 0.72,
+                denoisingStrength: 0.38,
                 baseModel: params.baseModel, 
                 civitaiApiKey: localStorage.getItem('omnigen_civitai_key') || '' 
               });
@@ -311,6 +338,7 @@ export default function GeneratePage() {
       if (!isCancelledError(err)) setError(err);
     } finally {
       setIsGenerating(false);
+      setProgressLabel('');
     }
   };
 
@@ -325,6 +353,7 @@ export default function GeneratePage() {
   const handleDirectUpscale = async (imageUrl) => {
     initGeneration();
     setIsGenerating(true);
+    setProgressLabel('');
     setError(null);
     requestNotificationPermission().catch(() => {});
     try {
@@ -344,6 +373,7 @@ export default function GeneratePage() {
       if (!isCancelledError(err)) setError(err);
     } finally {
       setIsGenerating(false);
+      setProgressLabel('');
     }
   };
 
@@ -447,26 +477,161 @@ export default function GeneratePage() {
           </motion.div>
         )}
 
-        {/* Engine Selection for Face Fix */}
+        {/* Hires Fix 2-Pass Controls */}
+        {generationMode === 'hires' && (() => {
+          const rawW = (aspectRatio?.w || 1024) * hiresScale;
+          const rawH = (aspectRatio?.h || 1024) * hiresScale;
+          const cap = Math.max(rawW, rawH) > 2048 ? 2048 / Math.max(rawW, rawH) : 1;
+          const outW = Math.max(512, Math.round((rawW * cap) / 64) * 64);
+          const outH = Math.max(512, Math.round((rawH * cap) / 64) * 64);
+          return (
+            <motion.div variants={itemVariants} className="p-3.5 rounded-xl bg-[var(--surface-0)] border border-[var(--border-subtle)] space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-semibold" style={{ color: 'var(--text-primary)' }}>
+                  Hires Fix 2-Pass
+                </span>
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-purple-500/15 text-purple-300">
+                  {aspectRatio?.w || 1024}×{aspectRatio?.h || 1024} → {outW}×{outH}
+                </span>
+              </div>
+
+              {/* Scale Factor */}
+              <div>
+                <div className="text-[11px] mb-1.5" style={{ color: 'var(--text-tertiary)' }}>Upscale Factor</div>
+                <div className="grid grid-cols-2 gap-2">
+                  {[
+                    { val: 1.5, label: '1.5× (Balanced)' },
+                    { val: 2, label: '2× (High-Res)' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.val}
+                      type="button"
+                      onClick={() => setHiresScale(opt.val)}
+                      className={`py-2 px-3 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer ${
+                        hiresScale === opt.val
+                          ? 'bg-purple-500/20 border-purple-500/50 text-purple-300'
+                          : 'bg-[var(--surface-2)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Pass 2 Detail Denoising */}
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-[11px] font-medium flex items-center gap-1.5" style={{ color: 'var(--text-tertiary)' }}>
+                    Detail Refinement (Denoising)
+                    <Tooltip text="How strongly Pass 2 refines high-res details. 0.35–0.45 sharpens eyes, hair, and textures while keeping the exact Pass 1 composition.">
+                      <HelpCircle className="w-3.5 h-3.5 text-slate-500 cursor-help" />
+                    </Tooltip>
+                  </label>
+                  <span className="text-[11px] font-mono text-purple-300">{Number(hiresDenoising).toFixed(2)}</span>
+                </div>
+                <input
+                  type="range"
+                  min="0.2"
+                  max="0.65"
+                  step="0.05"
+                  value={hiresDenoising}
+                  onChange={e => setHiresDenoising(parseFloat(e.target.value))}
+                  className="w-full h-1.5 accent-purple-500 cursor-pointer"
+                />
+              </div>
+            </motion.div>
+          );
+        })()}
+
+        {/* Engine & Controls for Face Fix */}
         {generationMode === 'facefix' && (
-          <motion.div variants={itemVariants}>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="text-[11px] font-medium flex items-center gap-1.5" style={{ color: 'var(--text-tertiary)' }}>
-                {t('generate.faceFixEngine', 'Face Fix Engine')}
-                <Tooltip text={t('generate.faceFixTooltip', 'The AI model used to detect and restore faces. GFPGAN is fast and versatile; ADetailer provides fine-grained control.')}>
-                  <HelpCircle className="w-3.5 h-3.5 text-slate-500 cursor-help" />
-                </Tooltip>
-              </label>
+          <motion.div variants={itemVariants} className="p-3.5 rounded-xl bg-[var(--surface-0)] border border-[var(--border-subtle)] space-y-3">
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="text-[11px] font-medium flex items-center gap-1.5" style={{ color: 'var(--text-tertiary)' }}>
+                  {t('generate.faceFixEngine', 'Face Fix Engine')}
+                  <Tooltip text="CodeFormer excels on realistic portraits with adjustable fidelity. ADetailer crops and inpaints faces, eyes, or hands in your model's exact art style (best for Anime). GFPGAN is the fastest lightweight restorer.">
+                    <HelpCircle className="w-3.5 h-3.5 text-slate-500 cursor-help" />
+                  </Tooltip>
+                </label>
+              </div>
+              <CustomSelect
+                value={faceFixEngine}
+                onChange={(val) => setFaceFixEngine(val)}
+                options={[
+                  { label: 'CodeFormer (Best Realistic)', value: 'CodeFormer' },
+                  { label: 'ADetailer (Anime / Face / Eyes / Hands)', value: 'ADetailer' },
+                  { label: 'GFPGAN (Fast Lightweight)', value: 'GFPGAN' },
+                ]}
+                className="bg-[var(--surface-2)]"
+              />
             </div>
-            <CustomSelect
-              value={faceFixEngine}
-              onChange={(val) => setFaceFixEngine(val)}
-              options={[
-                { label: 'GFPGAN', value: 'GFPGAN' },
-                { label: 'ADetailer', value: 'ADetailer' }
-              ]}
-              className="bg-[var(--surface-2)]"
-            />
+
+            {faceFixEngine === 'ADetailer' ? (
+              <>
+                <div>
+                  <label className="text-[11px] font-medium block mb-1.5" style={{ color: 'var(--text-tertiary)' }}>
+                    Target Region (YOLO Detector)
+                  </label>
+                  <CustomSelect
+                    value={faceFixDetector}
+                    onChange={(val) => setFaceFixDetector(val)}
+                    options={[
+                      { label: 'Anime & Universal Face (v2)', value: 'face_anime' },
+                      { label: 'Realistic Face (High Accuracy)', value: 'face_real' },
+                      { label: 'Eyes Only', value: 'eyes' },
+                      { label: 'Hands & Fingers', value: 'hands' },
+                    ]}
+                    className="bg-[var(--surface-2)]"
+                  />
+                </div>
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-[11px] font-medium" style={{ color: 'var(--text-tertiary)' }}>
+                      Inpaint Strength (Denoising)
+                    </label>
+                    <span className="text-[11px] font-mono text-purple-300">{Number(faceFixDenoising).toFixed(2)}</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="0.2"
+                    max="0.7"
+                    step="0.05"
+                    value={faceFixDenoising}
+                    onChange={e => setFaceFixDenoising(parseFloat(e.target.value))}
+                    className="w-full h-1.5 accent-purple-500 cursor-pointer"
+                  />
+                  <div className="flex justify-between text-[10px] mt-0.5" style={{ color: 'var(--text-tertiary)' }}>
+                    <span>Subtle polish</span>
+                    <span>Redraw warped features</span>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-[11px] font-medium" style={{ color: 'var(--text-tertiary)' }}>
+                    {faceFixEngine === 'CodeFormer' ? 'Fidelity Weight (w)' : 'Restoration Blend'}
+                  </label>
+                  <span className="text-[11px] font-mono text-purple-300">{Number(faceFixFidelity).toFixed(2)}</span>
+                </div>
+                <input
+                  type="range"
+                  min="0.0"
+                  max="1.0"
+                  step="0.05"
+                  value={faceFixFidelity}
+                  onChange={e => setFaceFixFidelity(parseFloat(e.target.value))}
+                  className="w-full h-1.5 accent-purple-500 cursor-pointer"
+                />
+                <div className="flex justify-between text-[10px] mt-0.5" style={{ color: 'var(--text-tertiary)' }}>
+                  <span>Strong fix</span>
+                  <span>Balanced (0.7)</span>
+                  <span>Preserve identity</span>
+                </div>
+              </div>
+            )}
           </motion.div>
         )}
 
@@ -577,7 +742,13 @@ export default function GeneratePage() {
         )}
 
         {/* Generate Button */}
-        <motion.div id="tour-generate-button" variants={itemVariants} className="pt-2">
+        <motion.div id="tour-generate-button" variants={itemVariants} className="pt-2 space-y-2">
+          {isGenerating && progressLabel && (
+            <div className="px-3 py-2 rounded-xl bg-purple-500/10 border border-purple-500/30 text-[11px] font-medium text-purple-300 flex items-center gap-2">
+              <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+              <span className="truncate">{progressLabel}</span>
+            </div>
+          )}
           {isGenerating ? (
             <button
               onClick={() => { cancelGeneration(); }}
@@ -593,7 +764,7 @@ export default function GeneratePage() {
               className="btn btn-primary btn-primary-glow w-full py-4 rounded-xl text-[15px] font-bold tracking-wide disabled:opacity-40 disabled:cursor-not-allowed shadow-xl shadow-purple-500/20 flex items-center justify-center gap-2"
             >
               <ImageIcon className="w-5 h-5" />
-              {generationMode === 'upscale' ? 'Upscale Image' : (generationMode === 'facefix' ? 'Fix Faces' : (generationMode === 'interrogate' ? 'Extract Prompt' : t('generate.generateBtn', 'Generate')))}
+              {generationMode === 'upscale' ? 'Upscale Image' : (generationMode === 'facefix' ? 'Fix Faces' : (generationMode === 'interrogate' ? 'Extract Prompt' : (generationMode === 'hires' ? 'Generate Hires Fix' : t('generate.generateBtn', 'Generate'))))}
             </button>
           )}
         </motion.div>
