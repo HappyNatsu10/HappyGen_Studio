@@ -524,19 +524,25 @@ export const generateImg2Img = async ({
 };
 
 /**
- * True 2-Pass Image Hires Fix:
+ * True 2-Pass Image Hires Fix (A1111/Forge parity):
  *   Pass 1: Generate clean composition & anatomy at native base resolution (txt2img)
- *   Pass 2: Upscale with Real-ESRGAN (fallback to Lanczos) + low-denoising img2img refinement
+ *   Pass 2: Upscale with chosen upscaler (Real-ESRGAN / Anime6B / 4x-UltraSharp / Remacri / Lanczos)
+ *           + configurable Hires steps, Hires CFG scale, and Denoising strength refinement
  */
 export const generateHiresFixAI = async (params, { onProgress } = {}) => {
   const scale = Number(params.hiresScale || 1.5);
+  const hiresUpscaler = params.hiresUpscaler || 'R-ESRGAN 4x+ Anime6B';
   const hiresDenoising = Number(params.hiresDenoising ?? 0.4);
+  const hiresSteps = Number(params.hiresSteps || 0);
+  const hiresCfg = Number(params.hiresCfg || 0);
+  const overrideW = Number(params.hiresWidth || 0);
+  const overrideH = Number(params.hiresHeight || 0);
   const baseW = Number(params.width || 1024);
   const baseH = Number(params.height || 1024);
 
-  // Cap longest edge to 2048px and align to multiples of 64 for T4 15GB VRAM safety
-  const rawW = baseW * scale;
-  const rawH = baseH * scale;
+  // Support explicit Resize width/height override (> 0) or Upscale by multiplier, capped at 2048px for T4 VRAM safety
+  const rawW = overrideW > 0 ? overrideW : baseW * scale;
+  const rawH = overrideH > 0 ? overrideH : baseH * scale;
   const maxEdge = Math.max(rawW, rawH);
   const capFactor = maxEdge > 2048 ? 2048 / maxEdge : 1;
   const targetW = Math.max(512, Math.round((rawW * capFactor) / 64) * 64);
@@ -545,24 +551,33 @@ export const generateHiresFixAI = async (params, { onProgress } = {}) => {
   onProgress?.(`Pass 1/2: Generating base image (${baseW}×${baseH})...`);
   const baseImages = await generateImageAI(params);
 
+  const refineSteps = hiresSteps > 0 ? hiresSteps : Math.max(12, Math.min(28, Number(params.steps || 20)));
+  const refineCfg = hiresCfg > 0 ? hiresCfg : Number(params.guidanceScale || 6.5);
+  const effectiveScale = Math.max(1.1, Math.min(4, Math.max(targetW / baseW, targetH / baseH)));
+
   const refinedImages = [];
   for (let idx = 0; idx < baseImages.length; idx++) {
     const baseImg = baseImages[idx];
     const batchTag = baseImages.length > 1 ? ` (${idx + 1}/${baseImages.length})` : '';
 
-    // Upscale Pass 1 output cleanly before detail refinement (graceful fallback if upscaler unavailable)
+    // Pre-upscale Pass 1 output with selected upscaler (skip extra round-trip if Lanczos since img2img resizes with Lanczos)
     let upscaledUrl = baseImg.url;
-    try {
-      onProgress?.(`Pass 2/2: Upscaling${batchTag} to ${targetW}×${targetH}...`);
-      const up = await upscaleImageAI({ sourceImage: baseImg.url, scale });
-      if (up?.[0]?.url) upscaledUrl = up[0].url;
-    } catch (upErr) {
-      if (upErr?.name === 'AbortError' || globalAbortController?.signal?.aborted) throw upErr;
-      console.warn('[HiresFix] Real-ESRGAN pre-upscale skipped, using Lanczos resize:', upErr?.message);
+    if (hiresUpscaler.toLowerCase() !== 'lanczos') {
+      try {
+        onProgress?.(`Pass 2/2: Upscaling${batchTag} via ${hiresUpscaler} (${targetW}×${targetH})...`);
+        const up = await upscaleImageAI({
+          sourceImage: baseImg.url,
+          scale: effectiveScale,
+          upscalerName: hiresUpscaler,
+        });
+        if (up?.[0]?.url) upscaledUrl = up[0].url;
+      } catch (upErr) {
+        if (upErr?.name === 'AbortError' || globalAbortController?.signal?.aborted) throw upErr;
+        console.warn('[HiresFix] Pre-upscale skipped, falling back to Lanczos resize:', upErr?.message);
+      }
     }
 
-    onProgress?.(`Pass 2/2: Refining high-res details${batchTag} (${targetW}×${targetH})...`);
-    const refineSteps = Math.max(12, Math.min(24, Number(params.steps || 20)));
+    onProgress?.(`Pass 2/2: Refining details${batchTag} (${targetW}×${targetH}, ${refineSteps} steps)...`);
     const refined = await generateImg2Img({
       ...params,
       sourceImage: upscaledUrl,
@@ -571,6 +586,7 @@ export const generateHiresFixAI = async (params, { onProgress } = {}) => {
       seed: baseImg.seed || params.seed,
       batchCount: 1,
       steps: refineSteps,
+      guidanceScale: refineCfg,
       denoisingStrength: hiresDenoising,
     });
 
@@ -580,7 +596,7 @@ export const generateHiresFixAI = async (params, { onProgress } = {}) => {
         id: `hires-${Date.now()}-${idx}-${Math.random().toString(36).substring(2, 7)}`,
         width: targetW,
         height: targetH,
-        modelUsed: `${baseImg.modelUsed || refined[0].modelUsed} • Hires ${scale}×`,
+        modelUsed: `${baseImg.modelUsed || refined[0].modelUsed} • Hires (${hiresUpscaler})`,
         isHires: true,
       });
     }

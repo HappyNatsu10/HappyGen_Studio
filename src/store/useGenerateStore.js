@@ -57,8 +57,26 @@ const useGenerateStore = create(persist((set) => ({
   hiresScale: 1.5,
   setHiresScale: (hiresScale) => set({ hiresScale }),
 
+  enableHiresFix: false,
+  setEnableHiresFix: (enableHiresFix) => set({ enableHiresFix }),
+
+  hiresUpscaler: 'R-ESRGAN 4x+ Anime6B',
+  setHiresUpscaler: (hiresUpscaler) => set({ hiresUpscaler }),
+
+  hiresSteps: 0,
+  setHiresSteps: (hiresSteps) => set({ hiresSteps }),
+
   hiresDenoising: 0.4,
   setHiresDenoising: (hiresDenoising) => set({ hiresDenoising }),
+
+  hiresCfg: 0,
+  setHiresCfg: (hiresCfg) => set({ hiresCfg }),
+
+  hiresWidth: 0,
+  setHiresWidth: (hiresWidth) => set({ hiresWidth }),
+
+  hiresHeight: 0,
+  setHiresHeight: (hiresHeight) => set({ hiresHeight }),
 
   faceFixEngine: 'CodeFormer',
   setFaceFixEngine: (faceFixEngine) => set({ faceFixEngine }),

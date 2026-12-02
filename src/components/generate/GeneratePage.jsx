@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { 
   Settings, Loader2, Sparkles, AlertCircle, StopCircle, RefreshCw, 
-  Image as ImageIcon, Upload, X, HelpCircle
+  Image as ImageIcon, Upload, X, HelpCircle, ChevronDown
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import PromptEditor from './PromptEditor';
@@ -76,8 +76,14 @@ export default function GeneratePage() {
     denoisingStrength, setDenoisingStrength,
     upscaleScale, setUpscaleScale,
     upscaleModel, setUpscaleModel,
+    enableHiresFix, setEnableHiresFix,
+    hiresUpscaler, setHiresUpscaler,
     hiresScale, setHiresScale,
+    hiresSteps, setHiresSteps,
     hiresDenoising, setHiresDenoising,
+    hiresCfg, setHiresCfg,
+    hiresWidth, setHiresWidth,
+    hiresHeight, setHiresHeight,
     faceFixEngine, setFaceFixEngine,
     faceFixDetector, setFaceFixDetector,
     faceFixFidelity, setFaceFixFidelity,
@@ -249,8 +255,14 @@ export default function GeneratePage() {
         denoisingStrength,
         upscaleScale,
         upscaleModel,
+        enableHiresFix,
+        hiresUpscaler,
         hiresScale,
+        hiresSteps,
         hiresDenoising,
+        hiresCfg,
+        hiresWidth,
+        hiresHeight,
         faceFixEngine,
         faceFixDetector,
         faceFixFidelity,
@@ -259,15 +271,16 @@ export default function GeneratePage() {
 
       let images = [];
       const mode = params.generationMode || generationMode;
+      const shouldRunHires = mode === 'hires' || (mode === 'create' && Boolean(params.enableHiresFix));
       
-      if (['create', 'draft'].includes(mode)) {
-        images = await generateImageAI(params);
-      } else if (mode === 'hires') {
+      if (shouldRunHires) {
         images = await generateHiresFixAI(params, { onProgress: setProgressLabel });
+      } else if (['create', 'draft'].includes(mode)) {
+        images = await generateImageAI(params);
       } else if (['img2img', 'variations'].includes(mode)) {
         images = await generateImg2Img({ ...params, sourceImage: params.sourceImage, denoisingStrength: mode === 'variations' ? 0.7 : params.denoisingStrength });
       } else if (mode === 'upscale') {
-        images = await upscaleImage({ sourceImage: params.sourceImage, scale: params.upscaleScale || 2 });
+        images = await upscaleImage({ sourceImage: params.sourceImage, scale: params.upscaleScale || 2, upscalerName: params.upscaleModel || 'R-ESRGAN 4x+ Anime6B' });
       } else if (mode === 'facefix') {
         images = await faceFixImage({
           sourceImage: params.sourceImage,
@@ -481,69 +494,221 @@ export default function GeneratePage() {
           </motion.div>
         )}
 
-        {/* Hires Fix 2-Pass Controls */}
-        {generationMode === 'hires' && (() => {
-          const rawW = (aspectRatio?.w || 1024) * hiresScale;
-          const rawH = (aspectRatio?.h || 1024) * hiresScale;
+        {/* Hires. fix Panel (Toggleable right inside Create Image, always active in Image Hires Fix mode) */}
+        {(generationMode === 'create' || generationMode === 'hires') && (() => {
+          const isHiresActive = generationMode === 'hires' || enableHiresFix;
+          const baseW = aspectRatio?.w || 1024;
+          const baseH = aspectRatio?.h || 1024;
+          const rawW = hiresWidth > 0 ? hiresWidth : baseW * hiresScale;
+          const rawH = hiresHeight > 0 ? hiresHeight : baseH * hiresScale;
           const cap = Math.max(rawW, rawH) > 2048 ? 2048 / Math.max(rawW, rawH) : 1;
           const outW = Math.max(512, Math.round((rawW * cap) / 64) * 64);
           const outH = Math.max(512, Math.round((rawH * cap) / 64) * 64);
+
           return (
-            <motion.div variants={itemVariants} className="p-3.5 rounded-xl bg-[var(--surface-0)] border border-[var(--border-subtle)] space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold" style={{ color: 'var(--text-primary)' }}>
-                  Hires Fix 2-Pass
-                </span>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-purple-500/15 text-purple-300">
-                  {aspectRatio?.w || 1024}×{aspectRatio?.h || 1024} → {outW}×{outH}
-                </span>
-              </div>
-
-              {/* Scale Factor */}
-              <div>
-                <div className="text-[11px] mb-1.5" style={{ color: 'var(--text-tertiary)' }}>Upscale Factor</div>
-                <div className="grid grid-cols-2 gap-2">
-                  {[
-                    { val: 1.5, label: '1.5× (Balanced)' },
-                    { val: 2, label: '2× (High-Res)' },
-                  ].map((opt) => (
-                    <button
-                      key={opt.val}
-                      type="button"
-                      onClick={() => setHiresScale(opt.val)}
-                      className={`py-2 px-3 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer ${
-                        hiresScale === opt.val
-                          ? 'bg-purple-500/20 border-purple-500/50 text-purple-300'
-                          : 'bg-[var(--surface-2)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
+            <motion.div
+              variants={itemVariants}
+              className={`rounded-xl border transition-colors overflow-hidden ${
+                isHiresActive
+                  ? 'bg-[var(--surface-0)] border-purple-500/40'
+                  : 'bg-[var(--surface-0)] border-[var(--border-subtle)]'
+              }`}
+            >
+              {/* Collapsible Header Bar (A1111 / Forge style) */}
+              <div
+                onClick={() => {
+                  if (generationMode === 'create') setEnableHiresFix(!enableHiresFix);
+                }}
+                className={`px-3.5 py-2.5 flex items-center justify-between gap-2 ${
+                  generationMode === 'create' ? 'cursor-pointer hover:bg-[var(--surface-2)]/60' : ''
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <input
+                    type="checkbox"
+                    checked={isHiresActive}
+                    disabled={generationMode === 'hires'}
+                    onChange={(e) => {
+                      e.stopPropagation();
+                      if (generationMode === 'create') setEnableHiresFix(e.target.checked);
+                    }}
+                    className="w-4 h-4 rounded accent-purple-500 cursor-pointer"
+                  />
+                  <span className="text-[12px] font-semibold" style={{ color: 'var(--text-primary)' }}>
+                    Hires. fix
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5 text-[10px] font-mono">
+                  <span style={{ color: 'var(--text-tertiary)' }}>
+                    from <strong style={{ color: 'var(--text-secondary)' }}>{baseW}×{baseH}</strong> to{' '}
+                    <strong className="text-purple-400">{outW}×{outH}</strong>
+                  </span>
+                  {generationMode === 'create' && (
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 transition-transform ${isHiresActive ? 'rotate-180 text-purple-400' : ''}`}
+                      style={{ color: isHiresActive ? undefined : 'var(--text-tertiary)' }}
+                    />
+                  )}
                 </div>
               </div>
 
-              {/* Pass 2 Detail Denoising */}
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="text-[11px] font-medium flex items-center gap-1.5" style={{ color: 'var(--text-tertiary)' }}>
-                    Detail Refinement (Denoising)
-                    <Tooltip text="How strongly Pass 2 refines high-res details. 0.35–0.45 sharpens eyes, hair, and textures while keeping the exact Pass 1 composition.">
-                      <HelpCircle className="w-3.5 h-3.5 text-slate-500 cursor-help" />
-                    </Tooltip>
-                  </label>
-                  <span className="text-[11px] font-mono text-purple-300">{Number(hiresDenoising).toFixed(2)}</span>
+              {/* Expanded Controls */}
+              {isHiresActive && (
+                <div className="px-3.5 pb-3.5 pt-2 border-t border-[var(--border-subtle)] space-y-3">
+                  {/* Upscaler */}
+                  <div>
+                    <label className="text-[11px] font-medium block mb-1" style={{ color: 'var(--text-tertiary)' }}>
+                      Upscaler
+                    </label>
+                    <CustomSelect
+                      value={hiresUpscaler}
+                      onChange={(val) => setHiresUpscaler(val)}
+                      options={[
+                        { label: 'R-ESRGAN 4x+ Anime6B (Crisp Anime)', value: 'R-ESRGAN 4x+ Anime6B' },
+                        { label: '4x_foolhardy_Remacri (Balanced Detail)', value: '4x_foolhardy_Remacri' },
+                        { label: '4x-UltraSharp (Sharp Textures)', value: '4x-UltraSharp' },
+                        { label: 'R-ESRGAN 4x+ (Realistic)', value: 'R-ESRGAN 4x+' },
+                        { label: 'Lanczos (Fastest / No Extra Model)', value: 'Lanczos' },
+                      ]}
+                      className="bg-[var(--surface-2)]"
+                    />
+                  </div>
+
+                  {/* Row: Upscale By & Denoising Strength */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="text-[11px] font-medium" style={{ color: 'var(--text-tertiary)' }}>
+                          Upscale by
+                        </label>
+                        <span className="text-[11px] font-mono text-purple-300">{Number(hiresScale).toFixed(2)}×</span>
+                      </div>
+                      <input
+                        type="range"
+                        min="1.1"
+                        max="2.0"
+                        step="0.05"
+                        value={hiresScale}
+                        onChange={(e) => {
+                          setHiresScale(parseFloat(e.target.value));
+                          if (hiresWidth || hiresHeight) {
+                            setHiresWidth(0);
+                            setHiresHeight(0);
+                          }
+                        }}
+                        className="w-full h-1.5 accent-purple-500 cursor-pointer"
+                      />
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="text-[11px] font-medium flex items-center gap-1" style={{ color: 'var(--text-tertiary)' }}>
+                          Denoising strength
+                          <Tooltip text="0.35–0.45 sharpens eyes, hair, and fine details while keeping the exact Pass 1 composition.">
+                            <HelpCircle className="w-3 h-3 text-slate-500 cursor-help" />
+                          </Tooltip>
+                        </label>
+                        <span className="text-[11px] font-mono text-purple-300">{Number(hiresDenoising).toFixed(2)}</span>
+                      </div>
+                      <input
+                        type="range"
+                        min="0.1"
+                        max="0.8"
+                        step="0.05"
+                        value={hiresDenoising}
+                        onChange={(e) => setHiresDenoising(parseFloat(e.target.value))}
+                        className="w-full h-1.5 accent-purple-500 cursor-pointer"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Row: Hires Steps & Hires CFG Scale */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="text-[11px] font-medium" style={{ color: 'var(--text-tertiary)' }}>
+                          Hires steps
+                        </label>
+                        <span className="text-[11px] font-mono text-purple-300">
+                          {hiresSteps > 0 ? hiresSteps : 'Auto (0)'}
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min="0"
+                        max="40"
+                        step="1"
+                        value={hiresSteps}
+                        onChange={(e) => setHiresSteps(parseInt(e.target.value, 10))}
+                        className="w-full h-1.5 accent-purple-500 cursor-pointer"
+                      />
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="text-[11px] font-medium" style={{ color: 'var(--text-tertiary)' }}>
+                          Hires CFG Scale
+                        </label>
+                        <span className="text-[11px] font-mono text-purple-300">
+                          {hiresCfg > 0 ? Number(hiresCfg).toFixed(1) : 'Auto (0)'}
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min="0"
+                        max="12"
+                        step="0.5"
+                        value={hiresCfg}
+                        onChange={(e) => setHiresCfg(parseFloat(e.target.value))}
+                        className="w-full h-1.5 accent-purple-500 cursor-pointer"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Row: Optional Exact Resize Width / Height Override */}
+                  <div className="grid grid-cols-2 gap-3 pt-1 border-t border-[var(--border-subtle)]/60">
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="text-[10px] font-medium" style={{ color: 'var(--text-tertiary)' }}>
+                          Resize width to
+                        </label>
+                        <span className="text-[10px] font-mono" style={{ color: 'var(--text-secondary)' }}>
+                          {hiresWidth > 0 ? hiresWidth : '0'}
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min="0"
+                        max="2048"
+                        step="64"
+                        value={hiresWidth}
+                        onChange={(e) => setHiresWidth(parseInt(e.target.value, 10))}
+                        className="w-full h-1 accent-purple-500 cursor-pointer"
+                      />
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="text-[10px] font-medium" style={{ color: 'var(--text-tertiary)' }}>
+                          Resize height to
+                        </label>
+                        <span className="text-[10px] font-mono" style={{ color: 'var(--text-secondary)' }}>
+                          {hiresHeight > 0 ? hiresHeight : '0'}
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min="0"
+                        max="2048"
+                        step="64"
+                        value={hiresHeight}
+                        onChange={(e) => setHiresHeight(parseInt(e.target.value, 10))}
+                        className="w-full h-1 accent-purple-500 cursor-pointer"
+                      />
+                    </div>
+                  </div>
                 </div>
-                <input
-                  type="range"
-                  min="0.2"
-                  max="0.65"
-                  step="0.05"
-                  value={hiresDenoising}
-                  onChange={e => setHiresDenoising(parseFloat(e.target.value))}
-                  className="w-full h-1.5 accent-purple-500 cursor-pointer"
-                />
-              </div>
+              )}
             </motion.div>
           );
         })()}
