@@ -138,6 +138,10 @@ export default function GeneratePage() {
       setSteps(25);
       setCfg(3.5);
       setSampler('Euler'); 
+    } else if (arch.includes('Anima') || (name.includes('anima') && !name.includes('animagine'))) {
+      setSteps(20);
+      setCfg(4.5);
+      setSampler('Euler');
     } else if (arch.includes('SDXL') || arch.includes('Pony')) {
       setSteps(30);
       setCfg(6.5);
