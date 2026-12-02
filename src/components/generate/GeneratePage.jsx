@@ -508,7 +508,7 @@ export default function GeneratePage() {
           return (
             <motion.div
               variants={itemVariants}
-              className={`rounded-xl border transition-colors overflow-hidden ${
+              className={`shrink-0 rounded-xl border transition-colors ${
                 isHiresActive
                   ? 'bg-[var(--surface-0)] border-purple-500/40'
                   : 'bg-[var(--surface-0)] border-[var(--border-subtle)]'
@@ -715,7 +715,7 @@ export default function GeneratePage() {
 
         {/* Engine & Controls for Face Fix */}
         {generationMode === 'facefix' && (
-          <motion.div variants={itemVariants} className="p-3.5 rounded-xl bg-[var(--surface-0)] border border-[var(--border-subtle)] space-y-3">
+          <motion.div variants={itemVariants} className="shrink-0 p-3.5 rounded-xl bg-[var(--surface-0)] border border-[var(--border-subtle)] space-y-3">
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label className="text-[11px] font-medium flex items-center gap-1.5" style={{ color: 'var(--text-tertiary)' }}>
