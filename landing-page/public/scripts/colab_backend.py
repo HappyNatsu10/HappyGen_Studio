@@ -9,7 +9,6 @@ import os
 import re
 import subprocess
 import os
-os.environ["HF_HUB_ENABLE_HF_TRANSFER"] = "1"
 import torch
 if torch.cuda.is_available():
     torch.backends.cuda.matmul.allow_tf32 = True
@@ -424,7 +423,7 @@ def _switch_model_if_needed(req_base_model, civitai_api_key):
                 pipe.vae.enable_slicing()
             pipe = pipe.to("cuda")
             pipe.vae = pipe.vae.to(torch.float16)
-            _enable_anima_t4_fp16_autocast(pipe)
+            # Keep Anima transformer in native bfloat16 (FP16 overflows >65504 in DiT attention -> black image)
 
             if model_path.endswith(".safetensors") and os.path.exists(model_path) and req_base_model_file != "Anima-1.0-Base-Diffusers":
                 _inject_anima_safetensors(pipe, model_path, req_base_model_file)
