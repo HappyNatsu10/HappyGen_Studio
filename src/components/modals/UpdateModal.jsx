@@ -96,47 +96,53 @@ export default function UpdateModal() {
         className="relative w-full max-w-xl rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
         style={{ 
           background: 'var(--surface-0, #0c0d14)', 
-          borderColor: 'var(--border-subtle, rgba(255,255,255,0.1))' 
+          borderColor: 'var(--border-default, rgba(255,255,255,0.12))' 
         }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Gradient Accent Line */}
-        <div className="h-1.5 w-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500" />
+        <div
+          className="h-1.5 w-full"
+          style={{ background: 'linear-gradient(90deg, var(--accent, #6366f1), #6366f1, #ec4899)' }}
+        />
 
         {/* Header */}
-        <div className="px-6 pt-5 pb-4 border-b flex items-start justify-between" style={{ borderColor: 'var(--border-subtle, rgba(255,255,255,0.08))' }}>
-          <div className="space-y-1">
+        <div className="px-6 pt-5 pb-4 border-b flex items-start justify-between gap-3" style={{ borderColor: 'var(--border-subtle, rgba(255,255,255,0.08))' }}>
+          <div className="space-y-1 min-w-0">
             <div className="flex items-center gap-2">
-              <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold tracking-wide uppercase flex items-center gap-1.5 ${
-                isPostInstall 
-                  ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' 
-                  : isInstalling 
-                  ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
-                  : 'bg-indigo-500/15 text-indigo-400 border border-indigo-500/30'
-              }`}>
+              <span
+                className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold tracking-wide uppercase flex items-center gap-1.5 border"
+                style={
+                  isPostInstall
+                    ? { background: 'rgba(16, 185, 129, 0.14)', color: '#10b981', borderColor: 'rgba(16, 185, 129, 0.35)' }
+                    : isInstalling
+                    ? { background: 'rgba(245, 158, 11, 0.14)', color: '#d97706', borderColor: 'rgba(245, 158, 11, 0.35)' }
+                    : { background: 'rgba(99, 102, 241, 0.14)', color: 'var(--accent, #6366f1)', borderColor: 'rgba(99, 102, 241, 0.35)' }
+                }
+              >
                 {isPostInstall ? (
                   <>
-                    <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+                    <CheckCircle2 className="w-3 h-3" />
                     {t('updates.badgeUpdated', 'Successfully Updated')}
                   </>
                 ) : isInstalling ? (
                   <>
-                    <RotateCw className="w-3 h-3 text-amber-400 animate-spin" />
+                    <RotateCw className="w-3 h-3 animate-spin" />
                     {t('updates.badgeInstalling', 'Installing Update')}
                   </>
                 ) : (
                   <>
-                    <Sparkles className="w-3 h-3 text-indigo-400" />
+                    <Sparkles className="w-3 h-3" />
                     {t('updates.badgeNew', 'New Update Available')}
                   </>
                 )}
               </span>
-              <span className="text-[12px] font-medium text-slate-400">
+              <span className="text-[12px] font-semibold" style={{ color: 'var(--text-secondary)' }}>
                 v{releaseInfo.version || latestVersion}
               </span>
             </div>
 
-            <h2 className="text-[18px] font-bold tracking-tight text-white">
+            <h2 className="text-[18px] font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>
               {isPostInstall
                 ? `${t('updates.whatsNewIn', "What's New in")} HappyGen Studio v${releaseInfo.version || latestVersion}`
                 : isInstalling
@@ -145,7 +151,7 @@ export default function UpdateModal() {
             </h2>
 
             {!isInstalling && (
-              <p className="text-[12px] text-slate-400 line-clamp-2">
+              <p className="text-[12px] line-clamp-2" style={{ color: 'var(--text-secondary)' }}>
                 {summaryText}
               </p>
             )}
@@ -154,7 +160,7 @@ export default function UpdateModal() {
           {!isInstalling && (
             <button 
               onClick={closeModal}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg transition-colors cursor-pointer text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-2)] shrink-0"
             >
               <X className="w-5 h-5" />
             </button>
@@ -166,26 +172,26 @@ export default function UpdateModal() {
           {/* Metadata pill bar (Version, Date, Size) */}
           {!isInstalling && (
             <div className="grid grid-cols-3 gap-2 p-2.5 rounded-xl border text-[11px]"
-              style={{ background: 'var(--surface-1, rgba(255,255,255,0.03))', borderColor: 'var(--border-subtle, rgba(255,255,255,0.06))' }}>
-              <div className="flex items-center gap-2 text-slate-300">
-                <ShieldCheck className="w-3.5 h-3.5 text-indigo-400" />
-                <div>
-                  <span className="text-slate-500 block text-[9px] uppercase tracking-wider">{t('updates.installed', 'Installed')}</span>
-                  <span className="font-medium text-slate-300">v{currentVersion}</span>
+              style={{ background: 'var(--surface-1)', borderColor: 'var(--border-default)' }}>
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent, #6366f1)' }} />
+                <div className="min-w-0">
+                  <span className="block text-[9px] uppercase tracking-wider" style={{ color: 'var(--text-tertiary)' }}>{t('updates.installed', 'Installed')}</span>
+                  <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>v{currentVersion}</span>
                 </div>
               </div>
-              <div className="flex items-center gap-2 text-slate-300">
-                <Clock className="w-3.5 h-3.5 text-purple-400" />
-                <div>
-                  <span className="text-slate-500 block text-[9px] uppercase tracking-wider">{t('updates.released', 'Released')}</span>
-                  <span className="font-medium text-slate-300">{releaseInfo.releaseDate || t('updates.recent', 'Recent')}</span>
+              <div className="flex items-center gap-2">
+                <Clock className="w-3.5 h-3.5 text-purple-500 shrink-0" />
+                <div className="min-w-0">
+                  <span className="block text-[9px] uppercase tracking-wider" style={{ color: 'var(--text-tertiary)' }}>{t('updates.released', 'Released')}</span>
+                  <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>{releaseInfo.releaseDate || t('updates.recent', 'Recent')}</span>
                 </div>
               </div>
-              <div className="flex items-center gap-2 text-slate-300">
-                <HardDrive className="w-3.5 h-3.5 text-pink-400" />
-                <div>
-                  <span className="text-slate-500 block text-[9px] uppercase tracking-wider">{t('updates.packageSize', 'Size')}</span>
-                  <span className="font-medium text-slate-300">{releaseInfo.downloadSize || 'Latest'}</span>
+              <div className="flex items-center gap-2">
+                <HardDrive className="w-3.5 h-3.5 text-pink-500 shrink-0" />
+                <div className="min-w-0">
+                  <span className="block text-[9px] uppercase tracking-wider" style={{ color: 'var(--text-tertiary)' }}>{t('updates.packageSize', 'Size')}</span>
+                  <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>{releaseInfo.downloadSize || 'Latest'}</span>
                 </div>
               </div>
             </div>
@@ -195,40 +201,70 @@ export default function UpdateModal() {
           {isInstalling ? (
             <div className="py-8 space-y-6 text-center">
               <div className="relative w-20 h-20 mx-auto flex items-center justify-center">
-                <div className="absolute inset-0 rounded-full bg-indigo-500/20 animate-ping opacity-60" />
-                <div className="relative w-16 h-16 rounded-2xl bg-gradient-to-tr from-indigo-600 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/30">
+                <div className="absolute inset-0 rounded-full animate-ping opacity-40" style={{ background: 'var(--accent, #6366f1)' }} />
+                <div
+                  className="relative w-16 h-16 rounded-2xl flex items-center justify-center shadow-lg"
+                  style={{ background: 'linear-gradient(135deg, var(--accent, #6366f1), #6366f1)' }}
+                >
                   <DownloadCloud className="w-8 h-8 text-white animate-bounce" />
                 </div>
               </div>
 
               <div className="space-y-2">
-                <div className="text-[28px] font-extrabold text-white tracking-tight">
+                <div className="text-[28px] font-extrabold tracking-tight" style={{ color: 'var(--text-primary)' }}>
                   {installProgress}%
                 </div>
-                <div className="text-[13px] font-medium text-indigo-300">
+                <div className="text-[13px] font-medium" style={{ color: 'var(--accent, #6366f1)' }}>
                   {getStatusText()}
                 </div>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
                   {t('updates.keepAppOpen', 'Please keep the studio open while the update installs.')}
                 </p>
               </div>
 
               {/* Progress Bar */}
-              <div className="w-full bg-slate-800/80 rounded-full h-2.5 overflow-hidden border border-white/5">
+              <div
+                className="w-full rounded-full h-2.5 overflow-hidden border"
+                style={{ background: 'var(--surface-2)', borderColor: 'var(--border-default)' }}
+              >
                 <div 
-                  className="bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 h-full rounded-full transition-all duration-300 shadow-md shadow-indigo-500/50"
-                  style={{ width: `${installProgress}%` }}
+                  className="h-full rounded-full transition-all duration-300 shadow-md"
+                  style={{
+                    width: `${installProgress}%`,
+                    background: 'linear-gradient(90deg, var(--accent, #6366f1), #6366f1, #ec4899)'
+                  }}
                 />
               </div>
 
-              <div className="grid grid-cols-3 gap-2 pt-2 text-[10px] text-slate-400">
-                <div className={`p-2 rounded-lg border ${installProgress >= 30 ? 'border-emerald-500/30 bg-emerald-500/5 text-emerald-300' : 'border-white/5'}`}>
+              <div className="grid grid-cols-3 gap-2 pt-2 text-[10px]">
+                <div
+                  className="p-2 rounded-lg border font-medium"
+                  style={
+                    installProgress >= 30
+                      ? { borderColor: 'rgba(16, 185, 129, 0.35)', background: 'rgba(16, 185, 129, 0.1)', color: '#10b981' }
+                      : { borderColor: 'var(--border-subtle)', background: 'var(--surface-1)', color: 'var(--text-secondary)' }
+                  }
+                >
                   {t('updates.step1', '1. Stream Package')}
                 </div>
-                <div className={`p-2 rounded-lg border ${installProgress >= 70 ? 'border-emerald-500/30 bg-emerald-500/5 text-emerald-300' : 'border-white/5'}`}>
+                <div
+                  className="p-2 rounded-lg border font-medium"
+                  style={
+                    installProgress >= 70
+                      ? { borderColor: 'rgba(16, 185, 129, 0.35)', background: 'rgba(16, 185, 129, 0.1)', color: '#10b981' }
+                      : { borderColor: 'var(--border-subtle)', background: 'var(--surface-1)', color: 'var(--text-secondary)' }
+                  }
+                >
                   {t('updates.step2', '2. Verify & Cache')}
                 </div>
-                <div className={`p-2 rounded-lg border ${installProgress >= 100 ? 'border-emerald-500/30 bg-emerald-500/5 text-emerald-300' : 'border-white/5'}`}>
+                <div
+                  className="p-2 rounded-lg border font-medium"
+                  style={
+                    installProgress >= 100
+                      ? { borderColor: 'rgba(16, 185, 129, 0.35)', background: 'rgba(16, 185, 129, 0.1)', color: '#10b981' }
+                      : { borderColor: 'var(--border-subtle)', background: 'var(--surface-1)', color: 'var(--text-secondary)' }
+                  }
+                >
                   {t('updates.step3', '3. Launch Installer')}
                 </div>
               </div>
@@ -237,15 +273,19 @@ export default function UpdateModal() {
             /* WHAT'S NEW SECTION (Both Before & After Install) */
             <div className="space-y-4">
               {/* Category tabs */}
-              <div className="flex items-center gap-1.5 p-1 rounded-xl bg-white/5 border border-white/5 text-[12px]">
+              <div
+                className="flex items-center gap-1.5 p-1 rounded-xl border text-[12px]"
+                style={{ background: 'var(--surface-2)', borderColor: 'var(--border-subtle)' }}
+              >
                 <button
                   type="button"
                   onClick={() => setActiveTab('highlights')}
                   className={`flex-1 py-1.5 px-3 rounded-lg font-medium transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
-                    activeTab === 'highlights' 
-                      ? 'bg-indigo-600 text-white shadow-sm' 
-                      : 'text-slate-400 hover:text-slate-200'
+                    activeTab === 'highlights'
+                      ? 'text-white shadow-sm'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
+                  style={activeTab === 'highlights' ? { background: 'var(--accent, #6366f1)' } : undefined}
                 >
                   <Sparkles className="w-3.5 h-3.5" />
                   {t('updates.tabHighlights', 'Highlights')}
@@ -254,10 +294,11 @@ export default function UpdateModal() {
                   type="button"
                   onClick={() => setActiveTab('features')}
                   className={`flex-1 py-1.5 px-3 rounded-lg font-medium transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
-                    activeTab === 'features' 
-                      ? 'bg-indigo-600 text-white shadow-sm' 
-                      : 'text-slate-400 hover:text-slate-200'
+                    activeTab === 'features'
+                      ? 'text-white shadow-sm'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
+                  style={activeTab === 'features' ? { background: 'var(--accent, #6366f1)' } : undefined}
                 >
                   <Layers className="w-3.5 h-3.5" />
                   {t('updates.tabFeatures', 'Features')}
@@ -266,10 +307,11 @@ export default function UpdateModal() {
                   type="button"
                   onClick={() => setActiveTab('fixes')}
                   className={`flex-1 py-1.5 px-3 rounded-lg font-medium transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
-                    activeTab === 'fixes' 
-                      ? 'bg-indigo-600 text-white shadow-sm' 
-                      : 'text-slate-400 hover:text-slate-200'
+                    activeTab === 'fixes'
+                      ? 'text-white shadow-sm'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
+                  style={activeTab === 'fixes' ? { background: 'var(--accent, #6366f1)' } : undefined}
                 >
                   <Wrench className="w-3.5 h-3.5" />
                   {t('updates.tabFixes', 'Fixes')}
@@ -282,13 +324,16 @@ export default function UpdateModal() {
                   {highlightsList.map((highlight, idx) => (
                     <div 
                       key={idx} 
-                      className="flex items-start gap-3 p-3 rounded-xl border transition-colors hover:border-indigo-500/30"
-                      style={{ background: 'var(--surface-1, rgba(255,255,255,0.02))', borderColor: 'var(--border-subtle, rgba(255,255,255,0.06))' }}
+                      className="flex items-start gap-3 p-3 rounded-xl border transition-colors"
+                      style={{ background: 'var(--surface-1)', borderColor: 'var(--border-default)' }}
                     >
-                      <div className="w-6 h-6 rounded-lg bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center shrink-0 mt-0.5">
-                        <Check className="w-3.5 h-3.5 text-indigo-400" />
+                      <div
+                        className="w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 mt-0.5"
+                        style={{ background: 'rgba(99, 102, 241, 0.14)', borderColor: 'rgba(99, 102, 241, 0.3)', color: 'var(--accent, #6366f1)' }}
+                      >
+                        <Check className="w-3.5 h-3.5" />
                       </div>
-                      <div className="text-[12px] text-slate-200 leading-relaxed font-medium">
+                      <div className="text-[12px] leading-relaxed font-medium" style={{ color: 'var(--text-primary)' }}>
                         {highlight}
                       </div>
                     </div>
@@ -303,12 +348,15 @@ export default function UpdateModal() {
                     <div 
                       key={idx}
                       className="flex items-start gap-3 p-3 rounded-xl border"
-                      style={{ background: 'var(--surface-1, rgba(255,255,255,0.02))', borderColor: 'var(--border-subtle, rgba(255,255,255,0.06))' }}
+                      style={{ background: 'var(--surface-1)', borderColor: 'var(--border-default)' }}
                     >
-                      <div className="w-6 h-6 rounded-lg bg-purple-500/15 border border-purple-500/30 flex items-center justify-center shrink-0 mt-0.5">
-                        <Zap className="w-3.5 h-3.5 text-purple-400" />
+                      <div
+                        className="w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 mt-0.5"
+                        style={{ background: 'rgba(168, 85, 247, 0.14)', borderColor: 'rgba(168, 85, 247, 0.3)', color: '#a855f7' }}
+                      >
+                        <Zap className="w-3.5 h-3.5" />
                       </div>
-                      <div className="text-[12px] text-slate-200 leading-relaxed">
+                      <div className="text-[12px] leading-relaxed font-medium" style={{ color: 'var(--text-primary)' }}>
                         {item}
                       </div>
                     </div>
@@ -323,12 +371,15 @@ export default function UpdateModal() {
                     <div 
                       key={idx}
                       className="flex items-start gap-3 p-3 rounded-xl border"
-                      style={{ background: 'var(--surface-1, rgba(255,255,255,0.02))', borderColor: 'var(--border-subtle, rgba(255,255,255,0.06))' }}
+                      style={{ background: 'var(--surface-1)', borderColor: 'var(--border-default)' }}
                     >
-                      <div className="w-6 h-6 rounded-lg bg-pink-500/15 border border-pink-500/30 flex items-center justify-center shrink-0 mt-0.5">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-pink-400" />
+                      <div
+                        className="w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 mt-0.5"
+                        style={{ background: 'rgba(236, 72, 153, 0.14)', borderColor: 'rgba(236, 72, 153, 0.3)', color: '#ec4899' }}
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" />
                       </div>
-                      <div className="text-[12px] text-slate-200 leading-relaxed">
+                      <div className="text-[12px] leading-relaxed font-medium" style={{ color: 'var(--text-primary)' }}>
                         {fix}
                       </div>
                     </div>
@@ -340,10 +391,10 @@ export default function UpdateModal() {
         </div>
 
         {/* Footer Actions */}
-        <div className="px-6 py-4 border-t flex items-center justify-between gap-3" style={{ borderColor: 'var(--border-subtle, rgba(255,255,255,0.08))', background: 'var(--surface-1, rgba(255,255,255,0.02))' }}>
+        <div className="px-6 py-4 border-t flex items-center justify-between gap-3" style={{ borderColor: 'var(--border-subtle)', background: 'var(--surface-1)' }}>
           {isPostInstall ? (
             <div className="w-full flex items-center justify-between gap-3">
-              <span className="text-[12px] text-emerald-400 flex items-center gap-1.5 font-medium">
+              <span className="text-[12px] flex items-center gap-1.5 font-medium" style={{ color: '#10b981' }}>
                 <CheckCircle2 className="w-4 h-4" />
                 {t('updates.readyToCreate', 'You are running the newest version')}
               </span>
@@ -357,7 +408,7 @@ export default function UpdateModal() {
               </button>
             </div>
           ) : isInstalling ? (
-            <div className="w-full text-center text-[12px] text-slate-400 py-1">
+            <div className="w-full text-center text-[12px] py-1" style={{ color: 'var(--text-secondary)' }}>
               {t('updates.applyingUpdate', 'Applying in-app update... Please wait')}
             </div>
           ) : (
@@ -365,7 +416,7 @@ export default function UpdateModal() {
               <button
                 type="button"
                 onClick={closeModal}
-                className="btn btn-ghost px-4 py-2 text-[13px] text-slate-400 hover:text-white cursor-pointer"
+                className="btn btn-ghost px-4 py-2 text-[13px] cursor-pointer text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
                 {t('updates.remindLater', 'Remind Later')}
               </button>
@@ -373,7 +424,7 @@ export default function UpdateModal() {
               <button
                 type="button"
                 onClick={startInstall}
-                className="btn btn-primary px-6 py-2.5 text-[13px] font-semibold flex items-center gap-2 shadow-lg shadow-indigo-600/30 hover:shadow-indigo-600/50 cursor-pointer"
+                className="btn btn-primary px-6 py-2.5 text-[13px] font-semibold flex items-center gap-2 shadow-lg cursor-pointer"
               >
                 <DownloadCloud className="w-4 h-4" />
                 {t('updates.installNow', 'Install Update in App')}
