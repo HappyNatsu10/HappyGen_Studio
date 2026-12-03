@@ -21,9 +21,9 @@ on:
         default: false
         type: boolean
       release_tag:
-        description: 'Release Tag (e.g. v2.0.0) if publishing'
+        description: 'Release Tag (e.g. v2.1.0) if publishing'
         required: false
-        default: 'v2.0.0'
+        default: 'v2.1.0'
         type: string
 
 permissions:
@@ -224,10 +224,38 @@ jobs:
         id: vars
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "tag=${{ github.event.inputs.release_tag }}" >> $GITHUB_OUTPUT
+            TAG="${{ github.event.inputs.release_tag }}"
           else
-            echo "tag=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
+            TAG="${GITHUB_REF#refs/tags/}"
           fi
+          VER="${TAG#v}"
+          echo "tag=${TAG}" >> $GITHUB_OUTPUT
+          echo "ver=${VER}" >> $GITHUB_OUTPUT
+
+      - name: Normalize Release Asset Filenames
+        run: |
+          TAG="${{ steps.vars.outputs.tag }}"
+          VER="${{ steps.vars.outputs.ver }}"
+          mkdir -p release-assets
+          find downloaded-artifacts -type f -name '*.apk' -print0 | while IFS= read -r -d '' f; do
+            cp "$f" "release-assets/HappyGen-Studio-${TAG}.apk"
+          done
+          find downloaded-artifacts -type f -name '*.exe' -print0 | while IFS= read -r -d '' f; do
+            cp "$f" "release-assets/HappyGen-Studio-Setup-${TAG}.exe"
+          done
+          find downloaded-artifacts -type f -name '*.ipa' -print0 | while IFS= read -r -d '' f; do
+            cp "$f" "release-assets/HappyGen-Studio-iOS-${TAG}.ipa"
+          done
+          find downloaded-artifacts -type f -name '*-App.zip' -print0 | while IFS= read -r -d '' f; do
+            cp "$f" "release-assets/HappyGen-Studio-iOS-${TAG}-App.zip"
+          done
+          find downloaded-artifacts -type f -name '*.dmg' -print0 | while IFS= read -r -d '' f; do
+            cp "$f" "release-assets/HappyGen.Studio-${VER}-arm64.dmg"
+          done
+          find downloaded-artifacts -type f -name '*-mac.zip' -print0 | while IFS= read -r -d '' f; do
+            cp "$f" "release-assets/HappyGen.Studio-${VER}-arm64-mac.zip"
+          done
+          ls -lh release-assets
 
       - name: Create or Update GitHub Release
         uses: softprops/action-gh-release@v2
@@ -235,30 +263,37 @@ jobs:
           tag_name: ${{ steps.vars.outputs.tag }}
           name: HappyGen Studio ${{ steps.vars.outputs.tag }}
           body: |
-            ## HappyGen Studio — ${{ steps.vars.outputs.tag }}
+            ### HappyGen Studio ${{ steps.vars.outputs.tag }} Official Release
 
-            ### 📱 Android
-            - Download **`HappyGenStudio-Android.apk`** and tap to install directly on your device.
+            Full `Hires. fix` upscaling, CodeFormer & Crop-and-Paste Face Fix, 105+ world languages, 10-second Colab/Kaggle setup, and Anima T4 GPU fixes across Desktop and Mobile!
 
-            ### 🍎 iPad & iPhone (iOS)
-            - Download **`HappyGenStudio-iOS.ipa`**.
-            - **Option 1 (Direct On-Device):** Open the `.ipa` in **SideStore** or **Scarlet** to install directly without a computer.
-            - **Option 2 (Mac/PC):** Drag & drop the `.ipa` into **Sideloadly** or **AltStore**.
-            - **Option 3 (No install needed):** Open the web app in Safari and tap **Share > Add to Home Screen**.
+            **📦 Download Packages:**
+            - 🖥️ **Windows Desktop:** [HappyGen-Studio-Setup-${{ steps.vars.outputs.tag }}.exe](https://github.com/HappyNatsu10/HappyGen_Studio/releases/download/${{ steps.vars.outputs.tag }}/HappyGen-Studio-Setup-${{ steps.vars.outputs.tag }}.exe) *(64-bit Desktop Installer)*
+            - 🤖 **Android Mobile:** [HappyGen-Studio-${{ steps.vars.outputs.tag }}.apk](https://github.com/HappyNatsu10/HappyGen_Studio/releases/download/${{ steps.vars.outputs.tag }}/HappyGen-Studio-${{ steps.vars.outputs.tag }}.apk) *(Direct Android APK)*
+            - 🍎 **macOS Desktop:** [HappyGen.Studio-${{ steps.vars.outputs.ver }}-arm64.dmg](https://github.com/HappyNatsu10/HappyGen_Studio/releases/download/${{ steps.vars.outputs.tag }}/HappyGen.Studio-${{ steps.vars.outputs.ver }}-arm64.dmg) / [Zip](https://github.com/HappyNatsu10/HappyGen_Studio/releases/download/${{ steps.vars.outputs.tag }}/HappyGen.Studio-${{ steps.vars.outputs.ver }}-arm64-mac.zip) *(Apple Silicon M1/M2/M3/M4)*
+            - 📱 **iOS Mobile:** [HappyGen-Studio-iOS-${{ steps.vars.outputs.tag }}.ipa](https://github.com/HappyNatsu10/HappyGen_Studio/releases/download/${{ steps.vars.outputs.tag }}/HappyGen-Studio-iOS-${{ steps.vars.outputs.tag }}.ipa) / [App.zip](https://github.com/HappyNatsu10/HappyGen_Studio/releases/download/${{ steps.vars.outputs.tag }}/HappyGen-Studio-iOS-${{ steps.vars.outputs.tag }}-App.zip) *(Sideload ready for AltStore / Scarlet / Sideloadly / Xcode)*
 
-            ### 🖥️ macOS
-            - Download the **`.dmg`** file, open it, and drag **HappyGen Studio** to your Applications folder.
+            **✨ Highlights:**
+            - **Full `Hires. fix` Upscaling:** Integrated A1111/Forge-style `Hires. fix` panel with 5 upscalers (`R-ESRGAN 4x+ Anime6B`, `4x_foolhardy_Remacri`, `4x-UltraSharp`, `R-ESRGAN 4x+`, `Lanczos`), denoising strength, Hires steps/CFG, and T4-safe 2048px tiling.
+            - **CodeFormer & Crop-and-Paste ADetailer:** Added CodeFormer (with Fidelity `w` slider), true 768px per-region Crop-and-Paste ADetailer (`face_anime v2`, `face_real`, `eyes`, `hands`), and GFPGAN blend control.
+            - **105+ Languages & Full RTL Support:** 36 built-in offline packs + 77 on-demand cached languages with searchable pickers and automatic MyMemory fallback.
+            - **Prompt Weight Helper & Image-to-Prompt:** One-click Compel weight controls in the Prompt Editor (`+`, `++`, `1.3`, `-`) and upgraded native WD14 v3 + BLIP Image-to-Prompt extraction.
+            - **Dynamic Multi-Platform Updater:** In-app updates now display live release notes and automatically download the right installer for Windows, macOS, Android, and iOS.
 
-            ### 🪟 Windows
-            - Download the **`.exe`** installer and run it.
+            **⚡ Performance & Cloud GPU:**
+            - **10-Second Notebook Setup:** Cell 1 installs in ~10s via `uv` with patched `BasicSR` for Python 3.13 compatibility.
+            - **Zero Browser Freeze:** Colab (`7.4 KB`) and Kaggle (`6.7 KB`) notebooks now fetch the backend from CDN instead of embedding 1,550 lines in a single cell.
+            - **Faster Anima Loading:** Direct CUDA `.safetensors` hot-swap with `low_cpu_mem_usage=True` and tuned `20 steps / CFG 4.5 / Euler` defaults.
+
+            **🐛 Bug Fixes:**
+            - Fixed Anima DiT returning fully black images on Tesla T4 GPUs by keeping native `bfloat16` precision.
+            - Fixed `Hires. fix` panel collapsing to 2px in flex layout and removed silent GFPGAN fallback when ADetailer finds no detections.
+            - Fixed Image-to-Prompt timeouts with keepalive streaming and resolved `4x-UltraSharp` legacy key conversion.
+            - Fixed in-app updater showing stale v2.0.0 changelog strings and defaulting Desktop downloads to `.apk`.
           draft: false
           prerelease: false
-          generate_release_notes: true
+          generate_release_notes: false
           files: |
-            downloaded-artifacts/**/*.apk
-            downloaded-artifacts/**/*.exe
-            downloaded-artifacts/**/*.dmg
-            downloaded-artifacts/**/*.ipa
-            downloaded-artifacts/**/*.zip
+            release-assets/*
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

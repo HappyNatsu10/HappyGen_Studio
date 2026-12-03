@@ -84,7 +84,7 @@ export default function LandingPage() {
             {/* Version & Architecture Pill */}
             <motion.div variants={fadeInUp} className="inline-flex items-center gap-2 px-3 py-1 sm:px-4 sm:py-1.5 rounded-full bg-[#161a33] border border-[#272f5c] text-indigo-300 font-semibold text-[11px] sm:text-xs mb-4 sm:mb-6 shadow-sm max-w-full">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse flex-shrink-0"></span>
-              <span className="truncate">HappyGen Studio v2.0 • Native Creative Workstation</span>
+              <span className="truncate">HappyGen Studio v2.1 • Native Creative Workstation</span>
             </motion.div>
             
             {/* Main Headline (Bold, High-Contrast, Authoritative) */}

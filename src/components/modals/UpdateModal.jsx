@@ -41,27 +41,45 @@ export default function UpdateModal() {
   const isPostInstall = modalMode === 'post-install';
   const isInstalling = modalMode === 'installing';
 
-  const summaryText = t('updates.v2Summary', whatsNew.summary || t('updates.summaryDefault', 'Explore the newest features, enhancements, and optimizations.'));
+  const summaryText = whatsNew.summary || t('updates.summaryDefault', 'Explore the newest features, enhancements, and optimizations.');
 
-  const highlightsList = [
-    t('updates.h1', whatsNew.highlights?.[0] || 'Turbo Inpainting & Adetailer v2 with real-time brush control'),
-    t('updates.h2', whatsNew.highlights?.[1] || '4K Super-Resolution image upscaling and restoration'),
-    t('updates.h3', whatsNew.highlights?.[2] || 'Native Android app support with background generation'),
-    t('updates.h4', whatsNew.highlights?.[3] || 'Full offline-first Guest Mode for instant creations'),
-    t('updates.h5', whatsNew.highlights?.[4] || 'Direct Gallery Save on Android without black frame artifacts')
-  ];
+  const highlightsList = Array.isArray(whatsNew.highlights) && whatsNew.highlights.length > 0
+    ? whatsNew.highlights
+    : [
+        t('updates.h1', 'Full Hires. fix upscaling with 5 upscalers and T4-safe tiling'),
+        t('updates.h2', 'CodeFormer & Crop-and-Paste ADetailer Face Fix'),
+        t('updates.h3', '105+ searchable world languages with full RTL support'),
+        t('updates.h4', '10-second Colab & Kaggle setup with zero browser lag'),
+        t('updates.h5', 'Anima DiT bfloat16 fix and faster model hot-swapping')
+      ];
 
-  const featuresList = [
-    t('updates.f1', 'CivitAI Model Discovery: browse and load thousands of checkpoints, LoRAs, and embeddings'),
-    t('updates.f2', 'Canvas & Inpaint Studio: feathering brush and smart edge preservation'),
-    t('updates.f3', 'Advanced Prompt Studio with style presets and negative prompt vault')
-  ];
+  const sections = Array.isArray(whatsNew.sections) ? whatsNew.sections : [];
+  const extractedFeatures = sections
+    .filter(s => !/highlight|fix|bug|resolved/i.test(s?.title || ''))
+    .flatMap(s => s?.items || []);
+  const extractedFixes = sections
+    .filter(s => /fix|bug|resolved/i.test(s?.title || ''))
+    .flatMap(s => s?.items || []);
 
-  const fixesList = [
-    t('updates.fix1', 'Resolved Android gallery save issue that created empty black files'),
-    t('updates.fix2', 'Optimized notification permissions on Android 13+'),
-    t('updates.fix3', 'Removed web popups to ensure seamless mobile WebView authentication')
-  ];
+  const featuresList = Array.isArray(whatsNew.features) && whatsNew.features.length > 0
+    ? whatsNew.features
+    : extractedFeatures.length > 0
+    ? extractedFeatures
+    : [
+        t('updates.f1', 'Prompt Weight Guide helper with one-click Compel weight controls'),
+        t('updates.f2', 'Upgraded WD14 v3 + BLIP Image-to-Prompt engine with keepalive streaming'),
+        t('updates.f3', 'Refined showcase, interactive guides, and platform installers')
+      ];
+
+  const fixesList = Array.isArray(whatsNew.fixes) && whatsNew.fixes.length > 0
+    ? whatsNew.fixes
+    : extractedFixes.length > 0
+    ? extractedFixes
+    : [
+        t('updates.fix1', 'Fixed Anima DiT returning black images on Tesla T4 GPUs'),
+        t('updates.fix2', 'Eliminated Colab & Kaggle editor freezes and BasicSR Python 3.13 crashes'),
+        t('updates.fix3', 'Fixed Hires. fix panel collapse and translation rate-limit fallbacks')
+      ];
 
   const getStatusText = () => {
     if (!installStatusText) return t('updates.downloadingProgress', 'Processing update package...');
@@ -123,7 +141,7 @@ export default function UpdateModal() {
                 ? `${t('updates.whatsNewIn', "What's New in")} HappyGen Studio v${releaseInfo.version || latestVersion}`
                 : isInstalling
                 ? `${t('updates.installingTitle', 'Installing HappyGen Studio')} v${releaseInfo.version || latestVersion}`
-                : t('updates.releaseTitle', releaseInfo.releaseName || `HappyGen Studio v${releaseInfo.version || latestVersion}`)}
+                : releaseInfo.releaseName || `HappyGen Studio v${releaseInfo.version || latestVersion}`}
             </h2>
 
             {!isInstalling && (
@@ -167,7 +185,7 @@ export default function UpdateModal() {
                 <HardDrive className="w-3.5 h-3.5 text-pink-400" />
                 <div>
                   <span className="text-slate-500 block text-[9px] uppercase tracking-wider">{t('updates.packageSize', 'Size')}</span>
-                  <span className="font-medium text-slate-300">{releaseInfo.downloadSize || '27.6 MB'}</span>
+                  <span className="font-medium text-slate-300">{releaseInfo.downloadSize || 'Latest'}</span>
                 </div>
               </div>
             </div>

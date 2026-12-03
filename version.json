@@ -1,42 +1,80 @@
 {
-  "version": "2.0.0",
-  "releaseName": "HappyGen Studio 2.0 — Workstation Launch",
-  "releaseDate": "2026-10-21",
+  "version": "2.1.0",
+  "releaseName": "HappyGen Studio v2.1.0",
+  "releaseDate": "2026-12-03",
   "minAppVersion": "2.0.0",
-  "downloadUrl": "/downloads/happygen-studio-android.apk",
-  "downloadSize": "27.6 MB",
+  "downloadUrl": "https://github.com/HappyNatsu10/HappyGen_Studio/releases/download/v2.1.0/HappyGen-Studio-v2.1.0.apk",
+  "downloadSize": "55 MB",
+  "downloads": {
+    "windows": {
+      "url": "https://github.com/HappyNatsu10/HappyGen_Studio/releases/download/v2.1.0/HappyGen-Studio-Setup-v2.1.0.exe",
+      "filename": "HappyGen-Studio-Setup-v2.1.0.exe",
+      "size": "122 MB"
+    },
+    "android": {
+      "url": "https://github.com/HappyNatsu10/HappyGen_Studio/releases/download/v2.1.0/HappyGen-Studio-v2.1.0.apk",
+      "filename": "HappyGen-Studio-v2.1.0.apk",
+      "size": "55 MB"
+    },
+    "macos": {
+      "url": "https://github.com/HappyNatsu10/HappyGen_Studio/releases/download/v2.1.0/HappyGen.Studio-2.1.0-arm64.dmg",
+      "filename": "HappyGen.Studio-2.1.0-arm64.dmg",
+      "size": "113 MB"
+    },
+    "ios": {
+      "url": "https://github.com/HappyNatsu10/HappyGen_Studio/releases/download/v2.1.0/HappyGen-Studio-iOS-v2.1.0.ipa",
+      "filename": "HappyGen-Studio-iOS-v2.1.0.ipa",
+      "size": "26 MB"
+    }
+  },
   "whatsNew": {
-    "summary": "Welcome to HappyGen Studio 2.0 — the ultimate AI workstation featuring direct CivitAI model discovery, Turbo Inpainting, and full offline persistence.",
+    "summary": "Full Hires. fix upscaling, CodeFormer & Crop-and-Paste Face Fix, 105+ world languages, 10-second Colab/Kaggle setup, and Anima T4 GPU fixes.",
     "highlights": [
-      "Turbo Inpainting & Adetailer v2 with real-time brush control",
-      "4K Super-Resolution image upscaling and restoration",
-      "Native Android app support with background generation",
-      "Full offline-first Guest Mode for instant creations",
-      "Direct Gallery Save on Android without black frame artifacts"
+      "Full Hires. fix Pipeline — Built-in latent/pixel upscaling with 5 upscalers (R-ESRGAN 4x+ Anime6B, Remacri, UltraSharp, R-ESRGAN 4x+, Lanczos), denoising, Hires steps, CFG, and T4-safe 2048px tiling.",
+      "Upgraded Face Fix (CodeFormer & ADetailer) — Added CodeFormer with Fidelity (w) slider plus true 768px Crop-and-Paste ADetailer (face_anime v2, face_real, eyes, hands) and GFPGAN blend control.",
+      "105+ Searchable World Languages + RTL — 36 instant offline language packs plus 77 on-demand cached languages with automatic right-to-left layout support.",
+      "10-Second Cloud GPU Setup & Zero Freeze — Notebooks shrank from ~100 KB to ~7 KB (zero Colab/Kaggle editor lag) and Cell 1 setup dropped from ~5 minutes to ~10 seconds.",
+      "Anima DiT Fixes & Faster Hot-Swap — Fixed black-image outputs on Tesla T4 GPUs with native bfloat16 precision, faster CUDA loading, and tuned 20-step / CFG 4.5 defaults."
+    ],
+    "features": [
+      "Prompt Weight Guide Helper — One-click +, ++, 1.3, and - buttons in the Prompt Editor that cleanly replace or remove outer Compel weights instead of stacking them.",
+      "Upgraded Image-to-Prompt Engine — Native timm WD14 v3 anime tagger and BLIP realistic captioning with keepalive streaming so long tag extractions never time out.",
+      "Dynamic Multi-Platform In-App Updater — Automatically selects the right installer for Windows (.exe), macOS (.dmg), Android (.apk), and iOS (.ipa) with live release notes.",
+      "Revamped Web Showcase & Walkthroughs — Faststart muxed walkthrough videos with lazy posters, interactive Image-to-Prompt showcase, and updated Discord community links."
+    ],
+    "fixes": [
+      "Fixed Anima DiT returning fully black images on Tesla T4 GPUs by keeping native bfloat16 precision instead of overflowing FP16 autocast.",
+      "Eliminated Colab & Kaggle browser freezes by hosting the 1,550-line backend on CDN and resolved Python 3.13 BasicSR build crashes with uv.",
+      "Fixed Hires. fix panel collapsing to 2px in flex layout and removed silent GFPGAN fallback when ADetailer finds no detections.",
+      "Added automatic MyMemory translation fallback when Google Translate rate-limits and resolved 4x-UltraSharp legacy key conversion."
     ],
     "sections": [
       {
-        "title": "🎨 Creative Workstation",
+        "title": "✨ Highlights",
         "items": [
-          "CivitAI Model Discovery: browse and load thousands of checkpoints, LoRAs, and embeddings",
-          "Canvas & Inpaint Studio: feathering brush and smart edge preservation",
-          "Advanced Prompt Studio with style presets and negative prompt vault"
+          "Full Hires. fix Pipeline — Built-in latent/pixel upscaling with 5 upscalers (R-ESRGAN 4x+ Anime6B, Remacri, UltraSharp, R-ESRGAN 4x+, Lanczos), denoising, Hires steps, CFG, and T4-safe 2048px tiling.",
+          "Upgraded Face Fix (CodeFormer & ADetailer) — Added CodeFormer with Fidelity (w) slider plus true 768px Crop-and-Paste ADetailer (face_anime v2, face_real, eyes, hands) and GFPGAN blend control.",
+          "105+ Searchable World Languages + RTL — 36 instant offline language packs plus 77 on-demand cached languages with automatic right-to-left layout support.",
+          "10-Second Cloud GPU Setup & Zero Freeze — Notebooks shrank from ~100 KB to ~7 KB (zero Colab/Kaggle editor lag) and Cell 1 setup dropped from ~5 minutes to ~10 seconds.",
+          "Anima DiT Fixes & Faster Hot-Swap — Fixed black-image outputs on Tesla T4 GPUs with native bfloat16 precision, faster CUDA loading, and tuned 20-step / CFG 4.5 defaults."
         ]
       },
       {
-        "title": "⚡ Mobile & Performance",
+        "title": "⚡ Features & Cloud GPU",
         "items": [
-          "Optimized GPU memory handling and fast preview generation",
-          "IndexedDB local persistence for uninterrupted offline workflows",
-          "Native biometrics and background task execution"
+          "Prompt Weight Guide Helper — One-click +, ++, 1.3, and - buttons in the Prompt Editor that cleanly replace or remove outer Compel weights instead of stacking them.",
+          "Upgraded Image-to-Prompt Engine — Native timm WD14 v3 anime tagger and BLIP realistic captioning with keepalive streaming so long tag extractions never time out.",
+          "Dynamic Multi-Platform In-App Updater — Automatically selects the right installer for Windows (.exe), macOS (.dmg), Android (.apk), and iOS (.ipa) with live release notes.",
+          "Revamped Web Showcase & Walkthroughs — Faststart muxed walkthrough videos with lazy posters, interactive Image-to-Prompt showcase, and updated Discord community links."
         ]
       },
       {
-        "title": "🛠️ Bug Fixes & Improvements",
+        "title": "🐛 Bug Fixes",
         "items": [
-          "Resolved Android gallery save issue that created empty black files",
-          "Optimized notification permissions on Android 13+",
-          "Removed web popups to ensure seamless mobile WebView authentication"
+          "Fixed Anima DiT returning fully black images on Tesla T4 GPUs by keeping native bfloat16 precision instead of overflowing FP16 autocast.",
+          "Eliminated Colab & Kaggle browser freezes by hosting the 1,550-line backend on CDN and resolved Python 3.13 BasicSR build crashes with uv.",
+          "Fixed Hires. fix panel collapsing to 2px in flex layout and removed silent GFPGAN fallback when ADetailer finds no detections.",
+          "Added automatic MyMemory translation fallback when Google Translate rate-limits and resolved 4x-UltraSharp legacy key conversion."
         ]
       }
     ]
