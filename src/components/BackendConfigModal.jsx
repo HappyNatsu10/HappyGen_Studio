@@ -10,6 +10,7 @@ export default function BackendConfigModal({ isOpen, onClose }) {
   const [animaColabUrl, setAnimaColabUrl] = useState(() => localStorage.getItem('omnigen_anima_url') || '');
   const [localIp, setLocalIp] = useState(() => localStorage.getItem('omnigen_local_url') || 'http://127.0.0.1:8000');
   const [civitaiKey, setCivitaiKey] = useState(() => localStorage.getItem('omnigen_civitai_key') || '');
+  const [hfToken, setHfToken] = useState(() => localStorage.getItem('omnigen_hf_token') || '');
   const [isChecking, setIsChecking] = useState(false);
   const [isFlushing, setIsFlushing] = useState(false);
   const [statusResult, setStatusResult] = useState(null);
@@ -25,7 +26,8 @@ export default function BackendConfigModal({ isOpen, onClose }) {
     localStorage.setItem('omnigen_anima_url', animaColabUrl);
     localStorage.setItem('omnigen_local_url', localIp);
     localStorage.setItem('omnigen_civitai_key', civitaiKey);
-  }, [backendType, colabUrl, animaColabUrl, localIp, civitaiKey]);
+    localStorage.setItem('omnigen_hf_token', hfToken.trim());
+  }, [backendType, colabUrl, animaColabUrl, localIp, civitaiKey, hfToken]);
 
   if (!isOpen) return null;
 
@@ -183,6 +185,27 @@ export default function BackendConfigModal({ isOpen, onClose }) {
                 <a href="https://civitai.com/user/account/security" target="_blank" rel="noopener noreferrer" className="text-[#a855f7] hover:underline">
                   {t('backendModal.civitaiLink', 'CivitAI Account Security Settings')}
                 </a>.
+              </div>
+            </div>
+
+            {/* HuggingFace Token (Optional — for gated models like Krea 2 / Flux Dev) */}
+            <div>
+              <label className="text-[11px] font-medium block mb-1.5" style={{ color: 'var(--text-tertiary)' }}>
+                {t('backendModal.hfToken', 'HuggingFace Token (Optional — for gated models like Krea 2 / Flux)')}
+              </label>
+              <input
+                type="password"
+                value={hfToken}
+                onChange={e => setHfToken(e.target.value)}
+                placeholder="hf_..."
+                className="input w-full text-[13px]"
+              />
+              <div className="mt-2 text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
+                {t('backendModal.hfDesc', 'Create a Read token at ')}
+                <a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener noreferrer" className="text-[#a855f7] hover:underline">
+                  huggingface.co/settings/tokens
+                </a>
+                {' '}{t('backendModal.hfDescSuffix', 'and accept the model license on HuggingFace.')}
               </div>
             </div>
           </div>

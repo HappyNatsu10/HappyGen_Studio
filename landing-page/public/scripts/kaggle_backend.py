@@ -216,6 +216,7 @@ class Txt2ImgRequest(BaseModel):
     base_model: Optional[Union[dict, str]] = "crucibleRINGPonyxl_v28.safetensors"
     loras: Optional[List[Union[dict, str]]] = []
     civitai_api_key: Optional[str] = ""
+    hf_token: Optional[str] = ""
 
 class Img2ImgRequest(BaseModel):
     prompt: str
@@ -231,6 +232,7 @@ class Img2ImgRequest(BaseModel):
     base_model: Optional[Union[dict, str]] = None
     loras: Optional[List[Union[dict, str]]] = []
     civitai_api_key: Optional[str] = ""
+    hf_token: Optional[str] = ""
 
 class InterrogateRequest(BaseModel):
     image: str
@@ -250,6 +252,7 @@ class FaceFixRequest(BaseModel):
     denoising_strength: Optional[float] = 0.4
     base_model: Optional[Union[dict, str]] = None
     civitai_api_key: Optional[str] = ""
+    hf_token: Optional[str] = ""
 
 def download_civitai_model(download_url, dest_path, api_key):
     if os.path.exists(dest_path): return True
@@ -333,17 +336,34 @@ def _enable_anima_t4_fp16_autocast(target_pipe):
         target_pipe.transformer._hg_fp16_autocast = True
         print("Anima T4 acceleration enabled: FP16 Tensor Core autocast (FP32-safe norms).")
 
-def _switch_model_if_needed(req_base_model, civitai_api_key):
+def _resolve_hf_token(req_token=None):
+    token = (req_token or "").strip() if isinstance(req_token, str) else ""
+    if not token:
+        token = (os.environ.get("HF_TOKEN") or os.environ.get("HUGGING_FACE_HUB_TOKEN") or globals().get("HF_TOKEN") or "").strip()
+    if token:
+        os.environ["HF_TOKEN"] = token
+        return token
+    return None
+
+def _switch_model_if_needed(req_base_model, civitai_api_key, hf_token=None):
     global CURRENT_BASE_MODEL_FILE, pipe, pipe_img2img, pipe_inpaint
     req_base_model_file = CURRENT_BASE_MODEL_FILE
     req_base_model_url = None
     req_architecture = "SDXL 1.0"
+    req_model_name = ""
     if isinstance(req_base_model, dict):
         req_architecture = req_base_model.get("architecture", "SDXL 1.0")
         req_base_model_file = req_base_model.get("fileName", req_base_model_file)
         req_base_model_url = req_base_model.get("downloadUrl")
+        req_model_name = req_base_model.get("name", "") or ""
     elif isinstance(req_base_model, str) and req_base_model:
         req_base_model_file = req_base_model
+
+    is_krea2 = (
+        "krea" in str(req_architecture).lower()
+        or "krea" in str(req_base_model_file).lower()
+        or "krea" in str(req_model_name).lower()
+    )
 
     if req_base_model_file != CURRENT_BASE_MODEL_FILE:
         model_path = os.path.join("/kaggle/working/Models", req_base_model_file)
@@ -436,9 +456,88 @@ def _switch_model_if_needed(req_base_model, civitai_api_key):
             pipe.scheduler = EulerAncestralDiscreteScheduler.from_config(pipe.scheduler.config)
             pipe_img2img = StableDiffusionImg2ImgPipeline(**pipe.components)
             pipe_inpaint = StableDiffusionInpaintPipeline(**pipe.components)
+        elif is_krea2:
+            active_hf_token = _resolve_hf_token(hf_token)
+            try:
+                from diffusers import Krea2Pipeline, Krea2Transformer2DModel
+            except ImportError:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Krea 2 requires a newer diffusers build with Krea2Pipeline. Re-run Cell 1 to upgrade diffusers.",
+                )
+
+            is_krea_turbo = (
+                "turbo" in str(req_base_model_file).lower()
+                or "turbo" in str(req_architecture).lower()
+                or "turbo" in str(req_model_name).lower()
+            )
+            base_repo = "krea/Krea-2-Turbo" if is_krea_turbo else "krea/Krea-2-Raw"
+            if not active_hf_token:
+                raise HTTPException(
+                    status_code=401,
+                    detail=(
+                        f"Cannot access gated repo https://huggingface.co/{base_repo}. "
+                        f"Krea 2 requires an approved HuggingFace account and Read token (HF_TOKEN). "
+                        f"Accept the license at https://huggingface.co/{base_repo} and paste your token in Backend Server -> HuggingFace Token."
+                    ),
+                )
+
+            print(f"Loading Krea 2 checkpoint ({req_base_model_file}) with base repo {base_repo}...")
+            cache_dir = CACHE_DIR if globals().get('CACHE_DIR') else None
+            if model_path.endswith(".safetensors") and os.path.exists(model_path):
+                transformer = Krea2Transformer2DModel.from_single_file(
+                    model_path,
+                    torch_dtype=torch.bfloat16,
+                    token=active_hf_token,
+                    cache_dir=cache_dir,
+                )
+                pipe = Krea2Pipeline.from_pretrained(
+                    base_repo,
+                    transformer=transformer,
+                    torch_dtype=torch.bfloat16,
+                    low_cpu_mem_usage=True,
+                    token=active_hf_token,
+                    cache_dir=cache_dir,
+                )
+            else:
+                pipe = Krea2Pipeline.from_pretrained(
+                    base_repo,
+                    torch_dtype=torch.bfloat16,
+                    low_cpu_mem_usage=True,
+                    token=active_hf_token,
+                    cache_dir=cache_dir,
+                )
+
+            if hasattr(pipe, "vae") and pipe.vae is not None:
+                if hasattr(pipe.vae, "enable_tiling"):
+                    pipe.vae.enable_tiling()
+                if hasattr(pipe.vae, "enable_slicing"):
+                    pipe.vae.enable_slicing()
+
+            total_vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024**3) if torch.cuda.is_available() else 0
+            if total_vram_gb >= 38:
+                pipe = pipe.to("cuda")
+                print(f"Krea 2 loaded directly on GPU ({total_vram_gb:.1f} GB VRAM).")
+            elif total_vram_gb >= 20:
+                pipe.enable_model_cpu_offload()
+                print(f"Krea 2 loaded with model CPU offload ({total_vram_gb:.1f} GB VRAM).")
+            else:
+                pipe.enable_sequential_cpu_offload()
+                print(f"Krea 2 loaded with sequential CPU offload ({total_vram_gb:.1f} GB VRAM — 24GB+ VRAM recommended for speed).")
+
+            globals()["CURRENT_ARCHITECTURE"] = "Krea 2 Turbo" if is_krea_turbo else "Krea 2"
+            pipe_img2img = None
+            pipe_inpaint = None
         elif "Flux" in req_architecture:
             from diffusers import FluxPipeline
-            pipe = FluxPipeline.from_single_file(model_path, torch_dtype=torch.bfloat16, low_cpu_mem_usage=True, cache_dir=CACHE_DIR if globals().get('CACHE_DIR') else None).to("cuda")
+            active_hf_token = _resolve_hf_token(hf_token)
+            pipe = FluxPipeline.from_single_file(
+                model_path,
+                torch_dtype=torch.bfloat16,
+                low_cpu_mem_usage=True,
+                token=active_hf_token,
+                cache_dir=CACHE_DIR if globals().get('CACHE_DIR') else None,
+            )
             pipe.enable_model_cpu_offload()
             pipe_img2img = None
             pipe_inpaint = None
@@ -707,6 +806,8 @@ def _apply_loras(target_pipe, loras, api_key, warnings_list=None):
 def set_sampler(pipeline, sampler_name, schedule_name="Automatic"):
     if not sampler_name or sampler_name == "Default":
         return
+    if not hasattr(pipeline, "unet"):   # Anima/Flux/Krea2 use flow-matching schedulers
+        return
         
     try:
         import inspect
@@ -768,7 +869,7 @@ def set_sampler(pipeline, sampler_name, schedule_name="Automatic"):
 
 def _do_txt2img(req: Txt2ImgRequest):
     with generation_lock:
-        _switch_model_if_needed(req.base_model, req.civitai_api_key)
+        _switch_model_if_needed(req.base_model, req.civitai_api_key, getattr(req, "hf_token", ""))
         seed = req.seed if (req.seed is not None and req.seed >= 0) else int(torch.randint(0, 2**32, (1,)).item())
         generator = torch.Generator("cuda").manual_seed(seed)
         warnings = []
@@ -791,8 +892,9 @@ def _do_txt2img(req: Txt2ImgRequest):
             negative_prompt_embeds = None
             negative_pooled_prompt_embeds = None
         
-            # Don't use compel for Flux or Anima which use T5 natively
-            is_custom_arch = "Flux" in str(type(pipe)) or "Anima" in str(type(pipe))
+            # Don't use compel for Flux, Anima, or Krea 2 (T5 / Qwen3-VL encoders)
+            is_krea2_pipe = "Krea2" in str(type(pipe))
+            is_custom_arch = "Flux" in str(type(pipe)) or "Anima" in str(type(pipe)) or is_krea2_pipe
             if not is_custom_arch:
                 try:
                     from compel import Compel, ReturnedEmbeddingsType
@@ -837,7 +939,12 @@ def _do_txt2img(req: Txt2ImgRequest):
         
             if is_custom_arch:
                 kwargs["prompt"] = prompt_str
-                if "Flux" not in str(type(pipe)):
+                if is_krea2_pipe:
+                    if globals().get("CURRENT_ARCHITECTURE") == "Krea 2 Turbo":
+                        kwargs["guidance_scale"] = 0.0
+                    elif kwargs.get("guidance_scale", 0) > 0 and neg_prompt_str:
+                        kwargs["negative_prompt"] = neg_prompt_str
+                elif "Flux" not in str(type(pipe)):
                     kwargs["negative_prompt"] = neg_prompt_str
             else:
                 if hasattr(req, 'sampler'): set_sampler(pipe, req.sampler)
@@ -1017,7 +1124,7 @@ def _anima_img2img(pipe, prompt, negative_prompt, init_image, strength, num_infe
 
 def _do_img2img(req: Img2ImgRequest):
     with generation_lock:
-        _switch_model_if_needed(req.base_model, req.civitai_api_key)
+        _switch_model_if_needed(req.base_model, req.civitai_api_key, getattr(req, "hf_token", ""))
         is_inpaint = req.mask is not None and len(req.mask) > 10
         active_pipe = pipe_inpaint if is_inpaint else pipe_img2img
         is_anima = globals().get("CURRENT_ARCHITECTURE") == "Anima" or ("anima" in str(req.base_model).lower() and "animagine" not in str(req.base_model).lower())
@@ -1347,7 +1454,7 @@ def _do_adetailer(req: FaceFixRequest):
     global pipe_inpaint, pipe
     with generation_lock:
         if req.base_model:
-            _switch_model_if_needed(req.base_model, req.civitai_api_key)
+            _switch_model_if_needed(req.base_model, req.civitai_api_key, getattr(req, "hf_token", ""))
 
         is_anima = globals().get("CURRENT_ARCHITECTURE") == "Anima"
 

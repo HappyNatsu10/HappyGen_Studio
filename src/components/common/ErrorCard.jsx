@@ -135,6 +135,7 @@ export default function ErrorCard({
       case 'server_busy':
         return <Clock className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />;
       case 'auth_required':
+      case 'hf_auth_required':
         return <Key className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />;
       case 'missing_input':
         return <Info className="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />;
@@ -272,7 +273,13 @@ export default function ErrorCard({
               style={{ background: 'var(--accent, #6366f1)', color: '#ffffff' }}
             >
               <Settings className="w-3.5 h-3.5" />
-              <span>{parsed.type === 'auth_required' ? 'Configure CivitAI Key' : 'Configure Backend'}</span>
+              <span>
+                {parsed.type === 'auth_required'
+                  ? 'Configure CivitAI Key'
+                  : parsed.type === 'hf_auth_required'
+                  ? 'Configure HuggingFace Token'
+                  : 'Configure Backend'}
+              </span>
             </button>
           )}
 

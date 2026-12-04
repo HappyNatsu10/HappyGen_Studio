@@ -194,18 +194,77 @@ export function parseAppError(rawError) {
     };
   }
 
+  // 3.5. HuggingFace Gated Repository / Token Required (e.g. Krea 2, Flux Dev)
+  const isHuggingFaceAuth =
+    lowerMsg.includes('gatedrepoerror') ||
+    lowerMsg.includes('cannot access gated repo') ||
+    lowerMsg.includes('hf_token') ||
+    lowerMsg.includes('huggingface token') ||
+    (lowerMsg.includes('huggingface.co') && (
+      lowerMsg.includes('401') ||
+      lowerMsg.includes('403') ||
+      lowerMsg.includes('unauthorized') ||
+      lowerMsg.includes('restricted') ||
+      lowerMsg.includes('gated')
+    ));
+  if (isHuggingFaceAuth) {
+    const repoMatch = rawMessage.match(/huggingface\.co\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)/i)
+      || rawMessage.match(/access to model\s+([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)/i);
+    const repoId = repoMatch ? repoMatch[1] : null;
+    return {
+      type: 'hf_auth_required',
+      severity: 'error',
+      title: 'HuggingFace Access & Token Required',
+      message: repoId
+        ? `This model requires access to the gated HuggingFace repository "${repoId}". Your CivitAI API key is fine.`
+        : 'This model requires a HuggingFace Read token with access approved for its gated base repository.',
+      solution: repoId
+        ? `1) Open https://huggingface.co/${repoId} and accept the license terms. 2) Create a Read token at huggingface.co/settings/tokens and paste it into Backend Server → HuggingFace Token.`
+        : 'Open Backend Server settings and paste a HuggingFace Read token (hf_...) from huggingface.co/settings/tokens after accepting the model terms.',
+      canUserFix: true,
+      actionType: 'backend',
+      showGuideLink: false,
+      rawError: rawMessage,
+      rawStack,
+      isDev,
+    };
+  }
+
+  // 3.6. Unsupported Model Architecture / Outdated Diffusers
+  if (
+    lowerMsg.includes('krea2pipeline') ||
+    lowerMsg.includes('unsupported model architecture') ||
+    lowerMsg.includes('requires a newer diffusers')
+  ) {
+    return {
+      type: 'unsupported_arch',
+      severity: 'error',
+      title: 'Model Architecture Requires Updated Backend',
+      message: 'This checkpoint uses a newer model architecture that your current GPU backend needs updated libraries to load.',
+      solution: 'Re-run Cell 1 in your Colab/Kaggle notebook to upgrade diffusers, or switch to an SDXL / Illustrious / Pony / Flux / Anima checkpoint.',
+      canUserFix: true,
+      actionType: 'backend',
+      showGuideLink: false,
+      rawError: rawMessage,
+      rawStack,
+      isDev,
+    };
+  }
+
   // 4. CivitAI Authentication Required / Restricted Model / Early Access (from App OR Colab Backend)
   if (
-    lowerMsg.includes('civitai api error: 401') ||
-    lowerMsg.includes('civitai api error: 403') ||
-    lowerMsg.includes('civitai_api_key') ||
-    lowerMsg.includes('invalid api key') ||
-    lowerMsg.includes('expired api key') ||
-    lowerMsg.includes('invalid token') ||
-    lowerMsg.includes('early access') ||
-    lowerMsg.includes('requires authentication') ||
-    (lowerMsg.includes('civitai') && (lowerMsg.includes('401') || lowerMsg.includes('403') || lowerMsg.includes('unauthorized') || lowerMsg.includes('forbidden'))) ||
-    (lowerMsg.includes('download') && (lowerMsg.includes('401') || lowerMsg.includes('403') || lowerMsg.includes('unauthorized')))
+    !lowerMsg.includes('huggingface.co') &&
+    !lowerMsg.includes('gatedrepoerror') && (
+      lowerMsg.includes('civitai api error: 401') ||
+      lowerMsg.includes('civitai api error: 403') ||
+      lowerMsg.includes('invalid api key') ||
+      lowerMsg.includes('expired api key') ||
+      lowerMsg.includes('invalid token') ||
+      lowerMsg.includes('early access') ||
+      lowerMsg.includes('requires authentication') ||
+      (lowerMsg.includes('civitai') && (lowerMsg.includes('401') || lowerMsg.includes('403') || lowerMsg.includes('unauthorized') || lowerMsg.includes('forbidden'))) ||
+      (lowerMsg.includes('failed to download') && (lowerMsg.includes('401') || lowerMsg.includes('403') || lowerMsg.includes('unauthorized')))
+    )
   ) {
     const isExpiredOrInvalid = lowerMsg.includes('invalid') || lowerMsg.includes('expired') || lowerMsg.includes('401');
     return {

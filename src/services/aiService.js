@@ -226,6 +226,7 @@ export const generateImageAI = async ({
   const images = [];
   const backendUrl = resolveBackendUrl(typeof baseModel !== 'undefined' ? baseModel : null);
   const civitaiApiKey = typeof window !== 'undefined' ? (localStorage.getItem('omnigen_civitai_key') || '') : '';
+  const hfToken = typeof window !== 'undefined' ? (localStorage.getItem('omnigen_hf_token') || '').trim() : '';
 
   const currentModelName = typeof baseModel === 'object' && baseModel ? baseModel.name : baseModel;
   await flushMemoryIfModelChanged(backendUrl, currentModelName);
@@ -269,6 +270,7 @@ export const generateImageAI = async ({
             fileName: e.version?.fileName || e.fileName
           })),
           civitai_api_key: civitaiApiKey,
+          hf_token: hfToken,
         }),
       });
 
@@ -429,6 +431,7 @@ export const generateImg2Img = async ({
   }
   const backendUrl = resolveBackendUrl(typeof baseModel !== 'undefined' ? baseModel : null);
   const civitaiApiKey = typeof window !== 'undefined' ? (localStorage.getItem('omnigen_civitai_key') || '') : '';
+  const hfToken = typeof window !== 'undefined' ? (localStorage.getItem('omnigen_hf_token') || '').trim() : '';
   const translatedPrompt = await translateToEnglish(prompt);
 
   const currentModelName = typeof baseModel === 'object' && baseModel ? baseModel.name : baseModel;
@@ -471,6 +474,7 @@ export const generateImg2Img = async ({
             fileName: e.version?.fileName || e.fileName
           })),
           civitai_api_key: civitaiApiKey,
+          hf_token: hfToken,
         }),
       });
 
@@ -635,6 +639,7 @@ export const faceFixImage = async ({
             architecture: baseModel.version?.baseModel || baseModel.baseModel || "SDXL 1.0"
         } : (baseModel || engine),
         civitai_api_key: civitaiApiKey || "",
+        hf_token: typeof window !== 'undefined' ? (localStorage.getItem('omnigen_hf_token') || '').trim() : '',
       }),
     });
 
@@ -687,6 +692,7 @@ export const inpaintImage = async ({
   }
   const backendUrl = resolveBackendUrl(typeof baseModel !== 'undefined' ? baseModel : null);
   const civitaiApiKey = typeof window !== 'undefined' ? (localStorage.getItem('omnigen_civitai_key') || '') : '';
+  const hfToken = typeof window !== 'undefined' ? (localStorage.getItem('omnigen_hf_token') || '').trim() : '';
 
   const translatedPrompt = await translateToEnglish(prompt);
 
@@ -727,6 +733,7 @@ export const inpaintImage = async ({
           fileName: e.version?.fileName || e.fileName
         })),
         civitai_api_key: civitaiApiKey,
+        hf_token: hfToken,
       }),
     });
 
