@@ -239,6 +239,7 @@ class Img2ImgRequest(BaseModel):
     loras: Optional[List[Union[dict, str]]] = []
     civitai_api_key: Optional[str] = ""
     hf_token: Optional[str] = ""
+    controlnet: Optional[dict] = None
 
 class InterrogateRequest(BaseModel):
     image: str
@@ -406,14 +407,16 @@ def _preprocess_controlnet_image(pil_img, mode="canny", width=1024, height=1024,
 
     return resized
 
-def _build_controlnet_pipe_and_kwargs(base_pipe, cn_cfg, width, height, warnings):
+def _build_controlnet_pipe_and_kwargs(base_pipe, cn_cfg, width, height, warnings, is_img2img=False, fallback_image=None):
     global _controlnet_union_sdxl, _controlnet_tile_sdxl, _controlnet_sd15, _controlnet_sd15_mode
-    if not isinstance(cn_cfg, dict) or not cn_cfg.get("enabled") or not cn_cfg.get("image"):
+    if not isinstance(cn_cfg, dict) or not cn_cfg.get("enabled"):
+        return None, {}
+    if not cn_cfg.get("image") and fallback_image is None:
         return None, {}
 
     pipe_type = str(type(base_pipe))
-    is_sdxl = "StableDiffusionXLPipeline" in pipe_type
-    is_sd15 = ("StableDiffusionPipeline" in pipe_type) and not is_sdxl
+    is_sdxl = "StableDiffusionXL" in pipe_type
+    is_sd15 = ("StableDiffusion" in pipe_type) and not is_sdxl
     if not is_sdxl and not is_sd15:
         warnings.append("ControlNet is currently supported for SDXL/Illustrious/NoobAI/Pony and SD 1.5 models; generated without ControlNet.")
         return None, {}
@@ -424,7 +427,7 @@ def _build_controlnet_pipe_and_kwargs(base_pipe, cn_cfg, width, height, warnings
     guidance_end = max(guidance_start, min(1.0, float(cn_cfg.get("guidance_end", 1.0))))
     skip_preprocess = bool(cn_cfg.get("skip_preprocess", False))
 
-    raw_img = _decode_base64_image(cn_cfg["image"])
+    raw_img = _decode_base64_image(cn_cfg["image"]) if cn_cfg.get("image") else fallback_image
     w = max(256, int(round(width / 8) * 8))
     h = max(256, int(round(height / 8) * 8))
     if skip_preprocess:
@@ -436,7 +439,7 @@ def _build_controlnet_pipe_and_kwargs(base_pipe, cn_cfg, width, height, warnings
 
     if is_sdxl:
         if mode == "tile":
-            from diffusers import ControlNetModel, StableDiffusionXLControlNetPipeline
+            from diffusers import ControlNetModel, StableDiffusionXLControlNetPipeline, StableDiffusionXLControlNetImg2ImgPipeline
             if _controlnet_tile_sdxl is None:
                 print("Loading ControlNet Tile SDXL (xinsir/controlnet-tile-sdxl-1.0)...")
                 _controlnet_tile_sdxl = ControlNetModel.from_pretrained(
@@ -445,7 +448,8 @@ def _build_controlnet_pipe_and_kwargs(base_pipe, cn_cfg, width, height, warnings
                     use_safetensors=True,
                     cache_dir=cache_dir,
                 ).to("cuda")
-            cn_pipe = StableDiffusionXLControlNetPipeline(
+            pipe_cls = StableDiffusionXLControlNetImg2ImgPipeline if is_img2img else StableDiffusionXLControlNetPipeline
+            cn_pipe = pipe_cls(
                 vae=base_pipe.vae,
                 text_encoder=base_pipe.text_encoder,
                 text_encoder_2=base_pipe.text_encoder_2,
@@ -455,14 +459,20 @@ def _build_controlnet_pipe_and_kwargs(base_pipe, cn_cfg, width, height, warnings
                 controlnet=_controlnet_tile_sdxl,
                 scheduler=base_pipe.scheduler,
             )
+            img_key = "control_image" if is_img2img else "image"
             return cn_pipe, {
-                "image": ctrl_img,
+                img_key: ctrl_img,
                 "controlnet_conditioning_scale": strength,
                 "control_guidance_start": guidance_start,
                 "control_guidance_end": guidance_end,
             }
 
         from diffusers import ControlNetUnionModel, StableDiffusionXLControlNetUnionPipeline
+        if is_img2img:
+            from diffusers import StableDiffusionXLControlNetUnionImg2ImgPipeline
+            pipe_cls = StableDiffusionXLControlNetUnionImg2ImgPipeline
+        else:
+            pipe_cls = StableDiffusionXLControlNetUnionPipeline
         if _controlnet_union_sdxl is None:
             print("Loading ControlNet Union SDXL (xinsir/controlnet-union-sdxl-1.0)...")
             _controlnet_union_sdxl = ControlNetUnionModel.from_pretrained(
@@ -480,7 +490,7 @@ def _build_controlnet_pipe_and_kwargs(base_pipe, cn_cfg, width, height, warnings
             "lineart": 3,
         }
         mode_idx = UNION_MODE_MAP.get(mode, 3)
-        cn_pipe = StableDiffusionXLControlNetUnionPipeline(
+        cn_pipe = pipe_cls(
             vae=base_pipe.vae,
             text_encoder=base_pipe.text_encoder,
             text_encoder_2=base_pipe.text_encoder_2,
@@ -499,7 +509,7 @@ def _build_controlnet_pipe_and_kwargs(base_pipe, cn_cfg, width, height, warnings
         }
 
     # SD 1.5 ControlNet
-    from diffusers import ControlNetModel, StableDiffusionControlNetPipeline
+    from diffusers import ControlNetModel, StableDiffusionControlNetPipeline, StableDiffusionControlNetImg2ImgPipeline
     SD15_CN_REPOS = {
         "openpose": "lllyasviel/sd-controlnet-openpose",
         "depth": "lllyasviel/sd-controlnet-depth",
@@ -524,7 +534,8 @@ def _build_controlnet_pipe_and_kwargs(base_pipe, cn_cfg, width, height, warnings
         ).to("cuda")
         _controlnet_sd15_mode = mode
 
-    cn_pipe = StableDiffusionControlNetPipeline(
+    pipe_cls = StableDiffusionControlNetImg2ImgPipeline if is_img2img else StableDiffusionControlNetPipeline
+    cn_pipe = pipe_cls(
         vae=base_pipe.vae,
         text_encoder=base_pipe.text_encoder,
         tokenizer=base_pipe.tokenizer,
@@ -535,8 +546,9 @@ def _build_controlnet_pipe_and_kwargs(base_pipe, cn_cfg, width, height, warnings
         feature_extractor=None,
         requires_safety_checker=False,
     )
+    img_key = "control_image" if is_img2img else "image"
     return cn_pipe, {
-        "image": ctrl_img,
+        img_key: ctrl_img,
         "controlnet_conditioning_scale": strength,
         "control_guidance_start": guidance_start,
         "control_guidance_end": guidance_end,
@@ -1711,7 +1723,22 @@ def _do_img2img(req: Img2ImgRequest):
                     image = _anima_img2img(pipe, prompt_str, neg_prompt_str, init_image, req.denoising_strength, req.steps, req.cfg_scale, generator, mask_image=None)
             else:
                 if hasattr(req, 'sampler'): set_sampler(pipe, req.sampler, getattr(req, 'schedule', 'Automatic'))
-                image = active_pipe(**kwargs).images[0]
+                cn_pipe, cn_kwargs = (None, {})
+                if not is_inpaint:
+                    cn_pipe, cn_kwargs = _build_controlnet_pipe_and_kwargs(
+                        active_pipe,
+                        getattr(req, 'controlnet', None),
+                        req.width,
+                        req.height,
+                        warnings,
+                        is_img2img=True,
+                        fallback_image=init_image,
+                    )
+                if cn_pipe is not None:
+                    kwargs.update(cn_kwargs)
+                    image = cn_pipe(**kwargs).images[0]
+                else:
+                    image = active_pipe(**kwargs).images[0]
         if loaded_adapters:
             try: active_pipe.delete_adapters(loaded_adapters)
             except: pass

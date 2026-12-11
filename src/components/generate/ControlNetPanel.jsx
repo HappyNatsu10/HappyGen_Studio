@@ -29,6 +29,7 @@ export default function ControlNetPanel({
   setSkipPreprocess,
   controlImage,
   setControlImage,
+  fallbackSourceImage = null,
   previewImage,
   setPreviewImage,
   width,
@@ -38,6 +39,9 @@ export default function ControlNetPanel({
   const fileInputRef = useRef(null);
   const [isPreviewing, setIsPreviewing] = useState(false);
   const [previewError, setPreviewError] = useState('');
+
+  const effectiveImage = controlImage || fallbackSourceImage || null;
+  const isUsingFallbackSource = !controlImage && Boolean(fallbackSourceImage);
 
   const arch = (baseModel?.version?.baseModel || baseModel?.baseModel || 'SDXL 1.0').toLowerCase();
   const modelName = (baseModel?.name || '').toLowerCase();
@@ -64,18 +68,18 @@ export default function ControlNetPanel({
   };
 
   const handlePreview = async () => {
-    if (!controlImage || isPreviewing) return;
+    if (!effectiveImage || isPreviewing) return;
     setIsPreviewing(true);
     setPreviewError('');
     try {
       const out = await preprocessControlNet({
-        image: controlImage,
+        image: effectiveImage,
         mode,
         width: width || 1024,
         height: height || 1024,
         baseModel,
       });
-      setPreviewImage({ url: out, mode, source: controlImage });
+      setPreviewImage({ url: out, mode, source: effectiveImage });
     } catch (err) {
       setPreviewError(err?.message || 'Failed to generate ControlNet preview.');
     } finally {
@@ -84,7 +88,7 @@ export default function ControlNetPanel({
   };
 
   const hasFreshPreview = Boolean(
-    previewImage && previewImage.url && previewImage.mode === mode && previewImage.source === controlImage
+    previewImage && previewImage.url && previewImage.mode === mode && previewImage.source === effectiveImage
   );
 
   return (
@@ -118,7 +122,7 @@ export default function ControlNetPanel({
         </div>
 
         <div className="flex items-center gap-1.5 text-[10px] font-mono">
-          {enabled && controlImage ? (
+          {enabled && effectiveImage ? (
             <span className="text-indigo-400 font-semibold">
               {activeModeLabel} • {strength.toFixed(2)}
             </span>
@@ -171,31 +175,37 @@ export default function ControlNetPanel({
                   e.target.value = '';
                 }}
               />
-              {controlImage ? (
+              {effectiveImage ? (
                 <div className="relative rounded-lg overflow-hidden border border-[var(--border-default)] bg-[var(--surface-2)] h-36 flex items-center justify-center">
                   <img
-                    src={controlImage}
+                    src={effectiveImage}
                     alt="ControlNet reference"
                     className="max-h-full max-w-full object-contain"
                   />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setControlImage(null);
-                      setPreviewImage(null);
-                      setPreviewError('');
-                    }}
-                    className="absolute top-1.5 right-1.5 p-1 rounded-md bg-black/70 text-white hover:bg-black cursor-pointer"
-                    title="Remove image"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
+                  {isUsingFallbackSource ? (
+                    <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-indigo-600/85 text-white text-[9px] font-semibold">
+                      Using Source Image
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setControlImage(null);
+                        setPreviewImage(null);
+                        setPreviewError('');
+                      }}
+                      className="absolute top-1.5 right-1.5 p-1 rounded-md bg-black/70 text-white hover:bg-black cursor-pointer"
+                      title="Remove custom image"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     className="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded-md bg-black/70 text-white text-[10px] font-medium hover:bg-black cursor-pointer"
                   >
-                    Replace
+                    {isUsingFallbackSource ? 'Use Custom' : 'Replace'}
                   </button>
                 </div>
               ) : (
@@ -225,7 +235,7 @@ export default function ControlNetPanel({
                 <label className="text-[11px] font-medium" style={{ color: 'var(--text-tertiary)' }}>
                   Extracted Control Map
                 </label>
-                {controlImage && !skipPreprocess && (
+                {effectiveImage && !skipPreprocess && (
                   <button
                     type="button"
                     onClick={handlePreview}
@@ -247,9 +257,9 @@ export default function ControlNetPanel({
                 )}
               </div>
               <div className="rounded-lg overflow-hidden border border-[var(--border-subtle)] bg-[var(--surface-2)] h-36 flex flex-col items-center justify-center text-center px-3">
-                {skipPreprocess && controlImage ? (
+                {skipPreprocess && effectiveImage ? (
                   <img
-                    src={controlImage}
+                    src={effectiveImage}
                     alt="Preprocessed map"
                     className="max-h-full max-w-full object-contain"
                   />
@@ -263,7 +273,7 @@ export default function ControlNetPanel({
                   <>
                     <Eye className="w-4 h-4 mb-1" style={{ color: 'var(--text-tertiary)' }} />
                     <span className="text-[10px]" style={{ color: 'var(--text-tertiary)' }}>
-                      {controlImage
+                      {effectiveImage
                         ? `Click "Preview ${activeModeLabel}" to inspect the map before generating (optional).`
                         : 'Upload a reference image to preview its extracted pose, depth, or edges.'}
                     </span>

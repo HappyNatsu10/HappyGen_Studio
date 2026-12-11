@@ -456,6 +456,7 @@ export const generateImg2Img = async ({
   guidanceScale = 6.5,
   isAdultMode = false,
   sampler = 'Euler a',
+  controlnet = null,
 }) => {
   const NSFW_BLOCKLIST = "nsfw, nude, naked, nipples, pornography, explicit, uncensored, genitalia, penis, vagina, pubic hair, sex";
   let activeNegativePrompt = negativePrompt?.trim() || DEFAULT_NEGATIVE_PROMPT;
@@ -508,6 +509,7 @@ export const generateImg2Img = async ({
           })),
           civitai_api_key: civitaiApiKey,
           hf_token: hfToken,
+          ...(controlnet && controlnet.enabled ? { controlnet } : {}),
         }),
       });
 

@@ -276,22 +276,25 @@ export default function GeneratePage() {
         faceFixDetector,
         faceFixFidelity,
         faceFixDenoising,
-        controlnet: enableControlNet && controlnetImage ? (() => {
+        controlnet: (() => {
+          const isImg2ImgMode = ['img2img', 'variations'].includes(generationMode);
+          const effectiveCnImg = controlnetImage || (isImg2ImgMode ? sourceImage : null);
+          if (!enableControlNet || !effectiveCnImg) return null;
           const usePreview = !controlnetSkipPreprocess
             && controlnetPreview
             && controlnetPreview.url
             && controlnetPreview.mode === controlnetMode
-            && controlnetPreview.source === controlnetImage;
+            && controlnetPreview.source === effectiveCnImg;
           return {
             enabled: true,
             mode: controlnetMode,
-            image: usePreview ? controlnetPreview.url : controlnetImage,
+            image: usePreview ? controlnetPreview.url : effectiveCnImg,
             strength: controlnetStrength,
             guidance_start: controlnetStart,
             guidance_end: controlnetEnd,
             skip_preprocess: controlnetSkipPreprocess || Boolean(usePreview),
           };
-        })() : null
+        })()
       };
 
       let images = [];
@@ -739,7 +742,7 @@ export default function GeneratePage() {
         })()}
 
         {/* ControlNet Panel (Pose, Depth, Canny, Lineart, SoftEdge, Tile) */}
-        {(generationMode === 'create' || generationMode === 'hires') && (
+        {['create', 'hires', 'img2img', 'variations'].includes(generationMode) && (
           <ControlNetPanel
             itemVariants={itemVariants}
             enabled={enableControlNet}
@@ -756,6 +759,7 @@ export default function GeneratePage() {
             setSkipPreprocess={setControlnetSkipPreprocess}
             controlImage={controlnetImage}
             setControlImage={setControlnetImage}
+            fallbackSourceImage={['img2img', 'variations'].includes(generationMode) ? sourceImage : null}
             previewImage={controlnetPreview}
             setPreviewImage={setControlnetPreview}
             width={aspectRatio?.w || 1024}
