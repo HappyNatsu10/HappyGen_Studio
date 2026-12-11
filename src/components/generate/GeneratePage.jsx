@@ -363,14 +363,14 @@ export default function GeneratePage() {
         ...img, 
         timestamp: img.timestamp || Date.now()
       }));
-      setResults(timestampedImages);
-      addGeneratedAssets(timestampedImages);
-      if (timestampedImages && timestampedImages.length) {
-        incrementGeneratedCount(timestampedImages.length);
+      const savedAssets = (await addGeneratedAssets(timestampedImages)) || timestampedImages;
+      setResults(savedAssets);
+      if (savedAssets && savedAssets.length) {
+        incrementGeneratedCount(savedAssets.length);
         notifyGenerationDone({
           title: '✨ Image Generated!',
-          body: `Successfully generated ${timestampedImages.length} image${timestampedImages.length > 1 ? 's' : ''}!`,
-          count: timestampedImages.length
+          body: `Successfully generated ${savedAssets.length} image${savedAssets.length > 1 ? 's' : ''}!`,
+          count: savedAssets.length
         });
       }
       

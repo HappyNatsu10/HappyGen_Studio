@@ -371,6 +371,31 @@ async function createWindow() {
     console.log(`[Renderer] [level ${level}] ${message} (${sourceId}:${line})`);
   });
 
+  // Auto-recover if Chromium renderer ever crashes (e.g. GPU driver reset or OOM) instead of staying a blank dark screen
+  let lastCrashTime = 0;
+  let crashCount = 0;
+  mainWindow.webContents.on('render-process-gone', (event, details) => {
+    console.error('[Electron] Renderer process gone:', details);
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    if (details.reason === 'clean-exit') return;
+    const now = Date.now();
+    if (now - lastCrashTime > 30000) crashCount = 0;
+    lastCrashTime = now;
+    crashCount += 1;
+    if (crashCount <= 3) {
+      setTimeout(() => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          const targetUrl = isDev ? 'http://localhost:5173/#/studio' : `http://localhost:${port}/#/studio`;
+          mainWindow.loadURL(targetUrl);
+        }
+      }, 400);
+    }
+  });
+
+  mainWindow.webContents.on('did-fail-load', (event, errorCode, errorDescription) => {
+    console.error(`[Electron] did-fail-load (${errorCode}): ${errorDescription}`);
+  });
+
   mainWindow.once('ready-to-show', () => {
     mainWindow.show();
   });

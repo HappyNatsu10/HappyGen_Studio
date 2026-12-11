@@ -184,6 +184,32 @@ const flushMemoryIfModelChanged = async (backendUrl, targetModelName) => {
   if (targetModelName) lastUsedModelName = targetModelName;
 };
 
+const ensureDataUrl = async (imgInput) => {
+  if (!imgInput || typeof imgInput !== 'string') return imgInput;
+  if (imgInput.startsWith('data:')) return imgInput;
+  if (imgInput.startsWith('blob:') || imgInput.startsWith('http://') || imgInput.startsWith('https://')) {
+    try {
+      const res = await fetch(imgInput);
+      const blob = await res.blob();
+      return await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : imgInput);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    } catch (e) {
+      console.warn('ensureDataUrl conversion failed:', e);
+    }
+  }
+  return imgInput;
+};
+
+const prepareControlNetPayload = async (controlnet) => {
+  if (!controlnet || !controlnet.enabled) return null;
+  const img = controlnet.image ? await ensureDataUrl(controlnet.image) : null;
+  return { ...controlnet, ...(img ? { image: img } : {}) };
+};
+
 export const preprocessControlNet = async ({
   image,
   mode = 'canny',
@@ -195,11 +221,12 @@ export const preprocessControlNet = async ({
 }) => {
   const backendUrl = resolveBackendUrl(baseModel);
   try {
+    const resolvedImage = await ensureDataUrl(image);
     const data = await asyncFetch(`${backendUrl}/sdapi/v1/controlnet/preprocess`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        image,
+        image: resolvedImage,
         mode,
         width,
         height,
@@ -262,6 +289,7 @@ export const generateImageAI = async ({
 
   const currentModelName = typeof baseModel === 'object' && baseModel ? baseModel.name : baseModel;
   await flushMemoryIfModelChanged(backendUrl, currentModelName);
+  const preparedControlNet = await prepareControlNetPayload(controlnet);
 
   for (let i = 0; i < batchCount; i++) {
     const currentSeed = seed + i * 42;
@@ -303,7 +331,7 @@ export const generateImageAI = async ({
           })),
           civitai_api_key: civitaiApiKey,
           hf_token: hfToken,
-          ...(controlnet && controlnet.enabled && controlnet.image ? { controlnet } : {}),
+          ...(preparedControlNet && preparedControlNet.image ? { controlnet: preparedControlNet } : {}),
         }),
       });
 
@@ -359,6 +387,7 @@ export const generateImageAI = async ({
 };
 
 export const interrogateImage = async ({ sourceImage, model = 'clip' }) => {
+  const resolvedSourceImage = await ensureDataUrl(sourceImage);
   if (model === 'vlm') {
     // This points to your Vercel deployment URL where the secret key is safely stored.
     // Replace 'https://happygen-studio.vercel.app' with your actual Vercel project URL once deployed.
@@ -368,7 +397,7 @@ export const interrogateImage = async ({ sourceImage, model = 'clip' }) => {
       const res = await fetch(`${VERCEL_BASE_URL}/api/gemini`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sourceImage }),
+        body: JSON.stringify({ sourceImage: resolvedSourceImage }),
         signal: globalAbortController ? globalAbortController.signal : undefined
       });
       
@@ -386,8 +415,8 @@ export const interrogateImage = async ({ sourceImage, model = 'clip' }) => {
 
   const backendUrl = resolveBackendUrl(typeof baseModel !== 'undefined' ? baseModel : null);
 
-  // Send image as-is (backend handles stripping the data URI prefix)
-  const imagePayload = sourceImage;
+  // Send image as data URL (backend handles stripping the data URI prefix)
+  const imagePayload = resolvedSourceImage;
 
   try {
     const data = await asyncFetch(`${backendUrl}/sdapi/v1/interrogate`, {
@@ -411,11 +440,12 @@ export const upscaleImageAI = async ({ sourceImage, scale = 2, upscalerName = "R
   const backendUrl = resolveBackendUrl(typeof baseModel !== 'undefined' ? baseModel : null);
 
   try {
+    const resolvedSource = await ensureDataUrl(sourceImage);
     const data = await asyncFetch(`${backendUrl}/sdapi/v1/extra-single-image`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        image: sourceImage,
+        image: resolvedSource,
         upscaling_resize: scale,
         upscaler_name: upscalerName,
       }),
@@ -470,8 +500,10 @@ export const generateImg2Img = async ({
 
   const currentModelName = typeof baseModel === 'object' && baseModel ? baseModel.name : baseModel;
   await flushMemoryIfModelChanged(backendUrl, currentModelName);
+  const preparedControlNet = await prepareControlNetPayload(controlnet);
 
   const images = [];
+  const resolvedInitImage = await ensureDataUrl(sourceImage);
 
   for (let i = 0; i < batchCount; i++) {
     const currentSeed = seed + i * 42;
@@ -482,7 +514,7 @@ export const generateImg2Img = async ({
         body: JSON.stringify({
           prompt: translatedPrompt,
           negative_prompt: activeNegativePrompt,
-          init_images: [sourceImage],
+          init_images: [resolvedInitImage],
           denoising_strength: denoisingStrength,
           steps: steps || 20,
           cfg_scale: guidanceScale || 6.5,
@@ -509,7 +541,7 @@ export const generateImg2Img = async ({
           })),
           civitai_api_key: civitaiApiKey,
           hf_token: hfToken,
-          ...(controlnet && controlnet.enabled ? { controlnet } : {}),
+          ...(preparedControlNet ? { controlnet: preparedControlNet } : {}),
         }),
       });
 
@@ -657,11 +689,12 @@ export const faceFixImage = async ({
   const backendUrl = resolveBackendUrl(typeof baseModel !== 'undefined' ? baseModel : null);
 
   try {
+    const resolvedFaceImg = await ensureDataUrl(sourceImage);
     const data = await asyncFetch(`${backendUrl}/sdapi/v1/face-fix`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        image: sourceImage,
+        image: resolvedFaceImg,
         prompt: prompt || '',
         engine,
         detector,
@@ -735,14 +768,16 @@ export const inpaintImage = async ({
   await flushMemoryIfModelChanged(backendUrl, currentModelName);
 
   try {
+    const resolvedInpaintSrc = await ensureDataUrl(sourceImage);
+    const resolvedMaskImg = await ensureDataUrl(maskImage);
     const data = await asyncFetch(`${backendUrl}/sdapi/v1/img2img`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         prompt: translatedPrompt,
         negative_prompt: activeNegativePrompt,
-        init_images: [sourceImage],
-        mask: maskImage,
+        init_images: [resolvedInpaintSrc],
+        mask: resolvedMaskImg,
         denoising_strength: denoisingStrength,
         steps: steps || 20,
         cfg_scale: guidanceScale || 6.5,

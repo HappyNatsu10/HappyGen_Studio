@@ -1,83 +1,237 @@
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
-import { get, set, del } from 'idb-keyval';
+import { get as idbGet, set as idbSet, del as idbDel } from 'idb-keyval';
 
-const idbStorage = {
-  getItem: async (name) => {
-    try {
-      return (await get(name)) || null;
-    } catch (err) {
-      console.warn('IndexedDB read warning:', err);
-      return null;
-    }
-  },
-  setItem: async (name, value) => {
-    try {
-      await set(name, value);
-    } catch (err) {
-      console.warn('IndexedDB quota or write warning:', err);
-    }
-  },
-  removeItem: async (name) => {
-    try {
-      await del(name);
-    } catch (err) {
-      console.warn('IndexedDB delete warning:', err);
-    }
-  },
-};
+const LEGACY_STORE_KEY = 'omnigen-workspace-storage';
+const META_STORE_KEY = 'omnigen-workspace-meta-v2';
+const BLOB_KEY_PREFIX = 'omnigen-asset-blob:';
 
-import { doc, setDoc, getDoc } from 'firebase/firestore';
-import { db, auth } from '../config/firebase';
+const blobKey = (id) => `${BLOB_KEY_PREFIX}${id}`;
 
-const useWorkspaceStore = create(persist((set, get) => ({
-  // Global Assets
-  generatedAssets: [],
-  setGeneratedAssets: (assets) => set({ 
-    generatedAssets: (assets || []).map((a, idx) => ({
-      id: a.id || `asset_${a.timestamp || Date.now()}_${idx}_${Math.random().toString(36).substring(2, 7)}`,
-      ...a
-    })) 
-  }),
-  addGeneratedAssets: async (newAssets) => {
-    const assetsWithTime = newAssets.map((a, idx) => ({
-      id: a.id || `asset_${Date.now()}_${idx}_${Math.random().toString(36).substring(2, 7)}`,
-      ...a,
-      timestamp: a.timestamp || Date.now()
-    }));
-    // 1. Update local Zustand state
-    set((state) => ({ 
-      generatedAssets: [...assetsWithTime, ...state.generatedAssets] 
-    }));
-    
-    // 2. Sync to Firebase if user is logged in
-    const user = auth?.currentUser;
-    if (user && db) {
+/**
+ * Convert a data URL or blob URL into a binary Blob using Chromium's native decoder
+ * (avoids giant JS string copies and reduces IndexedDB storage by ~33%).
+ */
+async function urlToBlob(url) {
+  if (!url || typeof url !== 'string') return null;
+  try {
+    const res = await fetch(url);
+    if (res.ok) {
+      return await res.blob();
+    }
+  } catch (err) {
+    console.warn('fetch(url) blob conversion fallback:', err);
+  }
+
+  // Fallback manual base64 decode for data: URLs
+  if (url.startsWith('data:')) {
+    try {
+      const [header, b64] = url.split(',');
+      const mimeMatch = header.match(/data:([^;]+);base64/);
+      const mime = mimeMatch ? mimeMatch[1] : 'image/png';
+      const binStr = atob(b64);
+      const len = binStr.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) bytes[i] = binStr.charCodeAt(i);
+      return new Blob([bytes], { type: mime });
+    } catch (e) {
+      console.warn('Manual base64->Blob decode failed:', e);
+    }
+  }
+  return null;
+}
+
+function stripHeavyFields(asset) {
+  const { url, ...meta } = asset;
+  const isRemoteHttp = typeof url === 'string' && /^https?:\/\//i.test(url);
+  return {
+    ...meta,
+    ...(isRemoteHttp ? { url, hasBlob: false } : { hasBlob: true }),
+  };
+}
+
+async function persistMetaIndex(assets) {
+  try {
+    const metaList = assets.map(stripHeavyFields);
+    await idbSet(META_STORE_KEY, metaList);
+  } catch (err) {
+    console.warn('IndexedDB metadata write warning:', err);
+  }
+}
+
+async function storeAssetBlobAndBuildRuntime(rawAsset, idx = 0) {
+  const id = rawAsset.id || `asset_${Date.now()}_${idx}_${Math.random().toString(36).substring(2, 7)}`;
+  const timestamp = rawAsset.timestamp || Date.now();
+  const baseAsset = { ...rawAsset, id, timestamp };
+
+  const url = rawAsset.url;
+  if (typeof url === 'string' && (url.startsWith('data:') || url.startsWith('blob:'))) {
+    const blob = await urlToBlob(url);
+    if (blob) {
       try {
-        const docRef = doc(db, 'user_workspaces', user.uid);
-        const currentAssets = get().generatedAssets;
-        await setDoc(docRef, { generatedAssets: currentAssets }, { merge: true });
+        await idbSet(blobKey(id), blob);
       } catch (err) {
-        console.warn("Could not sync generated assets to Firebase.", err);
+        console.warn(`IndexedDB blob write warning for ${id}:`, err);
       }
+      const objectUrl = URL.createObjectURL(blob);
+      return { ...baseAsset, url: objectUrl, hasBlob: true };
     }
+  }
+
+  return baseAsset;
+}
+
+const useWorkspaceStore = create((set, get) => ({
+  // Global Assets (in memory, image URLs are lightweight blob: object URLs)
+  generatedAssets: [],
+  isHydrated: false,
+
+  setGeneratedAssets: async (assets) => {
+    const prepared = [];
+    for (let i = 0; i < (assets || []).length; i++) {
+      prepared.push(await storeAssetBlobAndBuildRuntime(assets[i], i));
+    }
+    set({ generatedAssets: prepared });
+    await persistMetaIndex(prepared);
+  },
+
+  addGeneratedAssets: async (newAssets) => {
+    if (!Array.isArray(newAssets) || newAssets.length === 0) return;
+
+    // 1. Convert each new image into an individual IndexedDB Blob + lightweight blob: URL
+    //    (Never JSON.stringify the entire gallery and never attempt >1MB Firestore writes!)
+    const storedAssets = [];
+    for (let i = 0; i < newAssets.length; i++) {
+      storedAssets.push(await storeAssetBlobAndBuildRuntime(newAssets[i], i));
+    }
+
+    // 2. Prepend to in-memory Zustand state
+    set((state) => {
+      const existingIds = new Set(storedAssets.map((a) => a.id));
+      const deduped = state.generatedAssets.filter((a) => !existingIds.has(a.id));
+      return { generatedAssets: [...storedAssets, ...deduped] };
+    });
+
+    // 3. Persist only the tiny metadata index (~300 bytes per image)
+    await persistMetaIndex(get().generatedAssets);
+    return storedAssets;
   },
 
   removeGeneratedAsset: async (assetId) => {
-    set((state) => ({
-      generatedAssets: state.generatedAssets.filter(asset => asset.id !== assetId && asset.url !== assetId)
-    }));
-    
-    // Sync to Firebase
-    const user = auth?.currentUser;
-    if (user && db) {
-      try {
-        const docRef = doc(db, 'user_workspaces', user.uid);
-        const currentAssets = get().generatedAssets;
-        await setDoc(docRef, { generatedAssets: currentAssets }, { merge: true });
-      } catch (err) {
-        console.warn("Could not sync generated assets to Firebase.", err);
+    const current = get().generatedAssets;
+    const toRemove = current.filter((a) => a.id === assetId || a.url === assetId);
+    const remaining = current.filter((a) => a.id !== assetId && a.url !== assetId);
+
+    set({ generatedAssets: remaining });
+
+    // Free blob: object URLs and remove individual binary blobs from IndexedDB
+    for (const asset of toRemove) {
+      if (typeof asset.url === 'string' && asset.url.startsWith('blob:')) {
+        try {
+          URL.revokeObjectURL(asset.url);
+        } catch {}
       }
+      if (asset.id) {
+        try {
+          await idbDel(blobKey(asset.id));
+        } catch (err) {
+          console.warn(`IndexedDB blob delete warning for ${asset.id}:`, err);
+        }
+      }
+    }
+
+    await persistMetaIndex(remaining);
+  },
+
+  hydrateWorkspace: async () => {
+    if (get().isHydrated) return;
+
+    try {
+      let metaList = await idbGet(META_STORE_KEY);
+
+      // One-time lossless migration from legacy single-blob JSON store (omnigen-workspace-storage)
+      if (!Array.isArray(metaList)) {
+        const legacyRaw = await idbGet(LEGACY_STORE_KEY);
+        let legacyAssets = [];
+        if (legacyRaw) {
+          try {
+            const parsed = typeof legacyRaw === 'string' ? JSON.parse(legacyRaw) : legacyRaw;
+            legacyAssets = parsed?.state?.generatedAssets || parsed?.generatedAssets || [];
+          } catch (parseErr) {
+            console.warn('Could not parse legacy workspace storage:', parseErr);
+          }
+        }
+
+        if (Array.isArray(legacyAssets) && legacyAssets.length > 0) {
+          console.log(`[Workspace] Migrating ${legacyAssets.length} legacy gallery items to per-image IndexedDB Blobs...`);
+          const migratedRuntime = [];
+          for (let i = 0; i < legacyAssets.length; i++) {
+            try {
+              const item = await storeAssetBlobAndBuildRuntime(legacyAssets[i], i);
+              migratedRuntime.push(item);
+            } catch (itemErr) {
+              console.warn('Skipped corrupted legacy asset during migration:', itemErr);
+            }
+          }
+
+          set((state) => {
+            const existingIds = new Set(state.generatedAssets.map((a) => a.id));
+            const merged = [
+              ...state.generatedAssets,
+              ...migratedRuntime.filter((a) => !existingIds.has(a.id)),
+            ];
+            return { generatedAssets: merged, isHydrated: true };
+          });
+
+          await persistMetaIndex(get().generatedAssets);
+          // Delete bloated legacy single-string key so it never eats RAM again
+          try {
+            await idbDel(LEGACY_STORE_KEY);
+          } catch {}
+          return;
+        }
+
+        set({ isHydrated: true });
+        return;
+      }
+
+      // Fast parallel-batched hydration of individual image Blobs into lightweight blob: URLs
+      const hydrated = [];
+      const BATCH_SIZE = 12;
+      for (let i = 0; i < metaList.length; i += BATCH_SIZE) {
+        const slice = metaList.slice(i, i + BATCH_SIZE);
+        const resolved = await Promise.all(
+          slice.map(async (meta, offset) => {
+            const id = meta.id || `asset_${meta.timestamp || Date.now()}_${i + offset}`;
+            if (meta.hasBlob === false && meta.url) {
+              return { ...meta, id };
+            }
+            try {
+              const blob = await idbGet(blobKey(id));
+              if (blob instanceof Blob) {
+                return { ...meta, id, url: URL.createObjectURL(blob), hasBlob: true };
+              }
+            } catch (err) {
+              console.warn(`Failed to load blob for ${id}:`, err);
+            }
+            return meta.url ? { ...meta, id } : null;
+          })
+        );
+        for (const item of resolved) {
+          if (item) hydrated.push(item);
+        }
+      }
+
+      set((state) => {
+        const existingIds = new Set(state.generatedAssets.map((a) => a.id));
+        const merged = [
+          ...state.generatedAssets,
+          ...hydrated.filter((a) => !existingIds.has(a.id)),
+        ];
+        return { generatedAssets: merged, isHydrated: true };
+      });
+    } catch (err) {
+      console.warn('Workspace hydration warning:', err);
+      set({ isHydrated: true });
     }
   },
 
@@ -93,17 +247,11 @@ const useWorkspaceStore = create(persist((set, get) => ({
 
   img2imgSourceImage: null,
   setImg2ImgSourceImage: (url) => set({ img2imgSourceImage: url }),
-}), {
-  name: 'omnigen-workspace-storage',
-  storage: createJSONStorage(() => idbStorage),
-  onRehydrateStorage: () => (state) => {
-    if (state && Array.isArray(state.generatedAssets)) {
-      state.generatedAssets = state.generatedAssets.map((a, idx) => ({
-        id: a.id || `asset_${a.timestamp || Date.now()}_${idx}_${Math.random().toString(36).substring(2, 7)}`,
-        ...a
-      }));
-    }
-  }
 }));
+
+// Auto-hydrate gallery from per-image IndexedDB Blobs on app startup
+if (typeof window !== 'undefined') {
+  useWorkspaceStore.getState().hydrateWorkspace();
+}
 
 export default useWorkspaceStore;
