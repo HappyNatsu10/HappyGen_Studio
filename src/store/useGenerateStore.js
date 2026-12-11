@@ -93,6 +93,24 @@ const useGenerateStore = create(persist((set) => ({
   autoFaceFix: false,
   setAutoFaceFix: (autoFaceFix) => set({ autoFaceFix }),
 
+  enableControlNet: false,
+  setEnableControlNet: (enableControlNet) => set({ enableControlNet }),
+
+  controlnetMode: 'openpose',
+  setControlnetMode: (controlnetMode) => set({ controlnetMode }),
+
+  controlnetStrength: 0.75,
+  setControlnetStrength: (controlnetStrength) => set({ controlnetStrength }),
+
+  controlnetStart: 0.0,
+  setControlnetStart: (controlnetStart) => set({ controlnetStart }),
+
+  controlnetEnd: 1.0,
+  setControlnetEnd: (controlnetEnd) => set({ controlnetEnd }),
+
+  controlnetSkipPreprocess: false,
+  setControlnetSkipPreprocess: (controlnetSkipPreprocess) => set({ controlnetSkipPreprocess }),
+
 }), { name: 'omnigen-generate-storage' }));
 
 export default useGenerateStore;

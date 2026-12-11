@@ -212,6 +212,15 @@ class Txt2ImgRequest(BaseModel):
     loras: Optional[List[Union[dict, str]]] = []
     civitai_api_key: Optional[str] = ""
     hf_token: Optional[str] = ""
+    controlnet: Optional[dict] = None
+
+class ControlNetPreprocessRequest(BaseModel):
+    image: str
+    mode: Optional[str] = "canny"
+    width: Optional[int] = 1024
+    height: Optional[int] = 1024
+    low_threshold: Optional[int] = 100
+    high_threshold: Optional[int] = 200
 
 class Img2ImgRequest(BaseModel):
     sampler: Optional[str] = "Default"
@@ -277,10 +286,297 @@ def download_civitai_model(download_url, dest_path, api_key):
 def health():
     return {"status": "online", "gpu": torch.cuda.get_device_name(0), "base_model": CURRENT_BASE_MODEL_FILE}
 
+_controlnet_union_sdxl = None
+_controlnet_tile_sdxl = None
+_controlnet_sd15 = None
+_controlnet_sd15_mode = None
+
+def _unload_controlnets():
+    global _controlnet_union_sdxl, _controlnet_tile_sdxl, _controlnet_sd15, _controlnet_sd15_mode
+    for _name in ("_controlnet_union_sdxl", "_controlnet_tile_sdxl", "_controlnet_sd15"):
+        if globals().get(_name) is not None:
+            try: del globals()[_name]
+            except: pass
+            globals()[_name] = None
+    _controlnet_sd15_mode = None
+
+def _preprocess_controlnet_image(pil_img, mode="canny", width=1024, height=1024, low_threshold=100, high_threshold=200):
+    import numpy as np
+    import cv2
+    mode_l = str(mode or "canny").strip().lower()
+    w = max(256, int(round(width / 8) * 8))
+    h = max(256, int(round(height / 8) * 8))
+    resized = pil_img.convert("RGB").resize((w, h), PIL.Image.LANCZOS)
+
+    if mode_l == "tile":
+        return resized
+
+    if mode_l == "canny":
+        arr = np.array(resized)
+        edges = cv2.Canny(arr, int(low_threshold), int(high_threshold))
+        edges_rgb = cv2.cvtColor(edges, cv2.COLOR_GRAY2RGB)
+        return PIL.Image.fromarray(edges_rgb)
+
+    if mode_l == "depth":
+        try:
+            from transformers import pipeline as hf_pipeline
+            dev = 0 if torch.cuda.is_available() else -1
+            depth_pipe = hf_pipeline(
+                "depth-estimation",
+                model="depth-anything/Depth-Anything-V2-Small-hf",
+                device=dev,
+            )
+            depth_out = depth_pipe(resized)["depth"].convert("RGB").resize((w, h), PIL.Image.LANCZOS)
+            del depth_pipe
+            gc.collect()
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+            return depth_out
+        except Exception as e_d:
+            print(f"Depth-Anything-V2 fallback to grayscale luminance map: {e_d}")
+            gray = cv2.cvtColor(np.array(resized), cv2.COLOR_RGB2GRAY)
+            blur = cv2.GaussianBlur(gray, (15, 15), 0)
+            return PIL.Image.fromarray(cv2.cvtColor(blur, cv2.COLOR_GRAY2RGB))
+
+    if mode_l == "openpose":
+        try:
+            try:
+                from controlnet_aux import OpenposeDetector
+            except ImportError:
+                os.system("pip install -q controlnet-aux")
+                from controlnet_aux import OpenposeDetector
+            det = OpenposeDetector.from_pretrained("lllyasviel/ControlNet")
+            if torch.cuda.is_available():
+                det = det.to("cuda")
+            pose_img = det(resized, hand_and_face=True, detect_resolution=min(w, h, 768), image_resolution=max(w, h))
+            del det
+            gc.collect()
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+            return pose_img.convert("RGB").resize((w, h), PIL.Image.LANCZOS)
+        except Exception as e_p:
+            raise HTTPException(status_code=500, detail=f"OpenPose preprocessor failed: {e_p}")
+
+    if mode_l == "lineart":
+        try:
+            try:
+                from controlnet_aux import LineartAnimeDetector
+            except ImportError:
+                os.system("pip install -q controlnet-aux")
+                from controlnet_aux import LineartAnimeDetector
+            det = LineartAnimeDetector.from_pretrained("lllyasviel/Annotators")
+            if torch.cuda.is_available():
+                det = det.to("cuda")
+            out_img = det(resized, detect_resolution=min(w, h, 768), image_resolution=max(w, h))
+            del det
+            gc.collect()
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+            return out_img.convert("RGB").resize((w, h), PIL.Image.LANCZOS)
+        except Exception as e_l:
+            print(f"LineartAnimeDetector fallback to OpenCV adaptive lineart: {e_l}")
+            gray = cv2.cvtColor(np.array(resized), cv2.COLOR_RGB2GRAY)
+            blur = cv2.GaussianBlur(gray, (5, 5), 0)
+            edges = 255 - cv2.adaptiveThreshold(blur, 255, cv2.ADAPTIVE_THRESH_MEAN_C, cv2.THRESH_BINARY, 9, 5)
+            return PIL.Image.fromarray(cv2.cvtColor(edges, cv2.COLOR_GRAY2RGB))
+
+    if mode_l == "softedge":
+        try:
+            try:
+                from controlnet_aux import PidiNetDetector
+            except ImportError:
+                os.system("pip install -q controlnet-aux")
+                from controlnet_aux import PidiNetDetector
+            det = PidiNetDetector.from_pretrained("lllyasviel/Annotators")
+            if torch.cuda.is_available():
+                det = det.to("cuda")
+            out_img = det(resized, safe=True, detect_resolution=min(w, h, 768), image_resolution=max(w, h))
+            del det
+            gc.collect()
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+            return out_img.convert("RGB").resize((w, h), PIL.Image.LANCZOS)
+        except Exception as e_s:
+            print(f"PidiNetDetector fallback to Sobel softedge: {e_s}")
+            gray = cv2.cvtColor(np.array(resized), cv2.COLOR_RGB2GRAY)
+            gx = cv2.Sobel(gray, cv2.CV_32F, 1, 0, ksize=3)
+            gy = cv2.Sobel(gray, cv2.CV_32F, 0, 1, ksize=3)
+            mag = np.clip(cv2.magnitude(gx, gy), 0, 255).astype(np.uint8)
+            return PIL.Image.fromarray(cv2.cvtColor(mag, cv2.COLOR_GRAY2RGB))
+
+    return resized
+
+def _build_controlnet_pipe_and_kwargs(base_pipe, cn_cfg, width, height, warnings):
+    global _controlnet_union_sdxl, _controlnet_tile_sdxl, _controlnet_sd15, _controlnet_sd15_mode
+    if not isinstance(cn_cfg, dict) or not cn_cfg.get("enabled") or not cn_cfg.get("image"):
+        return None, {}
+
+    pipe_type = str(type(base_pipe))
+    is_sdxl = "StableDiffusionXLPipeline" in pipe_type
+    is_sd15 = ("StableDiffusionPipeline" in pipe_type) and not is_sdxl
+    if not is_sdxl and not is_sd15:
+        warnings.append("ControlNet is currently supported for SDXL/Illustrious/NoobAI/Pony and SD 1.5 models; generated without ControlNet.")
+        return None, {}
+
+    mode = str(cn_cfg.get("mode", "canny")).strip().lower()
+    strength = float(cn_cfg.get("strength", 0.75))
+    guidance_start = max(0.0, min(1.0, float(cn_cfg.get("guidance_start", 0.0))))
+    guidance_end = max(guidance_start, min(1.0, float(cn_cfg.get("guidance_end", 1.0))))
+    skip_preprocess = bool(cn_cfg.get("skip_preprocess", False))
+
+    raw_img = _decode_base64_image(cn_cfg["image"])
+    w = max(256, int(round(width / 8) * 8))
+    h = max(256, int(round(height / 8) * 8))
+    if skip_preprocess:
+        ctrl_img = raw_img.convert("RGB").resize((w, h), PIL.Image.LANCZOS)
+    else:
+        ctrl_img = _preprocess_controlnet_image(raw_img, mode=mode, width=w, height=h)
+
+    cache_dir = CACHE_DIR if globals().get('CACHE_DIR') else None
+
+    if is_sdxl:
+        if mode == "tile":
+            from diffusers import ControlNetModel, StableDiffusionXLControlNetPipeline
+            if _controlnet_tile_sdxl is None:
+                print("Loading ControlNet Tile SDXL (xinsir/controlnet-tile-sdxl-1.0)...")
+                _controlnet_tile_sdxl = ControlNetModel.from_pretrained(
+                    "xinsir/controlnet-tile-sdxl-1.0",
+                    torch_dtype=torch.float16,
+                    use_safetensors=True,
+                    cache_dir=cache_dir,
+                ).to("cuda")
+            cn_pipe = StableDiffusionXLControlNetPipeline(
+                vae=base_pipe.vae,
+                text_encoder=base_pipe.text_encoder,
+                text_encoder_2=base_pipe.text_encoder_2,
+                tokenizer=base_pipe.tokenizer,
+                tokenizer_2=base_pipe.tokenizer_2,
+                unet=base_pipe.unet,
+                controlnet=_controlnet_tile_sdxl,
+                scheduler=base_pipe.scheduler,
+            )
+            return cn_pipe, {
+                "image": ctrl_img,
+                "controlnet_conditioning_scale": strength,
+                "control_guidance_start": guidance_start,
+                "control_guidance_end": guidance_end,
+            }
+
+        from diffusers import ControlNetUnionModel, StableDiffusionXLControlNetUnionPipeline
+        if _controlnet_union_sdxl is None:
+            print("Loading ControlNet Union SDXL (xinsir/controlnet-union-sdxl-1.0)...")
+            _controlnet_union_sdxl = ControlNetUnionModel.from_pretrained(
+                "xinsir/controlnet-union-sdxl-1.0",
+                torch_dtype=torch.float16,
+                use_safetensors=True,
+                cache_dir=cache_dir,
+            ).to("cuda")
+
+        UNION_MODE_MAP = {
+            "openpose": 0,
+            "depth": 1,
+            "softedge": 2,
+            "canny": 3,
+            "lineart": 3,
+        }
+        mode_idx = UNION_MODE_MAP.get(mode, 3)
+        cn_pipe = StableDiffusionXLControlNetUnionPipeline(
+            vae=base_pipe.vae,
+            text_encoder=base_pipe.text_encoder,
+            text_encoder_2=base_pipe.text_encoder_2,
+            tokenizer=base_pipe.tokenizer,
+            tokenizer_2=base_pipe.tokenizer_2,
+            unet=base_pipe.unet,
+            controlnet=_controlnet_union_sdxl,
+            scheduler=base_pipe.scheduler,
+        )
+        return cn_pipe, {
+            "control_image": [ctrl_img],
+            "control_mode": [mode_idx],
+            "controlnet_conditioning_scale": strength,
+            "control_guidance_start": guidance_start,
+            "control_guidance_end": guidance_end,
+        }
+
+    # SD 1.5 ControlNet
+    from diffusers import ControlNetModel, StableDiffusionControlNetPipeline
+    SD15_CN_REPOS = {
+        "openpose": "lllyasviel/sd-controlnet-openpose",
+        "depth": "lllyasviel/sd-controlnet-depth",
+        "softedge": "lllyasviel/sd-controlnet-hed",
+        "canny": "lllyasviel/sd-controlnet-canny",
+        "lineart": "lllyasviel/control_v11p_sd15s2_lineart_anime",
+        "tile": "lllyasviel/control_v11f1e_sd15_tile",
+    }
+    repo_id = SD15_CN_REPOS.get(mode, SD15_CN_REPOS["canny"])
+    if _controlnet_sd15 is None or _controlnet_sd15_mode != mode:
+        if _controlnet_sd15 is not None:
+            try: del _controlnet_sd15
+            except: pass
+            _controlnet_sd15 = None
+            gc.collect()
+            torch.cuda.empty_cache()
+        print(f"Loading SD 1.5 ControlNet ({repo_id})...")
+        _controlnet_sd15 = ControlNetModel.from_pretrained(
+            repo_id,
+            torch_dtype=torch.float16,
+            cache_dir=cache_dir,
+        ).to("cuda")
+        _controlnet_sd15_mode = mode
+
+    cn_pipe = StableDiffusionControlNetPipeline(
+        vae=base_pipe.vae,
+        text_encoder=base_pipe.text_encoder,
+        tokenizer=base_pipe.tokenizer,
+        unet=base_pipe.unet,
+        controlnet=_controlnet_sd15,
+        scheduler=base_pipe.scheduler,
+        safety_checker=None,
+        feature_extractor=None,
+        requires_safety_checker=False,
+    )
+    return cn_pipe, {
+        "image": ctrl_img,
+        "controlnet_conditioning_scale": strength,
+        "control_guidance_start": guidance_start,
+        "control_guidance_end": guidance_end,
+    }
+
+@app.post("/sdapi/v1/controlnet/preprocess")
+async def controlnet_preprocess(req: ControlNetPreprocessRequest):
+    def _run():
+        with generation_lock:
+            raw_img = _decode_base64_image(req.image)
+            out = _preprocess_controlnet_image(
+                raw_img,
+                mode=req.mode,
+                width=req.width or 1024,
+                height=req.height or 1024,
+                low_threshold=req.low_threshold or 100,
+                high_threshold=req.high_threshold or 200,
+            )
+            return {"image": _encode_image_to_base64(out), "mode": req.mode}
+    async def stream_with_keepalive():
+        loop = asyncio.get_running_loop()
+        task = loop.run_in_executor(_EXECUTOR, _run)
+        while True:
+            done, _ = await asyncio.wait({task}, timeout=5)
+            if done:
+                break
+            yield b" "
+        try:
+            result = task.result()
+        except Exception as e:
+            import traceback
+            result = {"error": f"{e} | Traceback: {traceback.format_exc()}"}
+        yield json.dumps(result).encode('utf-8')
+    return StreamingResponse(stream_with_keepalive(), media_type="application/json", headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"})
+
 @app.post("/sdapi/v1/unload-checkpoint")
 def unload_checkpoint():
     global CURRENT_BASE_MODEL_FILE, pipe, pipe_img2img, pipe_inpaint
     CURRENT_BASE_MODEL_FILE = None
+    _unload_controlnets()
     if 'pipe' in globals():
         try: del pipe
         except: pass
@@ -515,6 +811,7 @@ def _switch_model_if_needed(req_base_model, civitai_api_key, hf_token=None):
         if 'pipe_inpaint' in globals() and pipe_inpaint is not None:
             try: del pipe_inpaint
             except: pass
+        _unload_controlnets()
         global _upscaler, _face_restorer, _clip_model, _clip_preprocess
         if '_upscaler' in globals() and _upscaler is not None:
             try: del _upscaler
@@ -1193,7 +1490,12 @@ def _do_txt2img(req: Txt2ImgRequest):
                     if neg_prompt_str: kwargs["negative_prompt"] = neg_prompt_str
 
             if hasattr(req, 'sampler'): set_sampler(pipe, req.sampler, getattr(req, 'schedule', 'Automatic'))
-            image = pipe(**kwargs).images[0]
+            cn_pipe, cn_kwargs = _build_controlnet_pipe_and_kwargs(pipe, getattr(req, 'controlnet', None), req.width, req.height, warnings)
+            if cn_pipe is not None:
+                kwargs.update(cn_kwargs)
+                image = cn_pipe(**kwargs).images[0]
+            else:
+                image = pipe(**kwargs).images[0]
 
         if manual_fused:
             for _lp, _lw in manual_fused:

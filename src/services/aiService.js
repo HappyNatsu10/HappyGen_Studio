@@ -184,6 +184,37 @@ const flushMemoryIfModelChanged = async (backendUrl, targetModelName) => {
   if (targetModelName) lastUsedModelName = targetModelName;
 };
 
+export const preprocessControlNet = async ({
+  image,
+  mode = 'canny',
+  width = 1024,
+  height = 1024,
+  lowThreshold = 100,
+  highThreshold = 200,
+  baseModel = null,
+}) => {
+  const backendUrl = resolveBackendUrl(baseModel);
+  try {
+    const data = await asyncFetch(`${backendUrl}/sdapi/v1/controlnet/preprocess`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        image,
+        mode,
+        width,
+        height,
+        low_threshold: lowThreshold,
+        high_threshold: highThreshold,
+      }),
+    });
+    if (data.error) throw new Error(data.error);
+    if (!data.image) throw new Error('Backend did not return a preprocessed control map.');
+    return data.image.startsWith('data:') ? data.image : `data:image/png;base64,${data.image}`;
+  } catch (err) {
+    throw formatBackendCatchError(err, backendUrl, 'controlnet_preprocess');
+  }
+};
+
 export const flushVRAM = async () => {
   const backendUrl = resolveBackendUrl(typeof baseModel !== 'undefined' ? baseModel : null);
   
@@ -213,6 +244,7 @@ export const generateImageAI = async ({
   isAdultMode = false,
   negativePrompt = '',
   sampler = 'Euler a',
+  controlnet = null,
 }) => {
   const NSFW_BLOCKLIST = "nsfw, nude, naked, nipples, pornography, explicit, uncensored, genitalia, penis, vagina, pubic hair, sex";
   let activeNegativePrompt = negativePrompt?.trim() || DEFAULT_NEGATIVE_PROMPT;
@@ -271,6 +303,7 @@ export const generateImageAI = async ({
           })),
           civitai_api_key: civitaiApiKey,
           hf_token: hfToken,
+          ...(controlnet && controlnet.enabled && controlnet.image ? { controlnet } : {}),
         }),
       });
 

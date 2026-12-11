@@ -9,6 +9,7 @@ import PromptEditor from './PromptEditor';
 import ModelSelector from './ModelSelector';
 import GenerationSettings, { ASPECT_RATIOS } from './GenerationSettings';
 import OutputGallery from './OutputGallery';
+import ControlNetPanel from './ControlNetPanel';
 import GenerationModeSelector from './GenerationModeSelector';
 import ImageUploadZone from './ImageUploadZone';
 import InpaintCanvas from './InpaintCanvas';
@@ -60,6 +61,8 @@ export default function GeneratePage() {
   };
   const [sourceImage, setSourceImage] = useState(null);
   const [maskImage, setMaskImage] = useState(null);
+  const [controlnetImage, setControlnetImage] = useState(null);
+  const [controlnetPreview, setControlnetPreview] = useState(null);
 
   const {
     generationMode, setGenerationMode,
@@ -88,7 +91,13 @@ export default function GeneratePage() {
     faceFixDetector, setFaceFixDetector,
     faceFixFidelity, setFaceFixFidelity,
     faceFixDenoising, setFaceFixDenoising,
-    autoFaceFix, setAutoFaceFix
+    autoFaceFix, setAutoFaceFix,
+    enableControlNet, setEnableControlNet,
+    controlnetMode, setControlnetMode,
+    controlnetStrength, setControlnetStrength,
+    controlnetStart, setControlnetStart,
+    controlnetEnd, setControlnetEnd,
+    controlnetSkipPreprocess, setControlnetSkipPreprocess
   } = useGenerateStore();
 
   const { isGenerating, setIsGenerating } = useGenerateStore();
@@ -266,7 +275,23 @@ export default function GeneratePage() {
         faceFixEngine,
         faceFixDetector,
         faceFixFidelity,
-        faceFixDenoising
+        faceFixDenoising,
+        controlnet: enableControlNet && controlnetImage ? (() => {
+          const usePreview = !controlnetSkipPreprocess
+            && controlnetPreview
+            && controlnetPreview.url
+            && controlnetPreview.mode === controlnetMode
+            && controlnetPreview.source === controlnetImage;
+          return {
+            enabled: true,
+            mode: controlnetMode,
+            image: usePreview ? controlnetPreview.url : controlnetImage,
+            strength: controlnetStrength,
+            guidance_start: controlnetStart,
+            guidance_end: controlnetEnd,
+            skip_preprocess: controlnetSkipPreprocess || Boolean(usePreview),
+          };
+        })() : null
       };
 
       let images = [];
@@ -712,6 +737,32 @@ export default function GeneratePage() {
             </motion.div>
           );
         })()}
+
+        {/* ControlNet Panel (Pose, Depth, Canny, Lineart, SoftEdge, Tile) */}
+        {(generationMode === 'create' || generationMode === 'hires') && (
+          <ControlNetPanel
+            itemVariants={itemVariants}
+            enabled={enableControlNet}
+            setEnabled={setEnableControlNet}
+            mode={controlnetMode}
+            setMode={setControlnetMode}
+            strength={controlnetStrength}
+            setStrength={setControlnetStrength}
+            startStep={controlnetStart}
+            setStartStep={setControlnetStart}
+            endStep={controlnetEnd}
+            setEndStep={setControlnetEnd}
+            skipPreprocess={controlnetSkipPreprocess}
+            setSkipPreprocess={setControlnetSkipPreprocess}
+            controlImage={controlnetImage}
+            setControlImage={setControlnetImage}
+            previewImage={controlnetPreview}
+            setPreviewImage={setControlnetPreview}
+            width={aspectRatio?.w || 1024}
+            height={aspectRatio?.h || 1024}
+            baseModel={baseModel}
+          />
+        )}
 
         {/* Engine & Controls for Face Fix */}
         {generationMode === 'facefix' && (
