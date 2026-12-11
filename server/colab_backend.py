@@ -353,6 +353,99 @@ def _resolve_hf_token(req_token=None):
         return token
     return None
 
+def _check_supported_architecture(req_architecture, req_base_model_file="", req_model_name=""):
+    arch_l = str(req_architecture or "").strip().lower()
+    if not arch_l:
+        return
+    supported_tokens = ("sdxl", "illustrious", "noobai", "pony", "sd 1.5", "sd 1.4", "sd1", "anima", "flux", "krea", "moss")
+    if any(tok in arch_l for tok in supported_tokens):
+        return
+    unsupported_tokens = (
+        "sd 3", "sd3", "hidream", "qwen", "lumina", "chroma", "auraflow",
+        "kolors", "hunyuan", "wan", "ltx", "cogvideo", "pixart", "cascade",
+        "mochi", "z-image", "ovis", "svd", "playground"
+    )
+    if any(tok in arch_l for tok in unsupported_tokens):
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"Unsupported model architecture '{req_architecture}'. "
+                f"HappyGen Studio currently supports: SDXL, Illustrious, NoobAI, Pony, SD 1.5, Anima, Flux, Krea 2, and MOSS Image."
+            ),
+        )
+
+def _load_4bit_text_encoder(repo_id, token=None, cache_dir=None, trust_remote_code=False):
+    """Load a large LLM/VLM text encoder (Qwen3-VL / Qwen3.5) in 4-bit NF4 on <24 GB GPUs."""
+    try:
+        import bitsandbytes  # noqa: F401
+        from transformers import BitsAndBytesConfig as HFBitsAndBytesConfig
+        from transformers import AutoModel
+    except Exception as e:
+        print(f"4-bit text encoder unavailable (bitsandbytes missing): {e}")
+        return None
+
+    bnb_cfg = HFBitsAndBytesConfig(
+        load_in_4bit=True,
+        bnb_4bit_quant_type="nf4",
+        bnb_4bit_use_double_quant=True,
+        bnb_4bit_compute_dtype=torch.bfloat16,
+    )
+    load_kwargs = dict(
+        subfolder="text_encoder",
+        quantization_config=bnb_cfg,
+        torch_dtype=torch.bfloat16,
+        low_cpu_mem_usage=True,
+        trust_remote_code=trust_remote_code,
+        cache_dir=cache_dir,
+    )
+    if token:
+        load_kwargs["token"] = token
+
+    for cls_name in ("AutoModel", "AutoModelForImageTextToText", "AutoModelForCausalLM"):
+        try:
+            import transformers as _tf
+            cls = getattr(_tf, cls_name, None)
+            if cls is None:
+                continue
+            print(f"Loading 4-bit NF4 text encoder from {repo_id} via {cls_name}...")
+            te = cls.from_pretrained(repo_id, **load_kwargs)
+            print(f"Loaded 4-bit NF4 text encoder cleanly via {cls_name}.")
+            return te
+        except Exception as e:
+            print(f"4-bit text encoder attempt ({cls_name}) skipped: {str(e)[:140]}")
+    return None
+
+def _inject_custom_transformer_safetensors(target_pipe, model_path, label):
+    """Inject custom DiT .safetensors weights (e.g. MOSS Image fine-tunes) into target_pipe.transformer."""
+    if not hasattr(target_pipe, "transformer") or target_pipe.transformer is None:
+        return
+    try:
+        print(f"Injecting custom transformer weights from {label}...")
+        from safetensors.torch import load_file
+        state_dict = load_file(model_path, device="cpu")
+        t_dtype = getattr(target_pipe.transformer, "dtype", torch.bfloat16)
+        transformer_dict = {}
+        for k, v in state_dict.items():
+            clean_k = k
+            if clean_k.startswith("transformer."):
+                clean_k = clean_k[len("transformer."):]
+            elif clean_k.startswith("model.diffusion_model."):
+                clean_k = clean_k[len("model.diffusion_model."):]
+            if clean_k.startswith("text_encoder") or clean_k.startswith("vae.") or clean_k.startswith("first_stage_model."):
+                continue
+            transformer_dict[clean_k] = v.to(dtype=t_dtype) if v.is_floating_point() else v
+        del state_dict
+        if transformer_dict:
+            missing, unexpected = target_pipe.transformer.load_state_dict(transformer_dict, strict=False)
+            print(f"Injected {len(transformer_dict)} tensors into transformer (missing={len(missing)}, unexpected={len(unexpected)}).")
+            del transformer_dict
+        import gc as _gc
+        _gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+    except Exception as e:
+        print(f"Warning: Could not inject custom transformer weights from {label}: {e}")
+
 def _switch_model_if_needed(req_base_model, civitai_api_key, hf_token=None):
     global CURRENT_BASE_MODEL_FILE, pipe, pipe_img2img, pipe_inpaint
     req_base_model_file = CURRENT_BASE_MODEL_FILE
@@ -372,17 +465,23 @@ def _switch_model_if_needed(req_base_model, civitai_api_key, hf_token=None):
         or "krea" in str(req_base_model_file).lower()
         or "krea" in str(req_model_name).lower()
     )
+    is_moss = (
+        "moss" in str(req_architecture).lower()
+        or "moss" in str(req_base_model_file).lower()
+        or "moss" in str(req_model_name).lower()
+    )
 
     if req_base_model_file != CURRENT_BASE_MODEL_FILE:
+        _check_supported_architecture(req_architecture, req_base_model_file, req_model_name)
         model_path = os.path.join("/content/Models", req_base_model_file)
         if not os.path.exists(model_path):
             if req_base_model_url:
                 success = download_civitai_model(req_base_model_url, model_path, civitai_api_key)
                 if not success: raise HTTPException(status_code=400, detail=f"Failed to download {req_base_model_file}")
             else:
-                if req_architecture != "Anima":
+                if req_architecture != "Anima" and not is_moss and not is_krea2:
                     raise HTTPException(status_code=400, detail=f"Model {req_base_model_file} not found locally.")
-        # Fast-path: if switching between custom Anima checkpoints, hot-swap transformer directly on GPU (~2s)
+        # Fast-path: hot-swap Anima checkpoints directly on GPU (~2s)
         if (
             req_architecture == "Anima"
             and globals().get("CURRENT_ARCHITECTURE") == "Anima"
@@ -393,6 +492,18 @@ def _switch_model_if_needed(req_base_model, civitai_api_key, hf_token=None):
             and req_base_model_file != "Anima-1.0-Base-Diffusers"
         ):
             _inject_anima_safetensors(pipe, model_path, req_base_model_file)
+            CURRENT_BASE_MODEL_FILE = req_base_model_file
+            return
+        # Fast-path: hot-swap MOSS Image checkpoints without reloading 9B Qwen3.5 text encoder
+        if (
+            is_moss
+            and globals().get("CURRENT_ARCHITECTURE") == "MOSS Image"
+            and "pipe" in globals() and pipe is not None
+            and hasattr(pipe, "transformer")
+            and model_path.endswith(".safetensors")
+            and os.path.exists(model_path)
+        ):
+            _inject_custom_transformer_safetensors(pipe, model_path, req_base_model_file)
             CURRENT_BASE_MODEL_FILE = req_base_model_file
             return
         if 'pipe' in globals() and pipe is not None:
@@ -492,31 +603,68 @@ def _switch_model_if_needed(req_base_model, civitai_api_key, hf_token=None):
                     ),
                 )
 
-            print(f"Loading Krea 2 checkpoint ({req_base_model_file}) with base repo {base_repo}...")
+            total_vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024**3) if torch.cuda.is_available() else 0
+            low_vram = total_vram_gb < 24
             cache_dir = CACHE_DIR if globals().get('CACHE_DIR') else None
-            if model_path.endswith(".safetensors") and os.path.exists(model_path):
+            print(f"Loading Krea 2 checkpoint ({req_base_model_file}) with base repo {base_repo} (VRAM={total_vram_gb:.1f} GB)...")
+
+            transformer = None
+            if model_path.lower().endswith(".gguf") and os.path.exists(model_path):
+                try:
+                    import gguf  # noqa: F401
+                except ImportError:
+                    os.system("pip install -q gguf")
+                from diffusers import GGUFQuantizationConfig
+                print(f"Loading quantized GGUF Krea 2 transformer from {req_base_model_file}...")
                 transformer = Krea2Transformer2DModel.from_single_file(
                     model_path,
+                    quantization_config=GGUFQuantizationConfig(compute_dtype=torch.bfloat16),
                     torch_dtype=torch.bfloat16,
                     token=active_hf_token,
                     cache_dir=cache_dir,
                 )
-                pipe = Krea2Pipeline.from_pretrained(
-                    base_repo,
-                    transformer=transformer,
-                    torch_dtype=torch.bfloat16,
-                    low_cpu_mem_usage=True,
-                    token=active_hf_token,
-                    cache_dir=cache_dir,
-                )
-            else:
-                pipe = Krea2Pipeline.from_pretrained(
-                    base_repo,
-                    torch_dtype=torch.bfloat16,
-                    low_cpu_mem_usage=True,
-                    token=active_hf_token,
-                    cache_dir=cache_dir,
-                )
+            elif model_path.lower().endswith(".safetensors") and os.path.exists(model_path):
+                if low_vram:
+                    try:
+                        import bitsandbytes  # noqa: F401
+                        from diffusers import BitsAndBytesConfig as DiffusersBnBConfig
+                        print("Attempting 4-bit NF4 quantization for Krea 2 transformer on <24GB GPU...")
+                        transformer = Krea2Transformer2DModel.from_single_file(
+                            model_path,
+                            quantization_config=DiffusersBnBConfig(
+                                load_in_4bit=True,
+                                bnb_4bit_quant_type="nf4",
+                                bnb_4bit_compute_dtype=torch.bfloat16,
+                            ),
+                            torch_dtype=torch.bfloat16,
+                            token=active_hf_token,
+                            cache_dir=cache_dir,
+                        )
+                    except Exception as e_q:
+                        print(f"4-bit Krea 2 single_file fallback to bfloat16: {str(e_q)[:140]}")
+                        transformer = None
+                if transformer is None:
+                    transformer = Krea2Transformer2DModel.from_single_file(
+                        model_path,
+                        torch_dtype=torch.bfloat16,
+                        token=active_hf_token,
+                        cache_dir=cache_dir,
+                    )
+
+            pipe_kwargs = dict(
+                torch_dtype=torch.bfloat16,
+                low_cpu_mem_usage=True,
+                token=active_hf_token,
+                cache_dir=cache_dir,
+            )
+            if transformer is not None:
+                pipe_kwargs["transformer"] = transformer
+            if low_vram:
+                q_te = _load_4bit_text_encoder(base_repo, token=active_hf_token, cache_dir=cache_dir)
+                if q_te is not None:
+                    pipe_kwargs["text_encoder"] = q_te
+
+            pipe = Krea2Pipeline.from_pretrained(base_repo, **pipe_kwargs)
 
             if hasattr(pipe, "vae") and pipe.vae is not None:
                 if hasattr(pipe.vae, "enable_tiling"):
@@ -524,7 +672,6 @@ def _switch_model_if_needed(req_base_model, civitai_api_key, hf_token=None):
                 if hasattr(pipe.vae, "enable_slicing"):
                     pipe.vae.enable_slicing()
 
-            total_vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024**3) if torch.cuda.is_available() else 0
             if total_vram_gb >= 38:
                 pipe = pipe.to("cuda")
                 print(f"Krea 2 loaded directly on GPU ({total_vram_gb:.1f} GB VRAM).")
@@ -533,9 +680,63 @@ def _switch_model_if_needed(req_base_model, civitai_api_key, hf_token=None):
                 print(f"Krea 2 loaded with model CPU offload ({total_vram_gb:.1f} GB VRAM).")
             else:
                 pipe.enable_sequential_cpu_offload()
-                print(f"Krea 2 loaded with sequential CPU offload ({total_vram_gb:.1f} GB VRAM — 24GB+ VRAM recommended for speed).")
+                print(f"Krea 2 loaded with sequential CPU offload + 4-bit quantization ({total_vram_gb:.1f} GB VRAM).")
 
             globals()["CURRENT_ARCHITECTURE"] = "Krea 2 Turbo" if is_krea_turbo else "Krea 2"
+            pipe_img2img = None
+            pipe_inpaint = None
+        elif is_moss:
+            from diffusers import DiffusionPipeline
+            base_repo = "OpenMOSS-Team/MOSS-Image-SFT"
+            total_vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024**3) if torch.cuda.is_available() else 0
+            low_vram = total_vram_gb < 24
+            cache_dir = CACHE_DIR if globals().get('CACHE_DIR') else None
+            print(f"Loading MOSS Image pipeline ({base_repo}) for {req_base_model_file} (VRAM={total_vram_gb:.1f} GB)...")
+
+            moss_kwargs = dict(
+                custom_pipeline="pipeline_moss_image",
+                trust_remote_code=True,
+                low_cpu_mem_usage=True,
+                cache_dir=cache_dir,
+            )
+            if low_vram:
+                q_te = _load_4bit_text_encoder(base_repo, cache_dir=cache_dir, trust_remote_code=True)
+                if q_te is not None:
+                    moss_kwargs["text_encoder"] = q_te
+
+            try:
+                pipe = DiffusionPipeline.from_pretrained(
+                    base_repo,
+                    torch_dtype={"default": torch.bfloat16, "vae": torch.float32},
+                    **moss_kwargs,
+                )
+            except TypeError:
+                pipe = DiffusionPipeline.from_pretrained(
+                    base_repo,
+                    torch_dtype=torch.bfloat16,
+                    **moss_kwargs,
+                )
+
+            if model_path.lower().endswith(".safetensors") and os.path.exists(model_path):
+                _inject_custom_transformer_safetensors(pipe, model_path, req_base_model_file)
+
+            if hasattr(pipe, "vae") and pipe.vae is not None:
+                if hasattr(pipe.vae, "enable_tiling"):
+                    pipe.vae.enable_tiling()
+                if hasattr(pipe.vae, "enable_slicing"):
+                    pipe.vae.enable_slicing()
+
+            if total_vram_gb >= 38:
+                pipe = pipe.to("cuda")
+                print(f"MOSS Image loaded directly on GPU ({total_vram_gb:.1f} GB VRAM).")
+            elif total_vram_gb >= 20:
+                pipe.enable_model_cpu_offload()
+                print(f"MOSS Image loaded with model CPU offload ({total_vram_gb:.1f} GB VRAM).")
+            else:
+                pipe.enable_sequential_cpu_offload()
+                print(f"MOSS Image loaded with sequential CPU offload + 4-bit text encoder ({total_vram_gb:.1f} GB VRAM).")
+
+            globals()["CURRENT_ARCHITECTURE"] = "MOSS Image"
             pipe_img2img = None
             pipe_inpaint = None
         elif "Flux" in req_architecture:
@@ -919,9 +1120,10 @@ def _do_txt2img(req: Txt2ImgRequest):
             negative_prompt_embeds = None
             negative_pooled_prompt_embeds = None
         
-            # Don't use compel for Flux, Anima, or Krea 2 (T5 / Qwen3-VL encoders)
-            is_krea2_pipe = "Krea2" in str(type(pipe))
-            is_custom_arch = "Flux" in str(type(pipe)) or "Anima" in str(type(pipe)) or is_krea2_pipe
+            # Don't use compel for Flux, Anima, Krea 2, or MOSS Image (T5 / Qwen3 encoders)
+            is_krea2_pipe = "Krea2" in str(type(pipe)) or "Krea 2" in str(globals().get("CURRENT_ARCHITECTURE", ""))
+            is_moss_pipe = globals().get("CURRENT_ARCHITECTURE") == "MOSS Image" or "moss" in str(type(pipe)).lower()
+            is_custom_arch = "Flux" in str(type(pipe)) or "Anima" in str(type(pipe)) or is_krea2_pipe or is_moss_pipe
             if not is_custom_arch:
                 try:
                     from compel import Compel, ReturnedEmbeddingsType
@@ -970,6 +1172,14 @@ def _do_txt2img(req: Txt2ImgRequest):
                         kwargs["guidance_scale"] = 0.0
                     elif kwargs.get("guidance_scale", 0) > 0 and neg_prompt_str:
                         kwargs["negative_prompt"] = neg_prompt_str
+                elif is_moss_pipe:
+                    kwargs["generator"] = torch.Generator("cpu").manual_seed(seed)
+                    try:
+                        import inspect as _insp
+                        if "negative_prompt" in _insp.signature(pipe.__call__).parameters and neg_prompt_str:
+                            kwargs["negative_prompt"] = neg_prompt_str
+                    except Exception:
+                        pass
                 elif "Flux" not in str(type(pipe)):
                     kwargs["negative_prompt"] = neg_prompt_str
             else:

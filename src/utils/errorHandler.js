@@ -230,18 +230,24 @@ export function parseAppError(rawError) {
     };
   }
 
-  // 3.6. Unsupported Model Architecture / Outdated Diffusers
+  // 3.6. Unsupported Model Architecture / Outdated Diffusers / Component Mismatch
   if (
     lowerMsg.includes('krea2pipeline') ||
     lowerMsg.includes('unsupported model architecture') ||
-    lowerMsg.includes('requires a newer diffusers')
+    lowerMsg.includes('requires a newer diffusers') ||
+    lowerMsg.includes('singlefilecomponenterror') ||
+    lowerMsg.includes('failed to load unet2dconditionmodel') ||
+    lowerMsg.includes('weights for this component appear to be missing in the checkpoint')
   ) {
+    const isUnsupported = lowerMsg.includes('unsupported model architecture') || lowerMsg.includes('singlefilecomponenterror') || lowerMsg.includes('failed to load unet2dconditionmodel');
     return {
       type: 'unsupported_arch',
       severity: 'error',
-      title: 'Model Architecture Requires Updated Backend',
-      message: 'This checkpoint uses a newer model architecture that your current GPU backend needs updated libraries to load.',
-      solution: 'Re-run Cell 1 in your Colab/Kaggle notebook to upgrade diffusers, or switch to an SDXL / Illustrious / Pony / Flux / Anima checkpoint.',
+      title: isUnsupported ? 'Unsupported Model Architecture' : 'Model Architecture Requires Updated Backend',
+      message: isUnsupported
+        ? 'This checkpoint uses a model architecture or quantized format that is not compatible with the current pipeline loader.'
+        : 'This checkpoint uses a newer model architecture that your current GPU backend needs updated libraries to load.',
+      solution: 'Use a supported model (SDXL, Illustrious, NoobAI, Pony, SD 1.5, Anima, Flux, Krea 2, or MOSS Image), or re-run Cell 1 & Cell 4 in your Colab/Kaggle notebook to update diffusers.',
       canUserFix: true,
       actionType: 'backend',
       showGuideLink: false,
