@@ -1,6 +1,6 @@
 {
   "name": "happygen-studio",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "HappyGen Studio — Premium AI image generation workstation with live CivitAI model explorer",
   "author": "HappyNatsu",
   "main": "electron/main.js",

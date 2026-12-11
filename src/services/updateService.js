@@ -6,7 +6,7 @@
 import { App as CapacitorApp } from '@capacitor/app';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 
-export const DEFAULT_APP_VERSION = "2.1.0";
+export const DEFAULT_APP_VERSION = "2.1.1";
 const INSTALLED_VERSION_KEY = "happygen_installed_version";
 const RECENT_UPDATE_KEY = "happygen_recent_update";
 const LAST_CHECK_KEY = "happygen_last_update_check";
