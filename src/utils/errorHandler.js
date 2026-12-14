@@ -198,7 +198,7 @@ export function parseAppError(rawError) {
   const isHuggingFaceAuth =
     lowerMsg.includes('gatedrepoerror') ||
     lowerMsg.includes('cannot access gated repo') ||
-    lowerMsg.includes('hf_token') ||
+    lowerMsg.includes('requires an approved huggingface account') ||
     lowerMsg.includes('huggingface token') ||
     (lowerMsg.includes('huggingface.co') && (
       lowerMsg.includes('401') ||
@@ -223,6 +223,29 @@ export function parseAppError(rawError) {
         : 'Open Backend Server settings and paste a HuggingFace Read token (hf_...) from huggingface.co/settings/tokens after accepting the model terms.',
       canUserFix: true,
       actionType: 'backend',
+      showGuideLink: false,
+      rawError: rawMessage,
+      rawStack,
+      isDev,
+    };
+  }
+
+  // 3.55. Missing / Non-Downloadable Checkpoint File (e.g. CivitAI on-site-only model or empty fileName)
+  if (
+    lowerMsg.includes('invalid `pretrained_model_name_or_path`') ||
+    lowerMsg.includes('no downloadable checkpoint') ||
+    lowerMsg.includes('does not provide a downloadable checkpoint') ||
+    lowerMsg.includes('no base model selected') ||
+    lowerMsg.includes('no base model is loaded')
+  ) {
+    return {
+      type: 'missing_input',
+      severity: 'error',
+      title: 'Checkpoint File Unavailable',
+      message: 'The selected base model does not have a valid downloadable checkpoint file (some CivitAI models are on-site generation only).',
+      solution: 'Open Model Explorer and select a checkpoint that has a downloadable .safetensors file (e.g. Illustrious, Pony, NoobAI, SDXL, or Anima).',
+      canUserFix: true,
+      actionType: 'none',
       showGuideLink: false,
       rawError: rawMessage,
       rawStack,

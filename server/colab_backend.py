@@ -799,13 +799,13 @@ def _switch_model_if_needed(req_base_model, civitai_api_key, hf_token=None):
                 )
         _check_supported_architecture(req_architecture, req_base_model_file, req_model_name)
         model_path = os.path.join("/content/Models", req_base_model_file or "")
-        if not os.path.exists(model_path):
-            if req_base_model_url:
+        if not os.path.isfile(model_path):
+            if req_base_model_url and req_base_model_file:
                 success = download_civitai_model(req_base_model_url, model_path, civitai_api_key)
                 if not success: raise HTTPException(status_code=400, detail=f"Failed to download {req_base_model_file}")
             else:
                 if req_architecture != "Anima" and not is_moss and not is_krea2:
-                    raise HTTPException(status_code=400, detail=f"Model {req_base_model_file} not found locally.")
+                    raise HTTPException(status_code=400, detail=f"Model '{req_base_model_file or 'unknown'}' has no downloadable checkpoint file. Please select another model.")
         # Fast-path: hot-swap Anima checkpoints directly on GPU (~2s)
         if (
             req_architecture == "Anima"

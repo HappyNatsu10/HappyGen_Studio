@@ -234,6 +234,17 @@ export default function GeneratePage() {
         return;
       }
 
+      if (baseModel && typeof baseModel === 'object' && ['create', 'draft', 'hires', 'img2img', 'variations', 'inpaint'].includes(generationMode)) {
+        const bmArch = (baseModel.version?.baseModel || baseModel.baseModel || '').toLowerCase();
+        const bmFile = baseModel.version?.fileName || baseModel.fileName || baseModel.version?.files?.[0]?.name || baseModel.modelVersions?.[0]?.files?.[0]?.name || '';
+        const bmUrl = baseModel.version?.downloadUrl || baseModel.downloadUrl || baseModel.version?.files?.[0]?.downloadUrl || baseModel.modelVersions?.[0]?.files?.[0]?.downloadUrl || '';
+        if (!bmFile && !bmUrl && !bmArch.includes('anima') && !bmArch.includes('moss') && !bmArch.includes('krea')) {
+          setError('This CivitAI model does not provide a downloadable checkpoint file (it may be on-site only). Please pick another model in Model Explorer.');
+          setIsGenerating(false);
+          return;
+        }
+      }
+
       if (!isAdultMode && ['create', 'draft', 'hires', 'img2img', 'variations', 'inpaint'].includes(generationMode)) {
         const explicitWords = ['nsfw', 'nude', 'naked', 'nipple', 'porn', 'sex', 'genital', 'uncensored', 'pussy', 'penis', 'breast', 'boob', 'milf', 'topless'];
         const promptLower = fullPrompt.toLowerCase();
