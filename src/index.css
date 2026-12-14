@@ -1,4 +1,5 @@
-@import "tailwindcss";
+@import "tailwindcss" source("../src");
+@source "../index.html";
 
 @theme {
   --animate-spotlight: spotlight 2s ease .75s 1 forwards;

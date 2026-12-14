@@ -14,6 +14,19 @@ export default defineConfig({
   },
   server: {
     port: 5173,
-    host: true
+    host: true,
+    watch: {
+      ignored: [
+        '**/android/**',
+        '**/ios/**',
+        '**/release/**',
+        '**/landing-page/**',
+        '**/server/**',
+        '**/tutorial/**',
+        '**/test_basicsr2/**',
+        '**/dist/**',
+        '**/.git/**',
+      ],
+    },
   }
 });
