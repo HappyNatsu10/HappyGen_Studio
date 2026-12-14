@@ -576,15 +576,18 @@ def unload_checkpoint():
     global CURRENT_BASE_MODEL_FILE, pipe, pipe_img2img, pipe_inpaint
     CURRENT_BASE_MODEL_FILE = None
     _unload_controlnets()
-    if 'pipe' in globals():
+    if 'pipe' in globals() and pipe is not None:
         try: del pipe
         except: pass
-    if 'pipe_img2img' in globals():
+    if 'pipe_img2img' in globals() and pipe_img2img is not None:
         try: del pipe_img2img
         except: pass
-    if 'pipe_inpaint' in globals():
+    if 'pipe_inpaint' in globals() and pipe_inpaint is not None:
         try: del pipe_inpaint
         except: pass
+    pipe = None
+    pipe_img2img = None
+    pipe_inpaint = None
     gc.collect()
     torch.cuda.empty_cache()
     vram_free = torch.cuda.mem_get_info()[0] / (1024**3)
@@ -737,12 +740,15 @@ def _switch_model_if_needed(req_base_model, civitai_api_key, hf_token=None):
     req_architecture = "SDXL 1.0"
     req_model_name = ""
     if isinstance(req_base_model, dict):
-        req_architecture = req_base_model.get("architecture", "SDXL 1.0")
-        req_base_model_file = req_base_model.get("fileName", req_base_model_file)
+        req_architecture = req_base_model.get("architecture") or "SDXL 1.0"
+        req_base_model_file = req_base_model.get("fileName") or req_base_model_file
         req_base_model_url = req_base_model.get("downloadUrl")
         req_model_name = req_base_model.get("name", "") or ""
-    elif isinstance(req_base_model, str) and req_base_model:
-        req_base_model_file = req_base_model
+        if not req_base_model_file and req_base_model_url:
+            safe_stem = re.sub(r'[^A-Za-z0-9._-]', '_', req_model_name or "model").strip('_') or "model"
+            req_base_model_file = f"{safe_stem}.safetensors"
+    elif isinstance(req_base_model, str) and req_base_model.strip():
+        req_base_model_file = req_base_model.strip()
 
     is_krea2 = (
         "krea" in str(req_architecture).lower()
@@ -755,9 +761,19 @@ def _switch_model_if_needed(req_base_model, civitai_api_key, hf_token=None):
         or "moss" in str(req_model_name).lower()
     )
 
-    if req_base_model_file != CURRENT_BASE_MODEL_FILE:
+    need_load = (req_base_model_file != CURRENT_BASE_MODEL_FILE) or (globals().get("pipe") is None)
+    if need_load:
+        if not req_base_model_file and req_architecture != "Anima" and not is_moss and not is_krea2:
+            local_ckpts = sorted([f for f in os.listdir("/kaggle/working/Models") if f.endswith(".safetensors")]) if os.path.isdir("/kaggle/working/Models") else []
+            if local_ckpts:
+                req_base_model_file = local_ckpts[0]
+            else:
+                raise HTTPException(
+                    status_code=400,
+                    detail="No base model selected. Please pick a checkpoint in Model Explorer before generating.",
+                )
         _check_supported_architecture(req_architecture, req_base_model_file, req_model_name)
-        model_path = os.path.join("/kaggle/working/Models", req_base_model_file)
+        model_path = os.path.join("/kaggle/working/Models", req_base_model_file or "")
         if not os.path.exists(model_path):
             if req_base_model_url:
                 success = download_civitai_model(req_base_model_url, model_path, civitai_api_key)
@@ -799,6 +815,10 @@ def _switch_model_if_needed(req_base_model, civitai_api_key, hf_token=None):
         if 'pipe_inpaint' in globals() and pipe_inpaint is not None:
             try: del pipe_inpaint
             except: pass
+        pipe = None
+        pipe_img2img = None
+        pipe_inpaint = None
+        CURRENT_BASE_MODEL_FILE = None
         _unload_controlnets()
         global _upscaler, _face_restorer, _clip_model, _clip_preprocess
         if '_upscaler' in globals() and _upscaler is not None:
@@ -1364,6 +1384,8 @@ def set_sampler(pipeline, sampler_name, schedule_name="Automatic"):
 def _do_txt2img(req: Txt2ImgRequest):
     with generation_lock:
         _switch_model_if_needed(req.base_model, req.civitai_api_key, getattr(req, "hf_token", ""))
+        if globals().get("pipe") is None:
+            raise HTTPException(status_code=400, detail="No base model is loaded. Please select a checkpoint in Model Explorer and try again.")
         seed = req.seed if (req.seed is not None and req.seed >= 0) else int(torch.randint(0, 2**32, (1,)).item())
         generator = torch.Generator("cuda").manual_seed(seed)
         warnings = []

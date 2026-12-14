@@ -204,6 +204,20 @@ const ensureDataUrl = async (imgInput) => {
   return imgInput;
 };
 
+const serializeBaseModel = (baseModel, fallback = '') => {
+  if (typeof baseModel === 'object' && baseModel) {
+    const firstVer = baseModel.modelVersions?.[0];
+    const firstFile = baseModel.version?.files?.[0] || firstVer?.files?.[0];
+    return {
+      name: baseModel.name || '',
+      fileName: baseModel.version?.fileName || baseModel.fileName || firstFile?.name || '',
+      downloadUrl: baseModel.version?.downloadUrl || baseModel.downloadUrl || firstFile?.downloadUrl || firstVer?.downloadUrl || '',
+      architecture: baseModel.version?.baseModel || baseModel.baseModel || firstVer?.baseModel || 'SDXL 1.0',
+    };
+  }
+  return baseModel || fallback;
+};
+
 const prepareControlNetPayload = async (controlnet) => {
   if (!controlnet || !controlnet.enabled) return null;
   const img = controlnet.image ? await ensureDataUrl(controlnet.image) : null;
@@ -312,12 +326,7 @@ export const generateImageAI = async ({
           height,
           seed: currentSeed,
           sampler_name: sampler,
-          base_model: typeof baseModel === 'object' && baseModel ? {
-            name: baseModel.name,
-            fileName: baseModel.version?.fileName || baseModel.fileName,
-            downloadUrl: baseModel.version?.downloadUrl || baseModel.downloadUrl,
-            architecture: baseModel.version?.baseModel || baseModel.baseModel || "SDXL 1.0"
-          } : (baseModel || ''),
+          base_model: serializeBaseModel(baseModel, ''),
           loras: loras.map(l => ({
             name: l.id || l.name,
             weight: l.weight ?? 0.8,
@@ -522,12 +531,7 @@ export const generateImg2Img = async ({
           height,
           seed: currentSeed,
           sampler_name: sampler,
-          base_model: typeof baseModel === 'object' && baseModel ? {
-            name: baseModel.name,
-            fileName: baseModel.version?.fileName || baseModel.fileName,
-            downloadUrl: baseModel.version?.downloadUrl || baseModel.downloadUrl,
-            architecture: baseModel.version?.baseModel || baseModel.baseModel || "SDXL 1.0"
-          } : baseModel,
+          base_model: serializeBaseModel(baseModel, baseModel),
           loras: loras.map(l => ({
             name: l.id || l.name,
             weight: l.weight ?? 0.8,

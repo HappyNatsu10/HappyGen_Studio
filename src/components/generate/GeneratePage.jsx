@@ -228,6 +228,12 @@ export default function GeneratePage() {
     try {
       let fullPrompt = prompt.trim();
 
+      if (!baseModel && ['create', 'draft', 'hires', 'img2img', 'variations', 'inpaint'].includes(generationMode)) {
+        setError('Please select a Base Model in Model Explorer before generating.');
+        setIsGenerating(false);
+        return;
+      }
+
       if (!isAdultMode && ['create', 'draft', 'hires', 'img2img', 'variations', 'inpaint'].includes(generationMode)) {
         const explicitWords = ['nsfw', 'nude', 'naked', 'nipple', 'porn', 'sex', 'genital', 'uncensored', 'pussy', 'penis', 'breast', 'boob', 'milf', 'topless'];
         const promptLower = fullPrompt.toLowerCase();
