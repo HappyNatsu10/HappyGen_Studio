@@ -8,6 +8,9 @@ export default defineConfig({
     tailwindcss()
   ],
   base: './',
+  optimizeDeps: {
+    entries: ['index.html'],
+  },
   build: {
     outDir: 'dist',
     emptyOutDir: true,
