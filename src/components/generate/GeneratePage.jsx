@@ -16,6 +16,7 @@ import InpaintCanvas from './InpaintCanvas';
 import Tooltip from '../common/Tooltip';
 import CustomSelect from '../common/CustomSelect';
 import { generateImageAI, generateHiresFixAI, generateImg2Img, upscaleImage, faceFixImage, inpaintImage, interrogateImage, cancelGeneration, initGeneration } from '../../services/aiService';
+import { getModelById } from '../../services/civitaiService';
 import EngineSelector from '../common/EngineSelector';
 import { IMAGE_ENGINES, isEngineClosed } from '../../config/engines';
 import useAppStore from '../../store/useAppStore';
@@ -49,7 +50,7 @@ export default function GeneratePage() {
   const { isAuthenticated, openAuth, incrementGeneratedCount, updateProfile } = useAuth();
   const { 
     imageEngine, setImageEngine, 
-    baseModel, loras, embeddings,
+    baseModel, setBaseModel, loras, embeddings,
     removeLora, updateLoraWeight, clearLoras,
     removeEmbedding, clearEmbeddings,
     modelProfiles, saveModelProfile
@@ -234,15 +235,77 @@ export default function GeneratePage() {
         return;
       }
 
-      if (baseModel && typeof baseModel === 'object' && ['create', 'draft', 'hires', 'img2img', 'variations', 'inpaint'].includes(generationMode)) {
-        const bmArch = (baseModel.version?.baseModel || baseModel.baseModel || '').toLowerCase();
-        const bmFile = baseModel.version?.fileName || baseModel.fileName || baseModel.version?.files?.[0]?.name || baseModel.modelVersions?.[0]?.files?.[0]?.name || '';
-        const bmUrl = baseModel.version?.downloadUrl || baseModel.downloadUrl || baseModel.version?.files?.[0]?.downloadUrl || baseModel.modelVersions?.[0]?.files?.[0]?.downloadUrl || '';
-        if (!bmFile && !bmUrl && !bmArch.includes('anima') && !bmArch.includes('moss') && !bmArch.includes('krea')) {
+      let resolvedBaseModel = baseModel;
+      let resolvedLoras = loras;
+      let resolvedEmbeddings = embeddings;
+
+      if (resolvedBaseModel && typeof resolvedBaseModel === 'object' && ['create', 'draft', 'hires', 'img2img', 'variations', 'inpaint'].includes(generationMode)) {
+        const bmArch = (resolvedBaseModel.version?.baseModel || resolvedBaseModel.baseModel || '').toLowerCase();
+        let bmFile = resolvedBaseModel.version?.fileName || resolvedBaseModel.fileName || resolvedBaseModel.version?.files?.[0]?.name || resolvedBaseModel.modelVersions?.[0]?.files?.[0]?.name || '';
+        let bmUrl = resolvedBaseModel.version?.downloadUrl || resolvedBaseModel.downloadUrl || resolvedBaseModel.version?.files?.[0]?.downloadUrl || resolvedBaseModel.modelVersions?.[0]?.files?.[0]?.downloadUrl || '';
+
+        // Auto-heal older stripped favourite selections that are missing `fileName`
+        if (!bmFile && resolvedBaseModel.id) {
+          try {
+            setProgressLabel('Restoring model file info…');
+            const fresh = await getModelById(resolvedBaseModel.id);
+            if (fresh) {
+              const targetVerId = resolvedBaseModel.version?.id;
+              const matchedVer = (targetVerId && fresh.versions?.find(v => v.id === targetVerId)) || fresh.version || fresh.versions?.[0];
+              if (matchedVer) {
+                resolvedBaseModel = {
+                  ...resolvedBaseModel,
+                  thumbnailUrl: resolvedBaseModel.thumbnailUrl || matchedVer.images?.[0]?.url || fresh.thumbnailUrl,
+                  version: {
+                    ...(resolvedBaseModel.version || {}),
+                    ...matchedVer,
+                  },
+                };
+                setBaseModel(resolvedBaseModel);
+                bmFile = matchedVer.fileName || '';
+                bmUrl = matchedVer.downloadUrl || bmUrl;
+              }
+            }
+          } catch (hydrateErr) {
+            console.warn('Could not auto-heal baseModel metadata:', hydrateErr);
+          } finally {
+            setProgressLabel('');
+          }
+        }
+
+        if (!bmFile && !bmArch.includes('anima') && !bmArch.includes('moss') && !bmArch.includes('krea')) {
           setError('This CivitAI model does not provide a downloadable checkpoint file (it may be on-site only). Please pick another model in Model Explorer.');
           setIsGenerating(false);
           return;
         }
+      }
+
+      // Auto-heal any selected LoRAs / Embeddings saved from older stripped Favourites (missing fileName)
+      if (Array.isArray(resolvedLoras) && resolvedLoras.some(l => l?.id && !(l.fileName || l.version?.fileName))) {
+        resolvedLoras = await Promise.all(resolvedLoras.map(async (l) => {
+          if (!l?.id || l.fileName || l.version?.fileName) return l;
+          try {
+            const fresh = await getModelById(l.id);
+            const matchedVer = (l.versionId && fresh?.versions?.find(v => v.id === l.versionId)) || fresh?.version || fresh?.versions?.[0];
+            if (matchedVer?.fileName) {
+              return { ...l, fileName: matchedVer.fileName, downloadUrl: matchedVer.downloadUrl || l.downloadUrl, triggerWords: l.triggerWords?.length ? l.triggerWords : (matchedVer.trainedWords || []) };
+            }
+          } catch {}
+          return l;
+        }));
+      }
+      if (Array.isArray(resolvedEmbeddings) && resolvedEmbeddings.some(e => e?.id && !(e.fileName || e.version?.fileName))) {
+        resolvedEmbeddings = await Promise.all(resolvedEmbeddings.map(async (e) => {
+          if (!e?.id || e.fileName || e.version?.fileName) return e;
+          try {
+            const fresh = await getModelById(e.id);
+            const matchedVer = (e.versionId && fresh?.versions?.find(v => v.id === e.versionId)) || fresh?.version || fresh?.versions?.[0];
+            if (matchedVer?.fileName) {
+              return { ...e, fileName: matchedVer.fileName, downloadUrl: matchedVer.downloadUrl || e.downloadUrl, triggerWords: e.triggerWords?.length ? e.triggerWords : (matchedVer.trainedWords || []) };
+            }
+          } catch {}
+          return e;
+        }));
       }
 
       if (!isAdultMode && ['create', 'draft', 'hires', 'img2img', 'variations', 'inpaint'].includes(generationMode)) {
@@ -271,9 +334,9 @@ export default function GeneratePage() {
         guidanceScale: cfg,
         isAdultMode,
         engine: imageEngine,
-        baseModel: baseModel,
-        loras: loras,
-        embeddings: embeddings,
+        baseModel: resolvedBaseModel,
+        loras: resolvedLoras,
+        embeddings: resolvedEmbeddings,
         sampler: sampler,
         schedule: schedule,
         generationMode,

@@ -1,31 +1,73 @@
-import React, { useState, useEffect } from 'react';
-import { X, Download, ThumbsUp, Copy, Check, ExternalLink, Heart, FolderPlus, Loader2 } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { X, Download, ThumbsUp, Copy, Check, ExternalLink, Heart, FolderPlus, Loader2, RefreshCw, AlertTriangle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { formatCount, getModelById } from '../../services/civitaiService';
 import { useFavouriteModels } from '../../hooks/useFavouriteModels';
 import CustomSelect from '../common/CustomSelect';
 
+function needsFullModelFetch(m) {
+  if (!m?.id) return false;
+  const v = m.version || m.versions?.[0];
+  const hasGalleryImages = Array.isArray(v?.images) && v.images.length > 0;
+  return !m.description || !v?.fileName || !hasGalleryImages;
+}
+
 export default function ModelDetailDrawer({ model: initialModel, onClose, onSelectAsBase, onAddLora, onAddEmbedding, isFav, onToggleFav }) {
   const { t } = useTranslation();
   const [model, setModel] = useState(initialModel);
-  const [loading, setLoading] = useState(!initialModel?.previewUrl && !initialModel?.versions);
-  
+  const [loading, setLoading] = useState(() => needsFullModelFetch(initialModel));
+  const [fetchError, setFetchError] = useState(null);
+  const [retryNonce, setRetryNonce] = useState(0);
+
+  const { folders, moveModelToFolder, favourites, updateFavouriteMetadata } = useFavouriteModels();
+  const currentFav = favourites.find(m => m.id === model?.id);
+  const updateFavRef = useRef(updateFavouriteMetadata);
+  updateFavRef.current = updateFavouriteMetadata;
+
   useEffect(() => {
-    // If the model is opened from Favourites, it will be missing a lot of data (versions, images, description)
-    // because we deliberately strip it down in localStorage to save space.
-    // So we fetch the full model data from CivitAI here.
-    if (initialModel && !initialModel.description) {
-      setLoading(true);
-      getModelById(initialModel.id)
-        .then(fullModel => {
-          setModel({ ...initialModel, ...fullModel });
-        })
-        .catch(err => console.error("Failed to fetch full model details:", err))
-        .finally(() => setLoading(false));
-    } else {
-      setModel(initialModel);
+    setModel(initialModel);
+    setFetchError(null);
+    setSelectedImageIdx(0);
+
+    if (!initialModel?.id || !needsFullModelFetch(initialModel)) {
+      setLoading(false);
+      return;
     }
-  }, [initialModel]);
+
+    let cancelled = false;
+    setLoading(true);
+    getModelById(initialModel.id)
+      .then(fullModel => {
+        if (cancelled || !fullModel) return;
+        const merged = {
+          ...initialModel,
+          ...fullModel,
+          folder: initialModel.folder,
+          addedAt: initialModel.addedAt,
+        };
+        setModel(merged);
+
+        // Auto-heal older stripped favourite entries in Firestore/profile so they have fileName, previewUrl, stats, etc.
+        if (
+          isFav &&
+          (!initialModel.version?.fileName ||
+            !initialModel.previewUrl ||
+            initialModel.stats?.downloads === undefined)
+        ) {
+          updateFavRef.current?.(fullModel);
+        }
+      })
+      .catch(err => {
+        if (cancelled) return;
+        console.error("Failed to fetch full model details:", err);
+        setFetchError(err?.message || 'Could not load full model details from CivitAI.');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => { cancelled = true; };
+  }, [initialModel?.id, retryNonce]);
 
   const [selectedVersionIdx, setSelectedVersionIdx] = useState(0);
 
@@ -34,20 +76,23 @@ export default function ModelDetailDrawer({ model: initialModel, onClose, onSele
       const idx = model.versions.findIndex(v => v.id === initialModel.version.id);
       if (idx !== -1) {
         setSelectedVersionIdx(idx);
+      } else {
+        setSelectedVersionIdx(0);
       }
+    } else {
+      setSelectedVersionIdx(0);
     }
-  }, [model?.versions, initialModel?.version]);
+  }, [model?.versions, initialModel?.version?.id]);
 
   const [selectedImageIdx, setSelectedImageIdx] = useState(0);
   const [copiedWord, setCopiedWord] = useState(null);
-  
-  const { folders, moveModelToFolder, favourites } = useFavouriteModels();
-  const currentFav = favourites.find(m => m.id === model?.id);
 
   if (!model) return null;
 
   const version = model.versions?.[selectedVersionIdx] || model.version;
   const triggerWords = version?.trainedWords || [];
+  const heroImageUrl = version?.images?.[selectedImageIdx]?.url || version?.imageUrl || model.previewUrl || model.thumbnailUrl || null;
+  const downloadCount = model.stats?.downloads ?? model.stats?.downloadCount ?? 0;
 
   const handleCopyWord = (word) => {
     navigator.clipboard.writeText(word);
@@ -108,12 +153,34 @@ export default function ModelDetailDrawer({ model: initialModel, onClose, onSele
             </div>
           ) : (
             <>
+              {/* Fetch error notice (with Retry) */}
+              {fetchError && (
+                <div className="mx-5 mt-4 p-3 rounded-lg border border-amber-500/30 bg-amber-500/10 flex items-start gap-2.5">
+                  <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[11px] font-medium" style={{ color: 'var(--text-primary)' }}>
+                      Could not refresh full details from CivitAI
+                    </p>
+                    <p className="text-[10px] mt-0.5 break-words" style={{ color: 'var(--text-tertiary)' }}>
+                      {fetchError}
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => setRetryNonce(n => n + 1)}
+                    className="btn-ghost px-2 py-1 rounded text-[11px] flex items-center gap-1 shrink-0 cursor-pointer"
+                    style={{ color: 'var(--text-accent)' }}
+                  >
+                    <RefreshCw className="w-3 h-3" /> Retry
+                  </button>
+                </div>
+              )}
+
               {/* Preview Image */}
-              {(version?.images?.length > 0 || model.previewUrl) && (
+              {heroImageUrl && (
                 <div className="px-5 pt-4">
               <div className="rounded-lg overflow-hidden flex items-center justify-center bg-black" style={{ minHeight: '300px' }}>
                 <img
-                  src={version?.images?.[selectedImageIdx]?.url || model.previewUrl}
+                  src={heroImageUrl}
                   alt={model.name}
                   className="w-full max-h-[400px] object-contain"
                 />
@@ -146,7 +213,7 @@ export default function ModelDetailDrawer({ model: initialModel, onClose, onSele
               )}
               <span className="flex items-center gap-1 text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
                 <Download className="w-3 h-3" />
-                {formatCount(model.stats?.downloads || 0)}
+                {formatCount(downloadCount)}
               </span>
               {model.stats?.rating !== undefined && (
                 <span className="flex items-center gap-1 text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
@@ -243,46 +310,50 @@ export default function ModelDetailDrawer({ model: initialModel, onClose, onSele
         <div className="px-5 py-3 border-t flex gap-2 flex-shrink-0" style={{ borderColor: 'var(--border-subtle)' }}>
           {model.type === 'Checkpoint' ? (
             <button
+              disabled={loading}
               onClick={() => onSelectAsBase({
                 ...model,
+                thumbnailUrl: version?.images?.[0]?.url || version?.imageUrl || model.thumbnailUrl || model.previewUrl || null,
                 selectedVersion: version,
               })}
-              className="btn btn-primary flex-1"
+              className="btn btn-primary flex-1 disabled:opacity-60 disabled:cursor-wait"
             >
-              Use as Base Model
+              {loading ? 'Loading details…' : 'Use as Base Model'}
             </button>
           ) : model.type === 'TextualInversion' ? (
             <button
+              disabled={loading}
               onClick={() => onAddEmbedding({
                 id: model.id,
                 versionId: version?.id,
                 name: model.name,
                 triggerWords: version?.trainedWords || [],
-                thumbnailUrl: model.thumbnailUrl,
+                thumbnailUrl: version?.images?.[0]?.url || version?.imageUrl || model.thumbnailUrl || null,
                 baseModel: version?.baseModel,
                 downloadUrl: version?.downloadUrl,
                 fileName: version?.fileName,
               })}
-              className="btn btn-primary flex-1 bg-blue-500 hover:bg-blue-600 border-none"
+              className="btn btn-primary flex-1 bg-blue-500 hover:bg-blue-600 border-none disabled:opacity-60 disabled:cursor-wait"
             >
-              Add Embedding
+              {loading ? 'Loading details…' : 'Add Embedding'}
             </button>
           ) : (
             <button
+              disabled={loading}
               onClick={() => onAddLora({
                 id: model.id,
                 versionId: version?.id,
                 name: model.name,
                 weight: 0.8,
                 triggerWords: version?.trainedWords || [],
-                thumbnailUrl: model.thumbnailUrl,
+                thumbnailUrl: version?.images?.[0]?.url || version?.imageUrl || model.thumbnailUrl || null,
                 baseModel: version?.baseModel,
                 downloadUrl: version?.downloadUrl,
                 fileName: version?.fileName,
               })}
-              className="btn btn-primary flex-1"
+              className="btn btn-primary flex-1 disabled:opacity-60 disabled:cursor-wait"
             >
-              Add to LoRA Stack
+              {loading ? 'Loading details…' : 'Add to LoRA Stack'}
             </button>
           )}
           <button onClick={onClose} className="btn btn-secondary">

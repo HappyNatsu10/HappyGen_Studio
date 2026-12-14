@@ -215,7 +215,7 @@ export default function ModelExplorer(props) {
     // Sort
     displayResults = [...displayResults].sort((a, b) => {
       if (favSortBy === 'Name (A-Z)') return a.name.localeCompare(b.name);
-      if (favSortBy === 'Most Downloaded') return (b.stats?.downloads || 0) - (a.stats?.downloads || 0);
+      if (favSortBy === 'Most Downloaded') return (b.stats?.downloads ?? b.stats?.downloadCount ?? 0) - (a.stats?.downloads ?? a.stats?.downloadCount ?? 0);
       return (b.addedAt || 0) - (a.addedAt || 0); // Date Added (default)
     });
   }
@@ -698,11 +698,11 @@ function ModelCard({ model, onClick, isFav, onToggleFav }) {
         <div className="flex items-center gap-1.5 sm:gap-3">
           <span className="flex items-center gap-0.5 sm:gap-1 text-[8px] sm:text-[10px] font-medium" style={{ color: 'var(--text-tertiary)' }}>
             <Download className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
-            {formatCount(model.stats?.downloads || 0)}
+            {formatCount(model.stats?.downloads ?? model.stats?.downloadCount ?? 0)}
           </span>
           <span className="flex items-center gap-0.5 sm:gap-1 text-[8px] sm:text-[10px] font-medium" style={{ color: 'var(--text-tertiary)' }}>
             <ThumbsUp className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
-            {formatCount(model.stats?.thumbsUp || 0)}
+            {formatCount(model.stats?.thumbsUp ?? model.stats?.thumbsUpCount ?? 0)}
           </span>
         </div>
         {model.version?.baseModel && (

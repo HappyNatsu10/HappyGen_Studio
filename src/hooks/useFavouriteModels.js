@@ -2,6 +2,60 @@ import { useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { getModelById } from '../services/civitaiService';
 
+function sanitizeVersionForFavourite(v) {
+  if (!v) return null;
+  return {
+    id: v.id || null,
+    name: v.name || 'Unknown',
+    baseModel: v.baseModel || 'Unknown',
+    downloadUrl: v.downloadUrl || null,
+    fileName: v.fileName || null,
+    fileSize: v.fileSize ?? null,
+    trainedWords: Array.isArray(v.trainedWords) ? v.trainedWords.slice(0, 20) : [],
+    imageUrl: v.images?.[0]?.url || v.imageUrl || null,
+  };
+}
+
+function buildFavouriteRecord(fullModel, existing = {}, folderName = null) {
+  const safeVersion = fullModel.version || fullModel.versions?.[0] || existing.version || {};
+  const downloads = fullModel.stats?.downloads ?? fullModel.stats?.downloadCount ?? existing.stats?.downloads ?? existing.stats?.downloadCount ?? 0;
+  const thumbsUp = fullModel.stats?.thumbsUp ?? fullModel.stats?.thumbsUpCount ?? fullModel.stats?.favoriteCount ?? existing.stats?.thumbsUp ?? existing.stats?.thumbsUpCount ?? 0;
+  const rating = fullModel.stats?.rating ?? existing.stats?.rating ?? null;
+  const firstVersionImg = fullModel.versions?.[0]?.images?.[0]?.url || fullModel.versions?.[0]?.imageUrl || null;
+  const thumbnailUrl = fullModel.thumbnailUrl || fullModel.images?.[0]?.url || firstVersionImg || existing.thumbnailUrl || null;
+  const previewUrl = fullModel.previewUrl || firstVersionImg || thumbnailUrl || existing.previewUrl || null;
+  const rawDesc = typeof fullModel.description === 'string' ? fullModel.description.trim() : (existing.description || '');
+
+  return {
+    ...existing,
+    id: fullModel.id ?? existing.id,
+    name: fullModel.name || existing.name || 'Unknown',
+    type: fullModel.type || existing.type || 'Unknown',
+    creator: typeof fullModel.creator === 'string'
+      ? fullModel.creator
+      : (fullModel.creator?.username || existing.creator || 'Unknown'),
+    thumbnailUrl,
+    previewUrl,
+    description: rawDesc ? rawDesc.slice(0, 600) : '',
+    stats: {
+      downloads,
+      thumbsUp,
+      ...(rating !== null ? { rating } : {}),
+      downloadCount: downloads,
+      thumbsUpCount: thumbsUp,
+    },
+    tags: Array.isArray(fullModel.tags)
+      ? fullModel.tags.filter(t => typeof t === 'string').slice(0, 25)
+      : (existing.tags || []),
+    version: sanitizeVersionForFavourite(safeVersion),
+    versions: Array.isArray(fullModel.versions) && fullModel.versions.length > 0
+      ? fullModel.versions.map(sanitizeVersionForFavourite).filter(Boolean)
+      : (existing.versions || []),
+    addedAt: existing.addedAt || Date.now(),
+    folder: folderName ?? existing.folder ?? 'Uncategorized',
+  };
+}
+
 export function useFavouriteModels() {
   const { currentUser, updateProfile, openAuth } = useAuth();
 
@@ -33,39 +87,21 @@ export function useFavouriteModels() {
       console.error("Failed to fetch full model for favorite:", err);
     }
 
-    // Sanitize data for Firestore to avoid "undefined" errors and massive payload sizes
-    const safeVersion = fullModel.version || fullModel.versions?.[0] || {};
-    
-    const modelDataToSave = {
-      id: fullModel.id,
-      name: fullModel.name || 'Unknown',
-      type: fullModel.type || 'Unknown',
-      creator: typeof fullModel.creator === 'string' ? fullModel.creator : (fullModel.creator?.username || 'Unknown'),
-      thumbnailUrl: fullModel.images?.[0]?.url || fullModel.thumbnailUrl || null,
-      images: fullModel.images || null,
-      stats: {
-        downloadCount: fullModel.stats?.downloadCount || fullModel.stats?.downloads || 0,
-        thumbsUpCount: fullModel.stats?.thumbsUpCount || fullModel.stats?.thumbsUp || fullModel.stats?.favoriteCount || 0
-      },
-      tags: Array.isArray(fullModel.tags) ? fullModel.tags.filter(t => typeof t === 'string') : [],
-      version: {
-        id: safeVersion.id || null,
-        name: safeVersion.name || 'Unknown',
-        baseModel: safeVersion.baseModel || 'Unknown',
-        downloadUrl: safeVersion.downloadUrl || null
-      },
-      versions: fullModel.versions ? fullModel.versions.map(v => ({
-        id: v.id,
-        name: v.name,
-        baseModel: v.baseModel,
-        downloadUrl: v.downloadUrl || null,
-        imageUrl: v.images?.[0]?.url || null
-      })) : [],
-      addedAt: Date.now(),
-      folder: folderName,
-    };
+    const modelDataToSave = buildFavouriteRecord(fullModel, {}, folderName);
     updateProfile({ favouriteModels: [...favourites, modelDataToSave] });
   }, [currentUser, favourites, isFavourited, updateProfile, openAuth]);
+
+  const updateFavouriteMetadata = useCallback((fullModel) => {
+    if (!currentUser || !fullModel?.id) return;
+    const idx = favourites.findIndex(m => m.id === fullModel.id);
+    if (idx === -1) return;
+
+    const existing = favourites[idx];
+    const upgraded = buildFavouriteRecord(fullModel, existing);
+    const newFavourites = [...favourites];
+    newFavourites[idx] = upgraded;
+    updateProfile({ favouriteModels: newFavourites });
+  }, [currentUser, favourites, updateProfile]);
 
   const toggleFavourite = useCallback((model) => {
     if (!currentUser) {
@@ -137,29 +173,7 @@ export function useFavouriteModels() {
       try {
         const fullModel = await getModelById(model.id);
         if (fullModel) {
-          const safeVersion = fullModel.version || fullModel.versions?.[0] || {};
-          newFavourites[i] = {
-            ...model,
-            thumbnailUrl: fullModel.images?.[0]?.url || fullModel.thumbnailUrl || null,
-            images: fullModel.images || null,
-            stats: {
-              downloadCount: fullModel.stats?.downloadCount || fullModel.stats?.downloads || 0,
-              thumbsUpCount: fullModel.stats?.thumbsUpCount || fullModel.stats?.thumbsUp || fullModel.stats?.favoriteCount || 0
-            },
-            version: {
-              id: safeVersion.id || null,
-              name: safeVersion.name || 'Unknown',
-              baseModel: safeVersion.baseModel || 'Unknown',
-              downloadUrl: safeVersion.downloadUrl || null
-            },
-            versions: fullModel.versions ? fullModel.versions.map(v => ({
-              id: v.id,
-              name: v.name,
-              baseModel: v.baseModel,
-              downloadUrl: v.downloadUrl || null,
-              imageUrl: v.images?.[0]?.url || null
-            })) : []
-          };
+          newFavourites[i] = buildFavouriteRecord(fullModel, model);
           updatedCount++;
         }
       } catch (err) {
@@ -180,6 +194,7 @@ export function useFavouriteModels() {
     toggleFavourite,
     addFavourite,
     removeFavourite,
+    updateFavouriteMetadata,
     refreshAllFavourites,
     createFolder,
     moveModelToFolder,

@@ -24,14 +24,23 @@ async function cachedFetch(url, ttlMs = 120000) {
     return cached.data;
   }
 
+  // NOTE: CivitAI's /api/v1/models/{id} endpoint returns 503 to CORS preflight (OPTIONS)
+  // requests triggered by custom Authorization headers. Passing the API key via the
+  // `?token=` query parameter keeps it a CORS "simple GET" request with zero preflight.
+  const civitaiKey = typeof window !== 'undefined' ? (localStorage.getItem('omnigen_civitai_key') || '').trim() : '';
+  const buildFetchUrl = (includeToken) => {
+    if (!includeToken || !civitaiKey) return url;
+    const sep = url.includes('?') ? '&' : '?';
+    return `${url}${sep}token=${encodeURIComponent(civitaiKey)}`;
+  };
+
   try {
-    const headers = {};
-    const civitaiKey = typeof window !== 'undefined' ? (localStorage.getItem('omnigen_civitai_key') || '') : '';
-    if (civitaiKey && civitaiKey.trim()) {
-      headers['Authorization'] = `Bearer ${civitaiKey.trim()}`;
+    let res = await fetch(buildFetchUrl(true));
+    // If an expired/invalid saved CivitAI token causes 401/403 on public metadata, retry anonymously
+    if ((res.status === 401 || res.status === 403) && civitaiKey) {
+      res = await fetch(buildFetchUrl(false));
     }
 
-    const res = await fetch(url, { headers });
     if (!res.ok) {
       let detail = '';
       try {
@@ -110,21 +119,47 @@ export async function searchModels({
 }
 
 /**
- * Get a single model by ID.
+ * Get a single model by ID (with automatic .com <-> .red fallback for NSFW/favourited models).
  */
 export async function getModelById(modelId) {
-  const url = `${getBaseUrl()}/models/${modelId}`;
-  const data = await cachedFetch(url, 300000);
-  return normalizeModel(data);
+  const primaryBase = getBaseUrl();
+  const fallbackBase = primaryBase.includes('civitai.red')
+    ? 'https://civitai.com/api/v1'
+    : 'https://civitai.red/api/v1';
+
+  try {
+    const data = await cachedFetch(`${primaryBase}/models/${modelId}`, 300000);
+    return normalizeModel(data);
+  } catch (primaryErr) {
+    try {
+      const data = await cachedFetch(`${fallbackBase}/models/${modelId}`, 300000);
+      return normalizeModel(data);
+    } catch {
+      throw primaryErr;
+    }
+  }
 }
 
 /**
  * Get a model version by version ID.
  */
 export async function getModelVersionById(versionId) {
-  const url = `${getBaseUrl()}/model-versions/${versionId}`;
-  const data = await cachedFetch(url, 300000);
-  return normalizeVersion(data);
+  const primaryBase = getBaseUrl();
+  const fallbackBase = primaryBase.includes('civitai.red')
+    ? 'https://civitai.com/api/v1'
+    : 'https://civitai.red/api/v1';
+
+  try {
+    const data = await cachedFetch(`${primaryBase}/model-versions/${versionId}`, 300000);
+    return normalizeVersion(data);
+  } catch (primaryErr) {
+    try {
+      const data = await cachedFetch(`${fallbackBase}/model-versions/${versionId}`, 300000);
+      return normalizeVersion(data);
+    } catch {
+      throw primaryErr;
+    }
+  }
 }
 
 /**
