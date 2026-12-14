@@ -17,7 +17,7 @@ function cacheKey(url) {
   return url;
 }
 
-async function cachedFetch(url, ttlMs = 120000) {
+async function cachedFetch(url, ttlMs = 120000, signal = undefined) {
   const key = cacheKey(url);
   const cached = cache.get(key);
   if (cached && Date.now() - cached.ts < ttlMs) {
@@ -35,10 +35,10 @@ async function cachedFetch(url, ttlMs = 120000) {
   };
 
   try {
-    let res = await fetch(buildFetchUrl(true));
+    let res = await fetch(buildFetchUrl(true), signal ? { signal } : undefined);
     // If an expired/invalid saved CivitAI token causes 401/403 on public metadata, retry anonymously
     if ((res.status === 401 || res.status === 403) && civitaiKey) {
-      res = await fetch(buildFetchUrl(false));
+      res = await fetch(buildFetchUrl(false), signal ? { signal } : undefined);
     }
 
     if (!res.ok) {
@@ -54,6 +54,9 @@ async function cachedFetch(url, ttlMs = 120000) {
     cache.set(key, { data, ts: Date.now() });
     return data;
   } catch (err) {
+    if (err?.name === 'AbortError' || signal?.aborted) {
+      throw err;
+    }
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       throw new Error('CivitAI connection error: You appear to be offline. Please check your internet connection.');
     }
@@ -85,6 +88,7 @@ export async function searchModels({
   limit = 20,
   tag,
   cursor,
+  signal,
 } = {}) {
   const params = new URLSearchParams();
   
@@ -101,7 +105,14 @@ export async function searchModels({
   if (type) params.set('types', type);
   if (actualBaseModel && actualBaseModel !== 'All') params.set('baseModels', actualBaseModel);
   if (tag) params.set('tag', tag);
-  if (sort) params.set('sort', sort);
+  // IMPORTANT: On CivitAI's REST API, passing `sort=Most Downloaded` together with `query`
+  // disables full-phrase relevance ranking and returns popular results matching only a single word.
+  // Omitting `sort` when `sort === 'Relevance'` (the default while searching) preserves full multi-word matching.
+  if (sort && sort !== 'Relevance') {
+    params.set('sort', sort);
+  } else if (!actualQuery) {
+    params.set('sort', 'Most Downloaded');
+  }
   
   // If we're on the .red domain, nsfw is effectively implied/allowed, but we can pass it anyway
   // If we're on .com, it'll respect it up to their safety limits
@@ -110,7 +121,7 @@ export async function searchModels({
   if (cursor) params.set('cursor', cursor);
 
   const url = `${getBaseUrl()}/models?${params.toString()}`;
-  const data = await cachedFetch(url, query ? 60000 : 300000);
+  const data = await cachedFetch(url, actualQuery ? 60000 : 300000, signal);
 
   return {
     items: (data.items || []).map(normalizeModel),

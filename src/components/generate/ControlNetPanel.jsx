@@ -81,7 +81,15 @@ export default function ControlNetPanel({
       });
       setPreviewImage({ url: out, mode, source: effectiveImage });
     } catch (err) {
-      setPreviewError(err?.message || 'Failed to generate ControlNet preview.');
+      const msg = err?.message || 'Failed to generate ControlNet preview.';
+      if (msg.includes('404') || msg.toLowerCase().includes('not found')) {
+        setPreviewError(
+          'Your connected Colab/Kaggle server does not have the ControlNet endpoint yet (HTTP 404). ' +
+          'It is still running the older v2.1.0 backend script from happygenstudio.online — deploy/update the backend script and restart the notebook to use ControlNet.'
+        );
+      } else {
+        setPreviewError(msg);
+      }
     } finally {
       setIsPreviewing(false);
     }

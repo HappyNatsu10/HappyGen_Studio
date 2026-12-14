@@ -20,7 +20,7 @@ const BASE_MODEL_FILTERS = [
   'SD 3.5 Large Turbo', 'SD 3.5 Medium', 'Other'
 ];
 const TYPE_FILTERS = ['All', 'Checkpoint', 'LORA', 'TextualInversion'];
-const SORT_OPTIONS = ['Most Downloaded', 'Highest Rated', 'Newest'];
+const SORT_OPTIONS = ['Relevance', 'Most Downloaded', 'Highest Rated', 'Newest'];
 const CATEGORY_TAGS = ['anime', 'character', 'style', 'concept', 'clothing', 'background', 'poses', 'buildings', 'vehicle', 'action', 'exclusive', 'negative', 'other'];
 const CATEGORY_FILTERS = ['All', 'Anime', 'Character', 'Style', 'Concept', 'Clothing', 'Background', 'Poses', 'Buildings', 'Vehicle', 'Action', 'Exclusive', 'Negative', 'Other'];
 const STYLE_TAGS = ['anime', 'realistic', 'photorealistic', '3d', 'cartoon', 'illustration', 'painting', 'sketch', 'vintage'];
@@ -47,6 +47,10 @@ export default function ModelExplorer(props) {
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [activeTagFilter, setActiveTagFilter] = useState('none'); // 'style' or 'category'
   const [sortBy, setSortBy] = useState('Most Downloaded');
+  const prevQueryHadTextRef = useRef(false);
+  const searchRequestIdRef = useRef(0);
+  const searchAbortRef = useRef(null);
+  const searchDebounceRef = useRef(null);
   
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -108,22 +112,53 @@ export default function ModelExplorer(props) {
     }
   }, [currentUser, openAuth, isFavourited, removeFavourite]);
 
+  // Automatically switch to Relevance sort when user starts typing a search query,
+  // and back to Most Downloaded when the search box is cleared.
+  const handleQueryChange = useCallback((nextVal) => {
+    setQuery(nextVal);
+    const hasText = Boolean(nextVal.trim());
+    if (hasText && !prevQueryHadTextRef.current) {
+      setSortBy('Relevance');
+    } else if (!hasText && prevQueryHadTextRef.current && sortBy === 'Relevance') {
+      setSortBy('Most Downloaded');
+    }
+    prevQueryHadTextRef.current = hasText;
+  }, [sortBy]);
+
   const doSearch = useCallback(async (append = false) => {
     if (activeTab !== 'Search') return;
-    
+
+    if (!append) {
+      if (searchAbortRef.current) {
+        searchAbortRef.current.abort();
+      }
+      setCursor(null);
+      setHasMore(false);
+    }
+
+    const controller = new AbortController();
+    searchAbortRef.current = controller;
+    const reqId = ++searchRequestIdRef.current;
+
     setLoading(true);
     setError(null);
     try {
+      const trimmedQuery = query.trim();
+      const effectiveSort = trimmedQuery ? sortBy : (sortBy === 'Relevance' ? 'Most Downloaded' : sortBy);
       const data = await searchModels({
-        query: query.trim() || undefined,
+        query: trimmedQuery || undefined,
         type: typeFilter !== 'All' ? typeFilter : undefined,
         baseModel: baseModelFilter !== 'All' ? baseModelFilter : undefined,
         tag: activeTagFilter === 'category' && categoryFilter !== 'All' ? categoryFilter.toLowerCase() : (styleFilter !== 'All' ? styleFilter.toLowerCase() : undefined),
-        sort: sortBy,
+        sort: effectiveSort,
         nsfw: isAdultMode || false,
         limit: 20,
         cursor: append ? cursor : undefined,
+        signal: controller.signal,
       });
+
+      // Ignore stale responses from earlier keystrokes
+      if (reqId !== searchRequestIdRef.current) return;
 
       if (append) {
         setResults(prev => [...prev, ...data.items]);
@@ -133,19 +168,34 @@ export default function ModelExplorer(props) {
       setCursor(data.metadata?.nextCursor || null);
       setHasMore(!!data.metadata?.nextCursor);
     } catch (err) {
+      if (err?.name === 'AbortError' || controller.signal.aborted || reqId !== searchRequestIdRef.current) {
+        return;
+      }
       setError(err);
     } finally {
-      setLoading(false);
+      if (reqId === searchRequestIdRef.current) {
+        setLoading(false);
+      }
     }
   }, [query, typeFilter, baseModelFilter, categoryFilter, styleFilter, sortBy, isAdultMode, cursor, activeTab, activeTagFilter]);
 
   // Initial load + filter changes
   useEffect(() => {
     if (activeTab === 'Search') {
-      const timeout = setTimeout(() => doSearch(false), query ? 400 : 0);
-      return () => clearTimeout(timeout);
+      if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
+      searchDebounceRef.current = setTimeout(() => doSearch(false), query.trim() ? 450 : 0);
+      return () => {
+        if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
+      };
     }
   }, [query, typeFilter, baseModelFilter, categoryFilter, styleFilter, sortBy, isAdultMode, activeTab, activeTagFilter]);
+
+  useEffect(() => {
+    return () => {
+      if (searchAbortRef.current) searchAbortRef.current.abort();
+      if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     if (forcedBaseModel && forcedBaseModel !== 'All') {
@@ -234,13 +284,19 @@ export default function ModelExplorer(props) {
             <input
               type="text"
               value={query}
-              onChange={e => setQuery(e.target.value)}
+              onChange={e => handleQueryChange(e.target.value)}
+              onKeyDown={e => {
+                if (e.key === 'Enter' && activeTab === 'Search') {
+                  if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
+                  doSearch(false);
+                }
+              }}
               placeholder={t('explorer.searchPlaceholder', 'Search models & LoRAs on CivitAI...')}
               className="input w-full pl-10 pr-10"
             />
             {query && (
               <button
-                onClick={() => setQuery('')}
+                onClick={() => handleQueryChange('')}
                 className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer"
                 style={{ color: 'var(--text-tertiary)' }}
               >
@@ -324,8 +380,14 @@ export default function ModelExplorer(props) {
                   onChange={val => setSortBy(val)}
                   size="sm"
                   className="min-w-[140px]"
-                  options={SORT_OPTIONS.map(s => ({
-                    label: s === 'Most Downloaded' ? t('explorer.sortMostDownloaded', 'Most Downloaded') : s === 'Highest Rated' ? t('explorer.sortHighestRated', 'Highest Rated') : t('explorer.sortNewest', 'Newest'),
+                  options={(query.trim() ? SORT_OPTIONS : SORT_OPTIONS.filter(s => s !== 'Relevance')).map(s => ({
+                    label: s === 'Relevance'
+                      ? t('explorer.sortRelevance', 'Relevance')
+                      : s === 'Most Downloaded'
+                        ? t('explorer.sortMostDownloaded', 'Most Downloaded')
+                        : s === 'Highest Rated'
+                          ? t('explorer.sortHighestRated', 'Highest Rated')
+                          : t('explorer.sortNewest', 'Newest'),
                     value: s
                   }))}
                 />
