@@ -29,8 +29,15 @@ export default function ModelSelectionModal() {
   if (intent === 'lora' && arch) {
     if (arch.includes('SDXL')) forcedBaseModel = 'SDXL 1.0';
     else if (arch.includes('SD 1.5')) forcedBaseModel = 'SD 1.5';
+    else if (arch.includes('Pony V7')) forcedBaseModel = 'Pony V7';
     else if (arch.includes('Pony')) forcedBaseModel = 'Pony';
     else if (arch.includes('Illustrious')) forcedBaseModel = 'Illustrious';
+    else if (arch.includes('NoobAI')) forcedBaseModel = 'NoobAI';
+    else if (arch.includes('Anima') && !arch.includes('Animagine')) forcedBaseModel = 'Anima';
+    else if (arch.includes('Krea 2 Turbo')) forcedBaseModel = 'Krea 2 Turbo';
+    else if (arch.includes('Krea 2')) forcedBaseModel = 'Krea 2';
+    else if (arch.includes('MOSS')) forcedBaseModel = 'MOSS Image';
+    else if (arch.includes('Flux.2')) forcedBaseModel = arch;
     else if (arch.includes('Flux')) forcedBaseModel = 'Flux.1 D';
     else forcedBaseModel = arch;
   }
@@ -103,8 +110,13 @@ export default function ModelSelectionModal() {
                   if (!a) return '';
                   if (a.includes('SDXL') || a === 'Animagine') return 'SDXL';
                   if (a.includes('SD 1.5')) return 'SD 1.5';
-                  if (a.includes('Pony') || a === 'Anima') return 'Pony';
+                  if (a.includes('Pony V7')) return 'Pony V7';
+                  if (a.includes('Pony')) return 'Pony';
+                  if (a.includes('Anima')) return 'Anima';
                   if (a.includes('Illustrious') || a === 'NoobAI') return 'Illustrious';
+                  if (a.includes('Krea 2')) return 'Krea 2';
+                  if (a.includes('MOSS')) return 'MOSS Image';
+                  if (a.includes('Flux.2')) return 'Flux.2';
                   if (a.includes('Flux')) return 'Flux';
                   if (a.includes('SD 3.5')) return 'SD 3.5';
                   return a;

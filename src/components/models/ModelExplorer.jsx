@@ -12,14 +12,23 @@ import CustomSelect from '../common/CustomSelect';
 import ErrorCard from '../common/ErrorCard';
 
 const BASE_MODEL_FILTERS = [
-  'All', 'SD 1.4', 'SD 1.5', 'SD 1.5 LCM', 'SD 1.5 Hyper', 'SD 2.0', 'SD 2.1', 'SD 2.1 768',
-  'SD 2.1 Unclip', 'SDXL 0.9', 'SDXL 1.0', 'SDXL 1.0 LCM', 'SDXL Turbo', 'SDXL Lightning',
-  'SDXL Hyper', 'Pony', 'Illustrious', 'Animagine', 'Anima', 'Chroma', 'SVD', 'SVD XT',
-  'Playground v2', 'PixArt a', 'PixArt E', 'Cascade', 'CosXL', 'AuraFlow', 'Hunyuan 1',
-  'Lumina', 'Kolors', 'Flux.1 S', 'Flux.1 D', 'NoobAI', 'SD 3', 'SD 3.5', 'SD 3.5 Large',
-  'SD 3.5 Large Turbo', 'SD 3.5 Medium', 'Other'
+  'All',
+  // Popular & Supported in HappyGen Studio
+  'Illustrious', 'NoobAI', 'Pony', 'Pony V7',
+  'SDXL 1.0', 'SDXL 1.0 LCM', 'SDXL Turbo', 'SDXL Lightning', 'SDXL Hyper', 'Animagine',
+  'Anima', 'Krea 2', 'Krea 2 Turbo', 'MOSS Image',
+  'Flux.1 D', 'Flux.1 S', 'Flux.1 Kontext', 'Flux.1 Krea',
+  'Flux.2 D', 'Flux.2 Klein 4B', 'Flux.2 Klein 9B',
+  'SD 1.5', 'SD 1.5 LCM', 'SD 1.5 Hyper', 'SD 1.4',
+  // Other CivitAI Architectures
+  'ZImageBase', 'ZImageTurbo', 'HiDream', 'Qwen', 'Qwen 2', 'Chroma',
+  'SD 3', 'SD 3.5', 'SD 3.5 Large', 'SD 3.5 Large Turbo', 'SD 3.5 Medium',
+  'SD 2.0', 'SD 2.1', 'SD 2.1 768', 'SD 2.1 Unclip', 'SDXL 0.9',
+  'Wan Video', 'LTXV', 'SVD', 'SVD XT',
+  'Playground v2', 'PixArt a', 'PixArt E', 'Cascade', 'CosXL',
+  'AuraFlow', 'Hunyuan 1', 'Lumina', 'Kolors', 'Other'
 ];
-const TYPE_FILTERS = ['All', 'Checkpoint', 'LORA', 'TextualInversion'];
+const TYPE_FILTERS = ['All', 'Checkpoint', 'LORA', 'LoCon', 'DoRA', 'TextualInversion'];
 const SORT_OPTIONS = ['Relevance', 'Most Downloaded', 'Highest Rated', 'Newest'];
 const CATEGORY_TAGS = ['anime', 'character', 'style', 'concept', 'clothing', 'background', 'poses', 'buildings', 'vehicle', 'action', 'exclusive', 'negative', 'other'];
 const CATEGORY_FILTERS = ['All', 'Anime', 'Character', 'Style', 'Concept', 'Clothing', 'Background', 'Poses', 'Buildings', 'Vehicle', 'Action', 'Exclusive', 'Negative', 'Other'];
@@ -344,7 +353,15 @@ export default function ModelExplorer(props) {
                   disabled={!!forcedType}
                   style={{ opacity: forcedType && typeFilter !== t_val ? 0.5 : 1, cursor: forcedType ? 'not-allowed' : 'pointer' }}
                 >
-                  {t_val === 'All' ? t('explorer.all', 'All') : t_val === 'LORA' ? t('explorer.lora', 'LoRA') : (t_val === 'TextualInversion' ? t('explorer.embedding', 'Embedding') : t('explorer.checkpoint', 'Checkpoint'))}
+                  {t_val === 'All'
+                    ? t('explorer.all', 'All')
+                    : t_val === 'LORA'
+                      ? t('explorer.lora', 'LoRA')
+                      : t_val === 'TextualInversion'
+                        ? t('explorer.embedding', 'Embedding')
+                        : t_val === 'Checkpoint'
+                          ? t('explorer.checkpoint', 'Checkpoint')
+                          : t_val}
                 </button>
               ))}
 
