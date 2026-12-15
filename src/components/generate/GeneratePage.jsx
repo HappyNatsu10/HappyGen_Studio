@@ -28,6 +28,11 @@ import QueueAlertModal from './QueueAlertModal';
 import { notifyGenerationDone, requestNotificationPermission } from '../../services/notificationService';
 import ErrorCard from '../common/ErrorCard';
 import { isCancelledError } from '../../utils/errorHandler';
+import {
+  getArchitectureDefaultPreset,
+  resolveCreatorPresetForModel,
+  normalizeSamplerAndSchedule,
+} from '../../utils/modelPresets';
 
 const DEFAULT_NEGATIVE = 'bad quality, low quality, blurry, bad anatomy, bad hands, extra fingers, missing fingers, deformed, watermark, text, worst quality';
 
@@ -53,7 +58,7 @@ export default function GeneratePage() {
     baseModel, setBaseModel, loras, embeddings,
     removeLora, updateLoraWeight, clearLoras,
     removeEmbedding, clearEmbeddings,
-    modelProfiles, saveModelProfile
+    modelProfiles, saveModelProfile, deleteModelProfile
   } = useModelStore();
   const { addGeneratedAssets, setCanvasTargetImage } = useWorkspaceStore();
   const onSendToCanvas = (url) => {
@@ -125,49 +130,79 @@ export default function GeneratePage() {
     prevLorasRef.current = loras;
   }, [loras]);
 
-  // Auto-apply custom saved model profiles or general fallbacks
+  const applyPresetValues = (preset) => {
+    if (!preset) return;
+    const norm = normalizeSamplerAndSchedule(preset.sampler, preset.schedule);
+    if (preset.steps) setSteps(preset.steps);
+    if (preset.cfg !== undefined && preset.cfg !== null) setCfg(preset.cfg);
+    setSampler(norm.sampler);
+    setSchedule(norm.schedule);
+  };
+
+  // Auto-apply model preset on model switch:
+  // 1. Saved Custom Profile -> 2. Creator Recommended (from CivitAI description) -> 3. Architecture Standard
   useEffect(() => {
     if (!baseModel) return;
-    
-    // 1. Check if user saved a custom profile for this exact model
-    if (modelProfiles && modelProfiles[baseModel.id]) {
-      const profile = modelProfiles[baseModel.id];
-      if (profile.steps) setSteps(profile.steps);
-      if (profile.cfg) setCfg(profile.cfg);
-      if (profile.sampler) setSampler(profile.sampler);
-      return; // Stop here, use their custom settings
+
+    const saved = modelProfiles && modelProfiles[baseModel.id];
+    if (saved) {
+      const std = getArchitectureDefaultPreset(baseModel);
+      const norm = normalizeSamplerAndSchedule(saved.sampler || std.sampler, saved.schedule || std.schedule);
+      setSteps(saved.steps || std.steps);
+      setCfg(saved.cfg ?? std.cfg);
+      setSampler(norm.sampler);
+      setSchedule(norm.schedule);
+      return;
     }
 
-    // 2. Fallback to generalized settings based on architecture
-    const arch = baseModel.version?.baseModel || baseModel.baseModel || "";
-    const name = (baseModel.name || "").toLowerCase();
-
-    if (name.includes('lightning')) {
-      setSteps(6);
-      setCfg(1.5);
-      setSampler('DPM++ SDE Karras');
-    } else if (name.includes('turbo') || name.includes('lcm')) {
-      setSteps(6);
-      setCfg(2.0);
-      setSampler('Euler a');
-    } else if (arch.includes('Flux')) {
-      setSteps(25);
-      setCfg(3.5);
-      setSampler('Euler'); 
-    } else if (arch.includes('Anima') || (name.includes('anima') && !name.includes('animagine'))) {
-      setSteps(20);
-      setCfg(4.5);
-      setSampler('Euler');
-    } else if (arch.includes('SDXL') || arch.includes('Pony')) {
-      setSteps(30);
-      setCfg(6.5);
-      setSampler('DPM++ 2M Karras');
-    } else {
-      setSteps(25);
-      setCfg(7.0);
-      setSampler('Euler a');
+    const creator = resolveCreatorPresetForModel(baseModel);
+    if (creator) {
+      applyPresetValues(creator);
+      return;
     }
-  }, [baseModel?.id]); // Only trigger when model changes
+
+    applyPresetValues(getArchitectureDefaultPreset(baseModel));
+  }, [baseModel?.id, baseModel?.version?.id]);
+
+  // If an already-selected model in localStorage pre-dates Creator Recommended parsing,
+  // hydrate its recommendedSettings once in the background.
+  useEffect(() => {
+    if (
+      !baseModel ||
+      typeof baseModel !== 'object' ||
+      !baseModel.id ||
+      baseModel.recommendedSettingsChecked ||
+      baseModel.version?.recommendedSettings ||
+      baseModel.recommendedSettings
+    ) {
+      return;
+    }
+
+    let cancelled = false;
+    getModelById(baseModel.id)
+      .then((fresh) => {
+        if (cancelled || !fresh) return;
+        const targetVerId = baseModel.version?.id;
+        const matchedVer = (targetVerId && fresh.versions?.find(v => v.id === targetVerId)) || fresh.version || fresh.versions?.[0];
+        const rec = matchedVer?.recommendedSettings || fresh.recommendedSettings || null;
+        const updatedBase = {
+          ...baseModel,
+          version: matchedVer ? { ...(baseModel.version || {}), ...matchedVer } : baseModel.version,
+          recommendedSettings: rec,
+          recommendedSettingsChecked: true,
+        };
+        setBaseModel(updatedBase);
+        // Apply creator recommended automatically if the user has no saved custom profile for this model
+        if (rec && !(modelProfiles && modelProfiles[baseModel.id])) {
+          const resolved = resolveCreatorPresetForModel(updatedBase);
+          if (resolved) applyPresetValues(resolved);
+        }
+      })
+      .catch(() => {
+        // Ignore network errors silently; standard defaults remain active
+      });
+    return () => { cancelled = true; };
+  }, [baseModel?.id]);
 
   // Listen to custom events to change generation mode from external components (like modals)
   useEffect(() => {
@@ -1119,10 +1154,35 @@ export default function GeneratePage() {
                 autoFaceFix={autoFaceFix}
                 setAutoFaceFix={setAutoFaceFix}
                 baseModel={baseModel}
-                hasCustomProfile={baseModel ? !!modelProfiles[baseModel.id] : false}
+                savedProfile={baseModel && modelProfiles[baseModel.id] ? (() => {
+                  const raw = modelProfiles[baseModel.id];
+                  const std = getArchitectureDefaultPreset(baseModel);
+                  const norm = normalizeSamplerAndSchedule(raw.sampler || std.sampler, raw.schedule || std.schedule);
+                  return {
+                    id: 'saved',
+                    label: t('generate.savedPreset', 'Saved'),
+                    steps: raw.steps || std.steps,
+                    cfg: raw.cfg ?? std.cfg,
+                    sampler: norm.sampler,
+                    schedule: norm.schedule,
+                  };
+                })() : null}
+                creatorPreset={resolveCreatorPresetForModel(baseModel)}
+                standardPreset={baseModel ? getArchitectureDefaultPreset(baseModel) : null}
+                onApplyPreset={applyPresetValues}
                 onSaveProfile={() => {
-                  saveModelProfile(baseModel.id, { steps, cfg, sampler });
-                  const newProfiles = { ...modelProfiles, [baseModel.id]: { steps, cfg, sampler } };
+                  if (!baseModel?.id) return;
+                  const norm = normalizeSamplerAndSchedule(sampler, schedule);
+                  const payload = { steps, cfg, sampler: norm.sampler, schedule: norm.schedule };
+                  saveModelProfile(baseModel.id, payload);
+                  const newProfiles = { ...modelProfiles, [baseModel.id]: payload };
+                  updateProfile({ modelProfiles: newProfiles });
+                }}
+                onDeleteProfile={() => {
+                  if (!baseModel?.id) return;
+                  deleteModelProfile(baseModel.id);
+                  const newProfiles = { ...modelProfiles };
+                  delete newProfiles[baseModel.id];
                   updateProfile({ modelProfiles: newProfiles });
                 }}
               />

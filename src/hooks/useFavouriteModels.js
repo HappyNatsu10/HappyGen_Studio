@@ -13,6 +13,7 @@ function sanitizeVersionForFavourite(v) {
     fileSize: v.fileSize ?? null,
     trainedWords: Array.isArray(v.trainedWords) ? v.trainedWords.slice(0, 20) : [],
     imageUrl: v.images?.[0]?.url || v.imageUrl || null,
+    recommendedSettings: v.recommendedSettings || null,
   };
 }
 
@@ -48,6 +49,7 @@ function buildFavouriteRecord(fullModel, existing = {}, folderName = null) {
       ? fullModel.tags.filter(t => typeof t === 'string').slice(0, 25)
       : (existing.tags || []),
     version: sanitizeVersionForFavourite(safeVersion),
+    recommendedSettings: safeVersion.recommendedSettings || fullModel.recommendedSettings || existing.recommendedSettings || null,
     versions: Array.isArray(fullModel.versions) && fullModel.versions.length > 0
       ? fullModel.versions.map(sanitizeVersionForFavourite).filter(Boolean)
       : (existing.versions || []),

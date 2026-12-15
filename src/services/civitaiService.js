@@ -4,6 +4,7 @@
  */
 
 import useAppStore from '../store/useAppStore';
+import { extractCreatorRecommendedPreset } from '../utils/modelPresets';
 
 const getBaseUrl = () => {
   const isAdultMode = useAppStore.getState().isAdultMode;
@@ -179,6 +180,28 @@ export async function getModelVersionById(versionId) {
 function normalizeModel(raw) {
   const latestVersion = raw.modelVersions?.[0];
   const previewImage = latestVersion?.images?.[0];
+  const rawDesc = raw.description || '';
+  const versions = (raw.modelVersions || []).map(v => normalizeVersion(v, rawDesc, raw.name));
+  const primaryVersion = latestVersion ? (() => {
+    const primaryFile = latestVersion.files?.find(f => f.primary) || latestVersion.files?.find(f => f.type === 'Model') || latestVersion.files?.[0];
+    const rec = extractCreatorRecommendedPreset(rawDesc, latestVersion.description || '', {
+      name: raw.name,
+      baseModel: latestVersion.baseModel,
+      fileName: primaryFile?.name,
+    });
+    return {
+      id: latestVersion.id,
+      name: latestVersion.name,
+      baseModel: latestVersion.baseModel,
+      trainedWords: latestVersion.trainedWords || [],
+      downloadUrl: primaryFile?.downloadUrl || null,
+      fileSize: primaryFile?.sizeKB
+        ? Math.round(primaryFile.sizeKB / 1024)
+        : null,
+      fileName: primaryFile?.name || null,
+      recommendedSettings: rec,
+    };
+  })() : null;
 
   return {
     id: raw.id,
@@ -198,22 +221,10 @@ function normalizeModel(raw) {
         : 0,
     },
     // Latest version info
-    version: latestVersion ? (() => {
-      const primaryFile = latestVersion.files?.find(f => f.primary) || latestVersion.files?.find(f => f.type === 'Model') || latestVersion.files?.[0];
-      return {
-        id: latestVersion.id,
-        name: latestVersion.name,
-        baseModel: latestVersion.baseModel,
-        trainedWords: latestVersion.trainedWords || [],
-        downloadUrl: primaryFile?.downloadUrl || null,
-        fileSize: primaryFile?.sizeKB
-          ? Math.round(primaryFile.sizeKB / 1024)
-          : null,
-        fileName: primaryFile?.name || null,
-      };
-    })() : null,
+    version: primaryVersion,
+    recommendedSettings: primaryVersion?.recommendedSettings || null,
     // All versions
-    versions: (raw.modelVersions || []).map(normalizeVersion),
+    versions,
     // Preview
     thumbnailUrl: previewImage?.url
       ? getImageUrl(previewImage.url, 320)
@@ -223,12 +234,17 @@ function normalizeModel(raw) {
       : null,
     previewNsfwLevel: previewImage?.nsfwLevel || 1,
     // Description
-    description: stripHtml(raw.description || ''),
+    description: stripHtml(rawDesc),
   };
 }
 
-function normalizeVersion(v) {
+function normalizeVersion(v, modelDescription = '', modelName = '') {
   const primaryFile = v.files?.find(f => f.primary) || v.files?.find(f => f.type === 'Model') || v.files?.[0];
+  const recommendedSettings = extractCreatorRecommendedPreset(modelDescription, v.description || '', {
+    name: modelName || v.name,
+    baseModel: v.baseModel,
+    fileName: primaryFile?.name,
+  });
   return {
     id: v.id,
     name: v.name,
@@ -239,6 +255,7 @@ function normalizeVersion(v) {
       ? Math.round(primaryFile.sizeKB / 1024)
       : null,
     fileName: primaryFile?.name || null,
+    recommendedSettings,
     images: (v.images || []).slice(0, 6).map(img => ({
       url: getImageUrl(img.url, 512),
       nsfwLevel: img.nsfwLevel || 1,

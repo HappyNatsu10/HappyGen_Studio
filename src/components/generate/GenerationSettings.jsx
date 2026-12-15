@@ -1,8 +1,9 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Zap, Sparkles, Crown, HelpCircle, Save, CheckCircle2 } from 'lucide-react';
+import { Zap, Sparkles, Crown, HelpCircle, Save, CheckCircle2, Check, Bookmark, Sliders, Trash2 } from 'lucide-react';
 import Tooltip from '../common/Tooltip';
 import CustomSelect from '../common/CustomSelect';
+import { isFlowMatchingModel, formatPresetSummary, presetsMatch } from '../../utils/modelPresets';
 
 const ASPECT_RATIO_GROUPS = [
   {
@@ -92,42 +93,184 @@ export default function GenerationSettings({
   autoFaceFix,
   setAutoFaceFix,
   baseModel,
-  hasCustomProfile,
+  savedProfile,
+  creatorPreset,
+  standardPreset,
+  onApplyPreset,
   onSaveProfile,
+  onDeleteProfile,
 }) {
   const { t } = useTranslation();
   const [justSaved, setJustSaved] = React.useState(false);
-  
-  const isFlowMatching = baseModel && (
-    (baseModel.name || "").toLowerCase().includes('flux') || 
-    (baseModel.name || "").toLowerCase().includes('anima') || 
-    (baseModel.version?.baseModel || "").toLowerCase().includes('flux')
-  );
+
+  const isFlowMatching = isFlowMatchingModel(baseModel);
+  const currentSettings = { steps, cfg, sampler, schedule };
+
+  const isSavedActive = savedProfile ? presetsMatch(currentSettings, savedProfile, isFlowMatching) : false;
+  const isCreatorActive = creatorPreset ? presetsMatch(currentSettings, creatorPreset, isFlowMatching) : false;
+  const isStandardActive = standardPreset ? presetsMatch(currentSettings, standardPreset, isFlowMatching) : false;
+
+  const activeBadge = isSavedActive
+    ? t('generate.presetSavedBadge', 'Saved')
+    : isCreatorActive
+      ? t('generate.presetCreatorBadge', 'Creator Recommended')
+      : isStandardActive
+        ? t('generate.presetStandardBadge', 'Standard')
+        : t('generate.presetModifiedBadge', 'Modified');
 
   const handleSave = () => {
-    onSaveProfile();
+    onSaveProfile?.();
     setJustSaved(true);
     setTimeout(() => setJustSaved(false), 2000);
   };
 
+  const presetRows = [
+    savedProfile && {
+      key: 'saved',
+      title: t('generate.savedPreset', 'Saved'),
+      icon: Bookmark,
+      preset: savedProfile,
+      isActive: isSavedActive,
+      canDelete: true,
+    },
+    creatorPreset && {
+      key: 'creator',
+      title: t('generate.creatorRecommended', 'Creator Recommended'),
+      icon: Sparkles,
+      preset: creatorPreset,
+      isActive: isCreatorActive,
+      canDelete: false,
+    },
+    standardPreset && {
+      key: 'standard',
+      title: standardPreset.label || t('generate.standardPreset', 'Standard'),
+      icon: Sliders,
+      preset: standardPreset,
+      isActive: isStandardActive && !isSavedActive && !isCreatorActive,
+      canDelete: false,
+    },
+  ].filter(Boolean);
+
   return (
     <div className="space-y-4">
       {baseModel && (
-        <div className="bg-[var(--surface-0)] border border-[var(--border-subtle)] rounded-xl p-3 flex items-center justify-between">
-          <div className="flex flex-col">
-            <span className="text-[12px] font-semibold text-[var(--text-primary)] truncate max-w-[200px]">{baseModel.name}</span>
-            <span className="text-[10px] text-[var(--text-secondary)]">{hasCustomProfile ? t('generate.customSettings', 'Using Custom Settings') : t('generate.standardSettings', 'Using Standard Settings')}</span>
+        <div className="bg-[var(--surface-0)] border border-[var(--border-subtle)] rounded-xl p-3 space-y-2.5">
+          {/* Header Row */}
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="text-[12px] font-semibold text-[var(--text-primary)] truncate">
+                  {baseModel.name}
+                </span>
+                <span
+                  className="shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded-md border"
+                  style={{
+                    backgroundColor: 'var(--surface-2)',
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--text-secondary)',
+                  }}
+                >
+                  {activeBadge}
+                </span>
+              </div>
+              <p className="text-[10px] text-[var(--text-tertiary)] mt-0.5">
+                {t('generate.modelPresetsHint', 'Pick a preset below or save your current settings for this model.')}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={justSaved}
+              className={`shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium transition-all cursor-pointer ${
+                justSaved
+                  ? 'bg-green-500/20 text-green-500 border border-green-500/30'
+                  : 'bg-[var(--surface-1)] hover:bg-[var(--surface-2)] text-[var(--accent)] border border-[var(--border-subtle)]'
+              }`}
+              title={t('generate.saveCurrentTooltip', 'Save current Sampler, Schedule, Steps, and CFG for this model')}
+            >
+              {justSaved ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Save className="w-3.5 h-3.5" />}
+              {justSaved
+                ? t('generate.saved', 'Saved!')
+                : savedProfile
+                  ? t('generate.updateSaved', 'Update Saved')
+                  : t('generate.saveSettings', 'Save Current')}
+            </button>
           </div>
-          <button
-            onClick={handleSave}
-            disabled={justSaved}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-medium transition-all ${
-              justSaved ? 'bg-green-500/20 text-green-500 border border-green-500/30' : 'bg-[var(--surface-1)] hover:bg-[var(--surface-2)] text-[var(--accent)] border border-[var(--border-subtle)]'
-            }`}
-          >
-            {justSaved ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Save className="w-3.5 h-3.5" />}
-            {justSaved ? t('generate.saved', 'Saved!') : t('generate.saveDefault', 'Save as Default')}
-          </button>
+
+          {/* Clickable Preset Picker */}
+          {presetRows.length > 0 && (
+            <div className="space-y-1.5">
+              {presetRows.map((row) => {
+                const Icon = row.icon;
+                return (
+                  <div
+                    key={row.key}
+                    onClick={() => onApplyPreset?.(row.preset)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onApplyPreset?.(row.preset);
+                      }
+                    }}
+                    className={`group flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg border transition-all cursor-pointer ${
+                      row.isActive
+                        ? 'border-[var(--accent)] bg-[var(--surface-2)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--surface-1)] hover:bg-[var(--surface-2)]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
+                      <Icon
+                        className="w-3.5 h-3.5 shrink-0"
+                        style={{
+                          color: row.isActive
+                            ? 'var(--accent)'
+                            : row.key === 'creator'
+                              ? '#a855f7'
+                              : 'var(--text-tertiary)',
+                        }}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[11px] font-semibold text-[var(--text-primary)] truncate">
+                            {row.title}
+                          </span>
+                        </div>
+                        <div className="text-[10px] font-mono text-[var(--text-secondary)] truncate">
+                          {formatPresetSummary(row.preset, isFlowMatching)}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1 shrink-0">
+                      {row.isActive && (
+                        <span
+                          className="w-4 h-4 rounded-full flex items-center justify-center"
+                          style={{ backgroundColor: 'var(--accent)', color: '#fff' }}
+                        >
+                          <Check className="w-2.5 h-2.5" />
+                        </span>
+                      )}
+                      {row.canDelete && onDeleteProfile && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDeleteProfile();
+                          }}
+                          className="p-1 rounded hover:bg-red-500/15 text-[var(--text-tertiary)] hover:text-red-400 transition-colors cursor-pointer"
+                          title={t('generate.deleteSavedPreset', 'Remove saved preset')}
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 
@@ -208,10 +351,10 @@ export default function GenerationSettings({
       {!isFlowMatching && (
         <div className="flex flex-col sm:flex-row gap-4">
           <div className="flex-1">
-            <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5 mb-2">
+            <label className="text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1.5 mb-2">
               {t('generate.samplingMethod', 'Sampler')}
               <Tooltip text={t('generate.samplingTooltip', 'The algorithm used to denoise the image. (2x) samplers run twice per step and take twice as long.')}>
-                <HelpCircle className="w-3.5 h-3.5 text-slate-500 cursor-help" />
+                <HelpCircle className="w-3.5 h-3.5 text-[var(--text-tertiary)] cursor-help" />
               </Tooltip>
             </label>
             <CustomSelect
@@ -221,10 +364,10 @@ export default function GenerationSettings({
             />
           </div>
           <div className="flex-1">
-            <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5 mb-2">
+            <label className="text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1.5 mb-2">
               {t('generate.schedule', 'Schedule')}
               <Tooltip position="right" text={t('generate.scheduleTooltip', 'The math spacing for steps (Sigma schedule). Karras is highly recommended for realistic models.')}>
-                <HelpCircle className="w-3.5 h-3.5 text-slate-500 cursor-help" />
+                <HelpCircle className="w-3.5 h-3.5 text-[var(--text-tertiary)] cursor-help" />
               </Tooltip>
             </label>
             <CustomSelect

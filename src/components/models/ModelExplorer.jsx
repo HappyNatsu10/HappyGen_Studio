@@ -41,7 +41,17 @@ export default function ModelExplorer(props) {
   const { setBaseModel: storeSetBaseModel, addLora: storeAddLora } = useModelStore();
 
   const {
-    onSelectBaseModel = (model) => storeSetBaseModel({ id: model.id, name: model.name, thumbnailUrl: model.thumbnailUrl, version: model.selectedVersion || model.version }),
+    onSelectBaseModel = (model) => {
+      const chosenVer = model.selectedVersion || model.version;
+      storeSetBaseModel({
+        id: model.id,
+        name: model.name,
+        thumbnailUrl: model.thumbnailUrl,
+        version: chosenVer,
+        recommendedSettings: chosenVer?.recommendedSettings || model.recommendedSettings || null,
+        recommendedSettingsChecked: true,
+      });
+    },
     onAddLora = storeAddLora,
     isAdultMode = storeIsAdultMode,
     isModal = false,

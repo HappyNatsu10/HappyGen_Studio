@@ -96,11 +96,14 @@ export default function ModelSelectionModal() {
             forcedType={intent === 'lora' ? 'LORA' : (intent === 'embedding' ? 'TextualInversion' : 'Checkpoint')}
             allowedTypes={intent === 'lora' ? ['LORA', 'LoCon', 'DoRA'] : null}
             onSelectBaseModel={(model) => {
+              const chosenVer = model.selectedVersion || model.version;
               setBaseModel({
                 id: model.id,
                 name: model.name,
                 thumbnailUrl: model.thumbnailUrl,
-                version: model.selectedVersion || model.version,
+                version: chosenVer,
+                recommendedSettings: chosenVer?.recommendedSettings || model.recommendedSettings || null,
+                recommendedSettingsChecked: true,
               });
               onClose();
             }}
