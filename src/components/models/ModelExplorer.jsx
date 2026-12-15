@@ -46,7 +46,8 @@ export default function ModelExplorer(props) {
     isAdultMode = storeIsAdultMode,
     isModal = false,
     forcedBaseModel = null,
-    forcedType = null
+    forcedType = null,
+    allowedTypes = null,
   } = props;
   const [activeTab, setActiveTab] = useState('Search'); // 'Search' | 'Favourites' | 'Recent'
   const [query, setQuery] = useState('');
@@ -345,13 +346,17 @@ export default function ModelExplorer(props) {
               <span className="text-[11px] font-medium mr-1" style={{ color: 'var(--text-tertiary)' }}>
                 <Filter className="inline w-3 h-3 mr-1" />{t('explorer.type', 'Type:')}
               </span>
-              {TYPE_FILTERS.map(t_val => (
+              {TYPE_FILTERS.map(t_val => {
+                const isTypeDisabled = allowedTypes
+                  ? !allowedTypes.includes(t_val)
+                  : !!forcedType;
+                return (
                 <button
                   key={t_val}
-                  onClick={() => setTypeFilter(t_val)}
+                  onClick={() => !isTypeDisabled && setTypeFilter(t_val)}
                   className={`chip ${typeFilter === t_val ? 'active' : ''}`}
-                  disabled={!!forcedType}
-                  style={{ opacity: forcedType && typeFilter !== t_val ? 0.5 : 1, cursor: forcedType ? 'not-allowed' : 'pointer' }}
+                  disabled={isTypeDisabled}
+                  style={{ opacity: isTypeDisabled && typeFilter !== t_val ? 0.5 : 1, cursor: isTypeDisabled ? 'not-allowed' : 'pointer' }}
                 >
                   {t_val === 'All'
                     ? t('explorer.all', 'All')
@@ -363,9 +368,10 @@ export default function ModelExplorer(props) {
                           ? t('explorer.checkpoint', 'Checkpoint')
                           : t_val}
                 </button>
-              ))}
+                );
+              })}
 
-              {!forcedBaseModel && (
+              {(!forcedBaseModel || forcedBaseModel === 'All') && (
                 <div className="flex items-center gap-2 ml-3">
                   <span className="text-[11px] font-medium" style={{ color: 'var(--text-tertiary)' }}>{t('explorer.base', 'Base:')}</span>
                   <CustomSelect

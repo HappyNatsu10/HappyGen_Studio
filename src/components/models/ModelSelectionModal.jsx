@@ -92,8 +92,9 @@ export default function ModelSelectionModal() {
         <div className="flex-1 overflow-hidden flex relative rounded-b-2xl">
           <ModelExplorer
             isAdultMode={isAdultMode}
-            forcedBaseModel={forcedBaseModel}
+            forcedBaseModel={forcedBaseModel === 'All' ? null : forcedBaseModel}
             forcedType={intent === 'lora' ? 'LORA' : (intent === 'embedding' ? 'TextualInversion' : 'Checkpoint')}
+            allowedTypes={intent === 'lora' ? ['LORA', 'LoCon', 'DoRA'] : null}
             onSelectBaseModel={(model) => {
               setBaseModel({
                 id: model.id,
