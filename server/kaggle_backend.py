@@ -12,8 +12,8 @@ from fastapi.middleware.cors import CORSMiddleware
 # Write the worker code to a file
 with open("worker.py", "w", encoding="utf-8") as f:
     f.write("""import os
+os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 import subprocess
-import os
 import torch
 if torch.cuda.is_available():
     torch.backends.cuda.matmul.allow_tf32 = True
@@ -439,6 +439,9 @@ def _build_controlnet_pipe_and_kwargs(base_pipe, cn_cfg, width, height, warnings
         ctrl_img = _preprocess_controlnet_image(raw_img, mode=mode, width=w, height=h)
 
     cache_dir = CACHE_DIR if globals().get('CACHE_DIR') else None
+    gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
 
     if is_sdxl:
         if mode == "tile":
@@ -450,7 +453,8 @@ def _build_controlnet_pipe_and_kwargs(base_pipe, cn_cfg, width, height, warnings
                     torch_dtype=torch.float16,
                     use_safetensors=True,
                     cache_dir=cache_dir,
-                ).to("cuda")
+                )
+            _controlnet_tile_sdxl = _controlnet_tile_sdxl.to("cuda")
             pipe_cls = StableDiffusionXLControlNetImg2ImgPipeline if is_img2img else StableDiffusionXLControlNetPipeline
             cn_pipe = pipe_cls(
                 vae=base_pipe.vae,
@@ -483,7 +487,8 @@ def _build_controlnet_pipe_and_kwargs(base_pipe, cn_cfg, width, height, warnings
                 torch_dtype=torch.float16,
                 use_safetensors=True,
                 cache_dir=cache_dir,
-            ).to("cuda")
+            )
+        _controlnet_union_sdxl = _controlnet_union_sdxl.to("cuda")
 
         UNION_MODE_MAP = {
             "openpose": 0,
@@ -534,8 +539,9 @@ def _build_controlnet_pipe_and_kwargs(base_pipe, cn_cfg, width, height, warnings
             repo_id,
             torch_dtype=torch.float16,
             cache_dir=cache_dir,
-        ).to("cuda")
+        )
         _controlnet_sd15_mode = mode
+    _controlnet_sd15 = _controlnet_sd15.to("cuda")
 
     pipe_cls = StableDiffusionControlNetImg2ImgPipeline if is_img2img else StableDiffusionControlNetPipeline
     cn_pipe = pipe_cls(
@@ -556,6 +562,72 @@ def _build_controlnet_pipe_and_kwargs(base_pipe, cn_cfg, width, height, warnings
         "control_guidance_start": guidance_start,
         "control_guidance_end": guidance_end,
     }
+
+def _offload_controlnets_to_cpu():
+    global _controlnet_union_sdxl, _controlnet_tile_sdxl, _controlnet_sd15
+    for _cn in (_controlnet_union_sdxl, _controlnet_tile_sdxl, _controlnet_sd15):
+        if _cn is not None:
+            try:
+                _cn.to("cpu")
+            except Exception:
+                pass
+
+def _run_controlnet_pipe_vram_safe(cn_pipe, kwargs):
+    total_vram_gb = (
+        torch.cuda.get_device_properties(0).total_memory / (1024 ** 3)
+        if torch.cuda.is_available() else 99.0
+    )
+    try:
+        if hasattr(cn_pipe, "enable_vae_tiling"):
+            cn_pipe.enable_vae_tiling()
+        if hasattr(cn_pipe, "enable_vae_slicing"):
+            cn_pipe.enable_vae_slicing()
+        if total_vram_gb < 20.0 and hasattr(cn_pipe, "enable_attention_slicing"):
+            cn_pipe.enable_attention_slicing()
+    except Exception:
+        pass
+
+    if total_vram_gb >= 20.0:
+        return cn_pipe(**kwargs).images[0]
+
+    # On <20 GB GPUs (e.g. T4 15 GB), denoise to latents, move ControlNet (~2.5 GB)
+    # to CPU RAM before VAE decode so high-res Hires. fix decoding never OOMs.
+    call_kwargs = dict(kwargs)
+    call_kwargs["output_type"] = "latent"
+    try:
+        latents = cn_pipe(**call_kwargs).images
+    finally:
+        _offload_controlnets_to_cpu()
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+
+    vae = cn_pipe.vae
+    needs_upcasting = (vae.dtype == torch.float16 and getattr(vae.config, "force_upcast", False))
+    if needs_upcasting:
+        cn_pipe.upcast_vae()
+        latents = latents.to(next(iter(vae.post_quant_conv.parameters())).dtype)
+    else:
+        latents = latents.to(vae.dtype)
+
+    has_latents_mean = hasattr(vae.config, "latents_mean") and vae.config.latents_mean is not None
+    has_latents_std = hasattr(vae.config, "latents_std") and vae.config.latents_std is not None
+    if has_latents_mean and has_latents_std:
+        latents_mean = torch.tensor(vae.config.latents_mean).view(1, 4, 1, 1).to(latents.device, latents.dtype)
+        latents_std = torch.tensor(vae.config.latents_std).view(1, 4, 1, 1).to(latents.device, latents.dtype)
+        latents = latents * latents_std / vae.config.scaling_factor + latents_mean
+    else:
+        latents = latents / vae.config.scaling_factor
+
+    decoded = vae.decode(latents, return_dict=False)[0]
+    if needs_upcasting:
+        vae.to(dtype=torch.float16)
+    image = cn_pipe.image_processor.postprocess(decoded, output_type="pil")[0]
+    del latents, decoded
+    gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+    return image
 
 @app.post("/sdapi/v1/controlnet/preprocess")
 def controlnet_preprocess(req: ControlNetPreprocessRequest):
@@ -1486,7 +1558,7 @@ def _do_txt2img(req: Txt2ImgRequest):
             cn_pipe, cn_kwargs = _build_controlnet_pipe_and_kwargs(pipe, getattr(req, 'controlnet', None), req.width, req.height, warnings)
             if cn_pipe is not None:
                 kwargs.update(cn_kwargs)
-                image = cn_pipe(**kwargs).images[0]
+                image = _run_controlnet_pipe_vram_safe(cn_pipe, kwargs)
             else:
                 image = pipe(**kwargs).images[0]
 
@@ -1703,7 +1775,7 @@ def _do_img2img(req: Img2ImgRequest):
                     )
                 if cn_pipe is not None:
                     kwargs.update(cn_kwargs)
-                    image = cn_pipe(**kwargs).images[0]
+                    image = _run_controlnet_pipe_vram_safe(cn_pipe, kwargs)
                 else:
                     image = active_pipe(**kwargs).images[0]
         if loaded_adapters:
