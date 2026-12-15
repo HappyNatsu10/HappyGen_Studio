@@ -22,7 +22,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import List, Optional, Union
 import uvicorn
-from pycloudflared import try_cloudflare
 import requests
 import gc
 import sys
@@ -2261,23 +2260,106 @@ async def face_fix(req: FaceFixRequest):
         yield json.dumps(result).encode('utf-8')
     return StreamingResponse(generate_with_keepalive(), media_type="application/json", headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"})
 
-threading.Thread(target=lambda: uvicorn.run(app, host="0.0.0.0", port=8000, log_level="warning"), daemon=True).start()
-time.sleep(2)
-import os
-os.system("pkill -f cloudflared")
-time.sleep(2)
-try:
-    tunnel = try_cloudflare(port=8000)
-    print(f"\n🎉 COPY THIS URL: {tunnel.tunnel}\n", flush=True)
-except Exception as e:
-    print("Cloudflared failed. Trying alternative tunnel (LocalTunnel)...")
-    import subprocess
-    os.system("npm install -g localtunnel > /dev/null 2>&1")
-    p = subprocess.Popen(["lt", "--port", "8000"], stdout=subprocess.PIPE)
-    url = p.stdout.readline().decode().strip().split("is: ")[1]
+def _wait_for_local_server(port=8000, timeout_sec=15):
+    import urllib.request
+    deadline = time.time() + timeout_sec
+    while time.time() < deadline:
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=2) as r:
+                if r.status == 200:
+                    return True
+        except Exception:
+            time.sleep(0.5)
+    return False
+
+def _verify_tunnel_url(url, timeout_sec=22):
+    import urllib.request
+    deadline = time.time() + timeout_sec
+    while time.time() < deadline:
+        try:
+            req = urllib.request.Request(
+                f"{url.rstrip('/')}/",
+                headers={
+                    "User-Agent": "HappyGen-HealthCheck/2.1",
+                    "Bypass-Tunnel-Reminder": "true",
+                },
+            )
+            with urllib.request.urlopen(req, timeout=4) as r:
+                if r.status < 500:
+                    return True
+        except Exception:
+            time.sleep(1.5)
+    return False
+
+def _start_localtunnel(port=8000):
+    os.system("pkill -f 'lt --port' 2>/dev/null")
+    if os.system("command -v lt >/dev/null 2>&1") != 0:
+        print("Installing LocalTunnel...", flush=True)
+        os.system("npm install -g localtunnel > /dev/null 2>&1")
+    p = subprocess.Popen(["lt", "--port", str(port)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    url = None
+    deadline = time.time() + 25
+    while time.time() < deadline:
+        line = p.stdout.readline().decode("utf-8", errors="replace").strip()
+        if not line:
+            if p.poll() is not None:
+                break
+            continue
+        if "your url is:" in line.lower():
+            url = line.split("is:")[-1].strip()
+            break
+    if not url:
+        raise RuntimeError("LocalTunnel failed to produce a public URL.")
     print(f"\n🎉 COPY THIS URL: {url}\n", flush=True)
-    print("⚠️ NOTE: LocalTunnel requires you to enter the Colab IP on first visit.")
-    print("Go to this URL to find your Colab IP: https://ipv4.icanhazip.com/")
+    try:
+        ip = requests.get("https://ipv4.icanhazip.com/", timeout=5).text.strip()
+        print(f"🔑 LocalTunnel Password (Colab IP): {ip}", flush=True)
+    except Exception:
+        print("Go to https://ipv4.icanhazip.com/ if LocalTunnel asks for a password.", flush=True)
+    return url, p
+
+def _start_verified_tunnel(port=8000):
+    provider = os.environ.get("HAPPYGEN_TUNNEL", "auto").strip().lower()
+    os.system("pkill -f cloudflared 2>/dev/null")
+    time.sleep(1)
+
+    if provider in ("auto", "cloudflare"):
+        try:
+            from pycloudflared import try_cloudflare as _try_cf
+        except ImportError:
+            print("Installing pycloudflared...", flush=True)
+            os.system("pip install -q pycloudflared")
+            try:
+                from pycloudflared import try_cloudflare as _try_cf
+            except ImportError:
+                _try_cf = None
+
+        if _try_cf is not None:
+            for attempt in range(1, 3):
+                try:
+                    os.system("pkill -f cloudflared 2>/dev/null")
+                    time.sleep(1)
+                    print(f"Starting Cloudflare tunnel (attempt {attempt}/2)...", flush=True)
+                    tunnel = _try_cf(port=port)
+                    url = tunnel.tunnel
+                    print(f"Verifying DNS & connectivity for {url}...", flush=True)
+                    if _verify_tunnel_url(url, timeout_sec=22):
+                        print(f"\n🎉 COPY THIS URL: {url}\n", flush=True)
+                        return url, tunnel
+                    print(f"⚠️ Cloudflare URL {url} did not resolve in time (NXDOMAIN / rate-limited).", flush=True)
+                except Exception as e:
+                    print(f"⚠️ Cloudflare attempt {attempt} failed: {e}", flush=True)
+            if provider == "cloudflare":
+                print("❌ Cloudflare failed after 2 attempts. Falling back to LocalTunnel...", flush=True)
+        else:
+            print("⚠️ pycloudflared unavailable. Falling back to LocalTunnel...", flush=True)
+
+    print("Starting LocalTunnel...", flush=True)
+    return _start_localtunnel(port=port)
+
+threading.Thread(target=lambda: uvicorn.run(app, host="0.0.0.0", port=8000, log_level="warning"), daemon=True).start()
+_wait_for_local_server(8000, timeout_sec=15)
+_active_tunnel_url, _active_tunnel_handle = _start_verified_tunnel(port=8000)
 
 # Keep server and tunnel alive
 while True:
