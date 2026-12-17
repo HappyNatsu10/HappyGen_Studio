@@ -1633,30 +1633,63 @@ async def txt2img(req: Txt2ImgRequest):
 def _anima_img2img(pipe, prompt, negative_prompt, init_image, strength, num_inference_steps, guidance_scale, generator, mask_image=None):
     device = pipe._execution_device
     transformer_dtype = pipe.transformer.dtype
-    
+
+    import math
     import numpy as np
     import torch
-    
+    import PIL
+
+    total_vram_gb = (
+        torch.cuda.get_device_properties(0).total_memory / (1024 ** 3)
+        if torch.cuda.is_available() else 99.0
+    )
+    low_vram = total_vram_gb < 24.0
+
     image = init_image.convert("RGB")
-    image_np = np.array(image).astype(np.float32) / 255.0
-    image_tensor = torch.from_numpy(image_np).permute(2, 0, 1).unsqueeze(0).to(device, dtype=pipe.vae.dtype)
-    image_tensor = image_tensor * 2.0 - 1.0
+    orig_w, orig_h = image.size
+    work_mask = mask_image
+
+    # On <24 GB GPUs (e.g. T4 15 GB, which runs bfloat16 attention in O(N^2) math SDPA),
+    # capping the DiT pass to ~1.57M pixels (e.g. 1536x1024) keeps attention under ~1.2 GiB
+    # instead of exploding to 6+ GiB during 2x Hires. fix, then upscales cleanly to target size.
+    max_anima_pixels = 1536 * 1024
+    if low_vram and (orig_w * orig_h) > max_anima_pixels:
+        scale_down = math.sqrt(max_anima_pixels / float(orig_w * orig_h))
+        work_w = max(256, int(round((orig_w * scale_down) / 16.0)) * 16)
+        work_h = max(256, int(round((orig_h * scale_down) / 16.0)) * 16)
+        print(f"Anima low-VRAM Img2Img/Hires cap: running DiT at {work_w}x{work_h} (target {orig_w}x{orig_h}) on {total_vram_gb:.1f}GB GPU")
+        image = image.resize((work_w, work_h), PIL.Image.Resampling.LANCZOS)
+        if work_mask is not None:
+            work_mask = work_mask.resize((work_w, work_h), PIL.Image.Resampling.LANCZOS)
+
+    # Ensure text_encoder is on device for encode_prompt, then offload it to CPU before DiT denoising on <24 GB GPUs
+    offloaded_te = False
+    if hasattr(pipe, "text_encoder") and pipe.text_encoder is not None:
+        try:
+            pipe.text_encoder.to(device)
+        except Exception:
+            pass
+
+    prompt_embeds, negative_prompt_embeds = pipe.encode_prompt(
+        prompt=prompt, negative_prompt=negative_prompt, do_classifier_free_guidance=True,
+        num_images_per_prompt=1, device=device
+    )
+
+    if low_vram and hasattr(pipe, "text_encoder") and pipe.text_encoder is not None:
+        try:
+            pipe.text_encoder.to("cpu")
+            offloaded_te = True
+            gc.collect()
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+        except Exception:
+            pass
+
     try:
-        scale = pipe.vae.config.get("scaling_factor", 0.13025) if hasattr(pipe.vae.config, "get") else getattr(pipe.vae.config, "scaling_factor", 0.13025)
-        shift = pipe.vae.config.get("shift_factor", 0.0) if hasattr(pipe.vae.config, "get") else getattr(pipe.vae.config, "shift_factor", 0.0)
-        latents = pipe.vae.encode(image_tensor).latent_dist.sample(generator=generator)
-        if hasattr(pipe.vae.config, "latents_mean") and getattr(pipe.vae.config, "latents_mean", None) is not None:
-            l_mean = torch.tensor(pipe.vae.config.latents_mean).to(latents.device, latents.dtype)
-            l_std = torch.tensor(pipe.vae.config.latents_std).to(latents.device, latents.dtype)
-            for _ in range(latents.ndim - 2):
-                l_mean = l_mean.unsqueeze(-1)
-                l_std = l_std.unsqueeze(-1)
-            latents = (latents - l_mean) / l_std
-        else:
-            latents = (latents - shift) * scale
-    except Exception as e:
-        if "expected 5" in str(e) or "5D" in str(e):
-            image_tensor = image_tensor.unsqueeze(2)
+        image_np = np.array(image).astype(np.float32) / 255.0
+        image_tensor = torch.from_numpy(image_np).permute(2, 0, 1).unsqueeze(0).to(device, dtype=pipe.vae.dtype)
+        image_tensor = image_tensor * 2.0 - 1.0
+        try:
             scale = pipe.vae.config.get("scaling_factor", 0.13025) if hasattr(pipe.vae.config, "get") else getattr(pipe.vae.config, "scaling_factor", 0.13025)
             shift = pipe.vae.config.get("shift_factor", 0.0) if hasattr(pipe.vae.config, "get") else getattr(pipe.vae.config, "shift_factor", 0.0)
             latents = pipe.vae.encode(image_tensor).latent_dist.sample(generator=generator)
@@ -1669,113 +1702,137 @@ def _anima_img2img(pipe, prompt, negative_prompt, init_image, strength, num_infe
                 latents = (latents - l_mean) / l_std
             else:
                 latents = (latents - shift) * scale
-        else:
-            raise e
-    
-    clean_latents = latents.clone()
-    
-    mask_tensor = None
-    if mask_image is not None:
-        mask_np = np.array(mask_image.convert("L")).astype(np.float32) / 255.0
-        mask_tensor = torch.from_numpy(mask_np).unsqueeze(0).unsqueeze(0).to(device, dtype=transformer_dtype)
-        import torch.nn.functional as F
-        if latents.ndim == 5:
-            mask_tensor = mask_tensor.unsqueeze(2)
-            mask_tensor = F.interpolate(mask_tensor, size=(latents.shape[2], latents.shape[3], latents.shape[4]), mode="trilinear", align_corners=False)
-        else:
-            mask_tensor = F.interpolate(mask_tensor, size=(latents.shape[2], latents.shape[3]), mode="bilinear", align_corners=False)
-    
-    pipe.scheduler.set_timesteps(num_inference_steps, device=device)
-    timesteps = pipe.scheduler.timesteps
-    
-    init_step = int(num_inference_steps * (1 - strength))
-    init_step = max(0, min(init_step, num_inference_steps - 1))
-    timesteps = timesteps[init_step:]
-    
-    noise = torch.randn_like(latents, generator=generator)
-    if hasattr(pipe.scheduler, "scale_noise"):
-        latent_timestep = timesteps[:1].repeat(latents.shape[0])
-        latents = pipe.scheduler.scale_noise(latents, latent_timestep, noise)
-    else:
-        sigma = pipe.scheduler.sigmas[init_step]
-        latents = latents * (1.0 - sigma) + noise * sigma
-        
-    prompt_embeds, negative_prompt_embeds = pipe.encode_prompt(
-        prompt=prompt, negative_prompt=negative_prompt, do_classifier_free_guidance=True, 
-        num_images_per_prompt=1, device=device
-    )
-    
-    padding_mask = latents.new_zeros(1, 1, latents.shape[-2], latents.shape[-1], dtype=transformer_dtype)
-    
-    with pipe.progress_bar(total=len(timesteps)) as progress_bar:
-        for i, t in enumerate(timesteps):
-            sigma = pipe.scheduler.sigmas[i + init_step]
-            timestep = sigma.expand(latents.shape[0]).to(transformer_dtype)
-            
-            latent_model_input = latents.to(transformer_dtype)
-            use_cfg = guidance_scale > 1.0
-            velocity = pipe.transformer(
-                hidden_states=latent_model_input, timestep=timestep,
-                encoder_hidden_states=prompt_embeds, padding_mask=padding_mask, return_dict=False
-            )[0].float()
-            
-            if use_cfg:
-                velocity_uncond = pipe.transformer(
-                    hidden_states=latent_model_input, timestep=timestep,
-                    encoder_hidden_states=negative_prompt_embeds, padding_mask=padding_mask, return_dict=False
-                )[0].float()
-                velocity = velocity_uncond + guidance_scale * (velocity - velocity_uncond)
-            
-            latents = pipe.scheduler.step(velocity, t, latents, return_dict=False)[0]
-            
-            if mask_tensor is not None:
-                if (i + 1) < len(timesteps):
-                    if hasattr(pipe.scheduler, "scale_noise"):
-                        next_t = timesteps[i + 1]
-                        latent_timestep_next = next_t.repeat(latents.shape[0]).to(device) if next_t.dim() == 0 else next_t.clone().detach().to(device).repeat(latents.shape[0])
-                        bg_at_next = pipe.scheduler.scale_noise(clean_latents, latent_timestep_next, noise)
-                    else:
-                        sigma_next = pipe.scheduler.sigmas[i + init_step + 1] if (i + init_step + 1) < len(pipe.scheduler.sigmas) else 0.0
-                        bg_at_next = clean_latents * (1.0 - sigma_next) + noise * sigma_next
+        except Exception as e:
+            if "expected 5" in str(e) or "5D" in str(e):
+                image_tensor = image_tensor.unsqueeze(2)
+                scale = pipe.vae.config.get("scaling_factor", 0.13025) if hasattr(pipe.vae.config, "get") else getattr(pipe.vae.config, "scaling_factor", 0.13025)
+                shift = pipe.vae.config.get("shift_factor", 0.0) if hasattr(pipe.vae.config, "get") else getattr(pipe.vae.config, "shift_factor", 0.0)
+                latents = pipe.vae.encode(image_tensor).latent_dist.sample(generator=generator)
+                if hasattr(pipe.vae.config, "latents_mean") and getattr(pipe.vae.config, "latents_mean", None) is not None:
+                    l_mean = torch.tensor(pipe.vae.config.latents_mean).to(latents.device, latents.dtype)
+                    l_std = torch.tensor(pipe.vae.config.latents_std).to(latents.device, latents.dtype)
+                    for _ in range(latents.ndim - 2):
+                        l_mean = l_mean.unsqueeze(-1)
+                        l_std = l_std.unsqueeze(-1)
+                    latents = (latents - l_mean) / l_std
                 else:
-                    bg_at_next = clean_latents
-                    
-                latents = latents * mask_tensor + bg_at_next * (1.0 - mask_tensor)
-            progress_bar.update()
-            
-    if hasattr(pipe.vae.config, "latents_mean") and pipe.vae.config.latents_mean is not None:
-        latents_mean = torch.tensor(pipe.vae.config.latents_mean).to(latents.device, latents.dtype)
-        latents_std = torch.tensor(pipe.vae.config.latents_std).to(latents.device, latents.dtype)
-        for _ in range(latents.ndim - 2):
-            latents_mean = latents_mean.unsqueeze(-1)
-            latents_std = latents_std.unsqueeze(-1)
-        latents = (latents * latents_std) + latents_mean
-    else:
-        scale_dec = pipe.vae.config.get("scaling_factor", 0.13025) if hasattr(pipe.vae.config, "get") else getattr(pipe.vae.config, "scaling_factor", 0.13025)
-        shift_dec = pipe.vae.config.get("shift_factor", 0.0) if hasattr(pipe.vae.config, "get") else getattr(pipe.vae.config, "shift_factor", 0.0)
-        latents = (latents / scale_dec) + shift_dec
-        
-    image = pipe.vae.decode(latents.to(pipe.vae.dtype), return_dict=False)[0]
-    
-    if hasattr(pipe, "image_processor"):
-        image = pipe.image_processor.postprocess(image, output_type="pil")
-        final_pil = image[0]
-    elif hasattr(pipe, "video_processor"):
-        video = pipe.video_processor.postprocess_video(image, output_type="pil")
-        final_pil = video[0][0]
-    else:
-        image = (image / 2 + 0.5).clamp(0, 1)
-        image = image.cpu().permute(0, 2, 3, 1).float().numpy()
-        import PIL
-        final_pil = PIL.Image.fromarray((image[0] * 255).astype(np.uint8))
-        
-    if mask_image is not None:
-        import PIL
-        mask_image_resized = mask_image.convert("L").resize(final_pil.size, PIL.Image.Resampling.LANCZOS)
-        orig_image_resized = init_image.convert("RGB").resize(final_pil.size, PIL.Image.Resampling.LANCZOS)
-        final_pil = PIL.Image.composite(final_pil, orig_image_resized, mask_image_resized)
-        
-    return final_pil
+                    latents = (latents - shift) * scale
+            else:
+                raise e
+        del image_tensor
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+
+        clean_latents = latents.clone() if work_mask is not None else None
+
+        mask_tensor = None
+        if work_mask is not None:
+            mask_np = np.array(work_mask.convert("L")).astype(np.float32) / 255.0
+            mask_tensor = torch.from_numpy(mask_np).unsqueeze(0).unsqueeze(0).to(device, dtype=transformer_dtype)
+            import torch.nn.functional as F
+            if latents.ndim == 5:
+                mask_tensor = mask_tensor.unsqueeze(2)
+                mask_tensor = F.interpolate(mask_tensor, size=(latents.shape[2], latents.shape[3], latents.shape[4]), mode="trilinear", align_corners=False)
+            else:
+                mask_tensor = F.interpolate(mask_tensor, size=(latents.shape[2], latents.shape[3]), mode="bilinear", align_corners=False)
+
+        pipe.scheduler.set_timesteps(num_inference_steps, device=device)
+        timesteps = pipe.scheduler.timesteps
+
+        init_step = int(num_inference_steps * (1 - strength))
+        init_step = max(0, min(init_step, num_inference_steps - 1))
+        timesteps = timesteps[init_step:]
+
+        noise = torch.randn_like(latents, generator=generator)
+        if hasattr(pipe.scheduler, "scale_noise"):
+            latent_timestep = timesteps[:1].repeat(latents.shape[0])
+            latents = pipe.scheduler.scale_noise(latents, latent_timestep, noise)
+        else:
+            sigma = pipe.scheduler.sigmas[init_step]
+            latents = latents * (1.0 - sigma) + noise * sigma
+
+        padding_mask = latents.new_zeros(1, 1, latents.shape[-2], latents.shape[-1], dtype=transformer_dtype)
+
+        with pipe.progress_bar(total=len(timesteps)) as progress_bar:
+            for i, t in enumerate(timesteps):
+                sigma = pipe.scheduler.sigmas[i + init_step]
+                timestep = sigma.expand(latents.shape[0]).to(transformer_dtype)
+
+                latent_model_input = latents.to(transformer_dtype)
+                use_cfg = guidance_scale > 1.0
+                velocity = pipe.transformer(
+                    hidden_states=latent_model_input, timestep=timestep,
+                    encoder_hidden_states=prompt_embeds, padding_mask=padding_mask, return_dict=False
+                )[0].float()
+
+                if use_cfg:
+                    velocity_uncond = pipe.transformer(
+                        hidden_states=latent_model_input, timestep=timestep,
+                        encoder_hidden_states=negative_prompt_embeds, padding_mask=padding_mask, return_dict=False
+                    )[0].float()
+                    velocity = velocity_uncond + guidance_scale * (velocity - velocity_uncond)
+
+                latents = pipe.scheduler.step(velocity, t, latents, return_dict=False)[0]
+
+                if mask_tensor is not None:
+                    if (i + 1) < len(timesteps):
+                        if hasattr(pipe.scheduler, "scale_noise"):
+                            next_t = timesteps[i + 1]
+                            latent_timestep_next = next_t.repeat(latents.shape[0]).to(device) if next_t.dim() == 0 else next_t.clone().detach().to(device).repeat(latents.shape[0])
+                            bg_at_next = pipe.scheduler.scale_noise(clean_latents, latent_timestep_next, noise)
+                        else:
+                            sigma_next = pipe.scheduler.sigmas[i + init_step + 1] if (i + init_step + 1) < len(pipe.scheduler.sigmas) else 0.0
+                            bg_at_next = clean_latents * (1.0 - sigma_next) + noise * sigma_next
+                    else:
+                        bg_at_next = clean_latents
+
+                    latents = latents * mask_tensor + bg_at_next * (1.0 - mask_tensor)
+                progress_bar.update()
+
+        if hasattr(pipe.vae.config, "latents_mean") and pipe.vae.config.latents_mean is not None:
+            latents_mean = torch.tensor(pipe.vae.config.latents_mean).to(latents.device, latents.dtype)
+            latents_std = torch.tensor(pipe.vae.config.latents_std).to(latents.device, latents.dtype)
+            for _ in range(latents.ndim - 2):
+                latents_mean = latents_mean.unsqueeze(-1)
+                latents_std = latents_std.unsqueeze(-1)
+            latents = (latents * latents_std) + latents_mean
+        else:
+            scale_dec = pipe.vae.config.get("scaling_factor", 0.13025) if hasattr(pipe.vae.config, "get") else getattr(pipe.vae.config, "scaling_factor", 0.13025)
+            shift_dec = pipe.vae.config.get("shift_factor", 0.0) if hasattr(pipe.vae.config, "get") else getattr(pipe.vae.config, "shift_factor", 0.0)
+            latents = (latents / scale_dec) + shift_dec
+
+        decoded = pipe.vae.decode(latents.to(pipe.vae.dtype), return_dict=False)[0]
+
+        if hasattr(pipe, "image_processor"):
+            out_imgs = pipe.image_processor.postprocess(decoded, output_type="pil")
+            final_pil = out_imgs[0]
+        elif hasattr(pipe, "video_processor"):
+            video = pipe.video_processor.postprocess_video(decoded, output_type="pil")
+            final_pil = video[0][0]
+        else:
+            decoded_img = (decoded / 2 + 0.5).clamp(0, 1)
+            decoded_img = decoded_img.cpu().permute(0, 2, 3, 1).float().numpy()
+            final_pil = PIL.Image.fromarray((decoded_img[0] * 255).astype(np.uint8))
+
+        del latents, decoded
+        if final_pil.size != (orig_w, orig_h):
+            final_pil = final_pil.resize((orig_w, orig_h), PIL.Image.Resampling.LANCZOS)
+
+        if mask_image is not None:
+            mask_image_resized = mask_image.convert("L").resize(final_pil.size, PIL.Image.Resampling.LANCZOS)
+            orig_image_resized = init_image.convert("RGB").resize(final_pil.size, PIL.Image.Resampling.LANCZOS)
+            final_pil = PIL.Image.composite(final_pil, orig_image_resized, mask_image_resized)
+
+        return final_pil
+    finally:
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+        if offloaded_te and hasattr(pipe, "text_encoder") and pipe.text_encoder is not None:
+            try:
+                pipe.text_encoder.to(device)
+            except Exception:
+                pass
 
 def _do_img2img(req: Img2ImgRequest):
     with generation_lock:
