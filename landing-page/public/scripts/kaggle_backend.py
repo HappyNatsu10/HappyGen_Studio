@@ -2314,7 +2314,7 @@ def _wait_for_local_server(port=8000, timeout_sec=15):
             time.sleep(0.5)
     return False
 
-def _verify_tunnel_url(url, timeout_sec=22):
+def _verify_tunnel_url(url, timeout_sec=28):
     import urllib.request
     deadline = time.time() + timeout_sec
     while time.time() < deadline:
@@ -2327,11 +2327,68 @@ def _verify_tunnel_url(url, timeout_sec=22):
                 },
             )
             with urllib.request.urlopen(req, timeout=4) as r:
-                if r.status < 500:
+                body = r.read().decode("utf-8", errors="ignore")
+                if r.status == 200 and '"online"' in body:
                     return True
         except Exception:
             time.sleep(1.5)
     return False
+
+def _ensure_cloudflared_binary():
+    import shutil, urllib.request
+    existing = shutil.which("cloudflared")
+    if existing:
+        return existing
+    local_bin = "/tmp/cloudflared"
+    if os.path.isfile(local_bin) and os.access(local_bin, os.X_OK):
+        return local_bin
+    try:
+        from pycloudflared.util import download as _cf_dl
+        p = str(_cf_dl())
+        if os.path.isfile(p):
+            return p
+    except Exception:
+        pass
+    try:
+        print("Downloading cloudflared binary...", flush=True)
+        url = "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64"
+        urllib.request.urlretrieve(url, local_bin)
+        os.chmod(local_bin, 0o755)
+        return local_bin
+    except Exception as e:
+        print(f"⚠️ Failed to download cloudflared binary: {e}", flush=True)
+        return None
+
+def _spawn_cloudflared_http2(cf_bin, port=8000, wait_url_sec=20):
+    # Force --protocol http2 (TCP 443) because Colab/Kaggle networks frequently drop UDP QUIC (7844) -> Error 1033.
+    cmd = [cf_bin, "tunnel", "--protocol", "http2", "--no-autoupdate", "--url", f"http://127.0.0.1:{port}"]
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+    found = {"url": None}
+    url_re = re.compile(r"https://[a-z0-9-]+\.trycloudflare\.com")
+
+    def _drain():
+        try:
+            for line in proc.stdout:
+                if found["url"] is None:
+                    m = url_re.search(line)
+                    if m:
+                        found["url"] = m.group(0)
+        except Exception:
+            pass
+
+    threading.Thread(target=_drain, daemon=True).start()
+    deadline = time.time() + wait_url_sec
+    while time.time() < deadline:
+        if found["url"]:
+            return found["url"], proc
+        if proc.poll() is not None:
+            break
+        time.sleep(0.3)
+    try:
+        proc.terminate()
+    except Exception:
+        pass
+    return None, None
 
 def _start_localtunnel(port=8000):
     os.system("pkill -f 'lt --port' 2>/dev/null")
@@ -2367,35 +2424,31 @@ def _start_verified_tunnel(port=8000):
     time.sleep(1)
 
     if provider in ("auto", "cloudflare"):
-        try:
-            from pycloudflared import try_cloudflare as _try_cf
-        except ImportError:
-            print("Installing pycloudflared...", flush=True)
-            os.system("pip install -q pycloudflared")
-            try:
-                from pycloudflared import try_cloudflare as _try_cf
-            except ImportError:
-                _try_cf = None
-
-        if _try_cf is not None:
+        cf_bin = _ensure_cloudflared_binary()
+        if cf_bin:
             for attempt in range(1, 3):
                 try:
                     os.system("pkill -f cloudflared 2>/dev/null")
                     time.sleep(1)
-                    print(f"Starting Cloudflare tunnel (attempt {attempt}/2)...", flush=True)
-                    tunnel = _try_cf(port=port)
-                    url = tunnel.tunnel
-                    print(f"Verifying DNS & connectivity for {url}...", flush=True)
-                    if _verify_tunnel_url(url, timeout_sec=22):
+                    print(f"Starting Cloudflare HTTP/2 tunnel (attempt {attempt}/2)...", flush=True)
+                    url, proc = _spawn_cloudflared_http2(cf_bin, port=port, wait_url_sec=20)
+                    if not url:
+                        print(f"⚠️ Cloudflare attempt {attempt} did not return a URL.", flush=True)
+                        continue
+                    print("Verifying tunnel DNS & health (please wait for the final URL)...", flush=True)
+                    if _verify_tunnel_url(url, timeout_sec=28):
                         print(f"\n🎉 COPY THIS URL: {url}\n", flush=True)
-                        return url, tunnel
-                    print(f"⚠️ Cloudflare URL {url} did not resolve in time (NXDOMAIN / rate-limited).", flush=True)
+                        return url, proc
+                    print(f"⚠️ Cloudflare attempt {attempt} failed health check (Error 1033 / NXDOMAIN). Retrying...", flush=True)
+                    try:
+                        proc.terminate()
+                    except Exception:
+                        pass
                 except Exception as e:
                     print(f"⚠️ Cloudflare attempt {attempt} failed: {e}", flush=True)
-            if provider == "cloudflare":
-                print("❌ Cloudflare failed after 2 attempts. Falling back to LocalTunnel...", flush=True)
+            print("❌ Cloudflare failed after 2 attempts. Falling back to LocalTunnel...", flush=True)
         else:
-            print("⚠️ pycloudflared unavailable. Falling back to LocalTunnel...", flush=True)
+            print("⚠️ cloudflared unavailable. Falling back to LocalTunnel...", flush=True)
 
     print("Starting LocalTunnel...", flush=True)
     return _start_localtunnel(port=port)
