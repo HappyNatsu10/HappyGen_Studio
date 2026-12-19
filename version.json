@@ -1,7 +1,7 @@
 {
   "version": "2.1.1",
   "releaseName": "HappyGen Studio v2.1.1",
-  "releaseDate": "2026-12-11",
+  "releaseDate": "2026-12-20",
   "minAppVersion": "2.0.0",
   "downloadUrl": "https://github.com/HappyNatsu10/HappyGen_Studio/releases/download/v2.1.1/HappyGen-Studio-v2.1.1.apk",
   "downloadSize": "29.1 MB",
@@ -28,51 +28,53 @@
     }
   },
   "whatsNew": {
-    "summary": "Full ControlNet support (Pose, Depth, Canny, Lineart, SoftEdge, Tile), Gallery IndexedDB Blob storage fix for Electron black-screen crashes, quantized Krea 2 & MOSS Image support, and HuggingFace token settings.",
+    "summary": "Full ControlNet support, Creator Recommended & Saved Model Presets, automatic background update checks, Electron Gallery crash fix, quantized Krea 2 & MOSS Image support, and major CivitAI & Cloud GPU fixes.",
     "highlights": [
-      "Full ControlNet Integration — SDXL Union (xinsir/controlnet-union-sdxl-1.0) & SD 1.5 ControlNet across Create Image, Hires. fix, Image-to-Image, and Image Variations with 6 modes (OpenPose, Depth, Canny, Lineart, SoftEdge, Tile) and live Preprocessor Preview.",
-      "Fixed Electron Black-Screen Crashes & Lost Gallery Images — Rewrote Gallery persistence to store each image as an individual binary IndexedDB Blob with automatic lossless migration, drastically cutting RAM usage and eliminating OOM crashes.",
-      "Quantized Krea 2 & MOSS Image Support — Added Krea2Pipeline (.gguf & 4-bit NF4 + 4-bit Qwen3-VL) and MOSS Image (OpenMOSS-Team/MOSS-Image-SFT + 4-bit Qwen3.5 + custom .safetensors injection) with automatic VRAM-tier offloading.",
-      "HuggingFace Token UI & Smart Error Detection — Added optional HuggingFace Token (hf_...) in Backend Server settings and Colab/Kaggle notebooks, plus pre-download guards for unsupported architectures.",
-      "Auto Source-Image Fallback in Img2Img ControlNet — Automatically uses your Img2Img/Variations source image as the ControlNet reference without re-uploading, plus Electron auto-recovery on renderer crash."
+      "Full ControlNet Integration — SDXL Union & SD 1.5 ControlNet across Create Image, Hires. fix, Image-to-Image, and Image Variations with 6 modes (OpenPose, Depth, Canny, Lineart, SoftEdge, Tile) and live Preprocessor Preview.",
+      "Model Presets & Creator Recommended Settings — Automatically detects Creator Recommended Sampler, Schedule, Steps, and CFG from CivitAI descriptions, with a one-click Saved / Creator Recommended / Standard picker in Generation Settings.",
+      "Automatic Background Update Checks — Silently checks for new releases when opening HappyGen Studio and prompts you to update with full release notes.",
+      "Fixed Electron Black-Screen Crashes & Lost Gallery Images — Per-image binary IndexedDB Blob storage cuts RAM usage drastically and eliminates OOM crashes with automatic lossless migration.",
+      "Quantized Krea 2 & MOSS Image Support — Added Krea2Pipeline (.gguf & 4-bit NF4) and MOSS Image (4-bit Qwen3.5) with HuggingFace Token settings and pre-download architecture guards."
     ],
     "features": [
-      "ControlNet Live Preprocessor Preview — Inspect extracted OpenPose skeletons, Depth-Anything-V2 maps, Canny edges, Anime Lineart, and SoftEdge maps before generating, then reuse the preview map automatically.",
-      "Per-Image Binary IndexedDB Storage — Uses ~33% less disk space than base64 JSON, stores full-resolution lossless PNGs with 40-byte blob URLs in memory, and frees RAM/disk immediately on delete.",
-      "HuggingFace Token & Gated Repo Support — Supports gated HuggingFace repos (Krea 2, Flux Dev) directly from Backend Server settings or Colab/Kaggle Secrets.",
-      "Pre-Download Architecture Guard — Blocks unsupported CivitAI architectures before wasting bandwidth downloading multi-GB checkpoints."
+      "ControlNet Live Preprocessor Preview & Auto Source Fallback — Inspect extracted OpenPose, Depth, Canny, Lineart, and SoftEdge maps before generating, and auto-use Img2Img source images without re-uploading.",
+      "Expanded Model Explorer Filters — Added Krea 2, Krea 2 Turbo, MOSS Image, Pony V7, Flux.2, ZImage, HiDream, Qwen, LoCon, and DoRA filters, plus restored Base Model filtering inside the Checkpoint selector.",
+      "Per-Architecture Sampler & Schedule Defaults — Automatic optimal defaults for Illustrious, NoobAI (eps & v-pred), Pony, SDXL, Lightning, Turbo, SD 1.5, Anima, Flux, Krea 2, and MOSS Image, with Schedule saved in custom profiles.",
+      "HTTP/2 Verified Cloud GPU Tunnels — Upgraded Colab & Kaggle notebooks to use cloudflared HTTP/2 (TCP 443) with live health verification, auto-retry, and LocalTunnel fallback."
     ],
     "fixes": [
-      "Fixed Electron desktop window turning solid dark (#080811) and losing generated images when saving to a large Gallery (removed single-blob JSON.stringify and >1MB Firestore doc writes).",
-      "Fixed HuggingFace 401 GatedRepoError and SingleFileComponentError being mislabeled as 'CivitAI API Key Invalid or Expired'.",
-      "Added automatic Electron render-process-gone crash recovery so the desktop window never stays stuck on a blank screen.",
-      "Added blob-to-dataURL conversion across Img2Img, Inpaint, Upscale, Face Fix, Image-to-Prompt, and ControlNet so every Gallery image works seamlessly with all tools."
+      "Fixed Favourites models failing to load details, previews, and filenames due to CivitAI's CORS preflight 503 error (existing favourites now auto-heal automatically).",
+      "Fixed Model Explorer multi-word search only matching the first word by switching search queries to Relevance ranking and aborting stale requests.",
+      "Fixed T4 15 GB GPU out-of-memory crashes during ControlNet + Hires. fix VAE decode and Anima Hires. fix / Img2Img attention.",
+      "Fixed Electron blank-screen OOM crashes, backend pipe=None / NameError after unloading checkpoints, Cloudflare Error 1033 drops, and false HuggingFace/CivitAI auth error banners."
     ],
     "sections": [
       {
         "title": "✨ Highlights",
         "items": [
           "Full ControlNet Integration — SDXL Union & SD 1.5 ControlNet across Create Image, Hires. fix, Image-to-Image, and Image Variations with 6 modes (OpenPose, Depth, Canny, Lineart, SoftEdge, Tile) and live Preprocessor Preview.",
-          "Fixed Electron Black-Screen Crashes & Lost Gallery Images — Rewrote Gallery persistence to store each image as an individual binary IndexedDB Blob with automatic lossless migration.",
-          "Quantized Krea 2 & MOSS Image Support — Added Krea2Pipeline (.gguf & 4-bit NF4 + 4-bit Qwen3-VL) and MOSS Image (4-bit Qwen3.5 + custom .safetensors injection).",
-          "HuggingFace Token UI & Smart Error Detection — Added optional HuggingFace Token (hf_...) in Backend Server settings and Colab/Kaggle notebooks, plus pre-download guards for unsupported architectures.",
-          "Auto Source-Image Fallback in Img2Img ControlNet — Automatically uses your Img2Img/Variations source image as the ControlNet reference without re-uploading."
+          "Model Presets & Creator Recommended Settings — Automatically detects Creator Recommended Sampler, Schedule, Steps, and CFG from CivitAI descriptions, with a one-click Saved / Creator Recommended / Standard picker.",
+          "Automatic Background Update Checks — Silently checks for new releases on app open and prompts you to update with full release notes.",
+          "Fixed Electron Black-Screen Crashes & Lost Gallery Images — Per-image binary IndexedDB Blob storage with automatic lossless migration.",
+          "Quantized Krea 2 & MOSS Image Support — Added Krea2Pipeline (.gguf & 4-bit NF4) and MOSS Image (4-bit Qwen3.5) with HuggingFace Token settings."
         ]
       },
       {
         "title": "⚡ Features & Cloud GPU",
         "items": [
-          "ControlNet Live Preprocessor Preview — Inspect extracted OpenPose skeletons, Depth-Anything-V2 maps, Canny edges, Anime Lineart, and SoftEdge maps before generating.",
-          "Per-Image Binary IndexedDB Storage — Uses ~33% less disk space than base64 JSON, keeps full-resolution lossless PNGs, and cuts RAM usage drastically.",
-          "Pre-Download Architecture Guard — Blocks unsupported CivitAI architectures before downloading multi-GB checkpoints."
+          "ControlNet Live Preprocessor Preview & Auto Source Fallback in Image-to-Image and Image Variations.",
+          "Expanded Model Explorer Filters — Added Krea 2, MOSS Image, Pony V7, Flux.2, ZImage, HiDream, Qwen, LoCon, and DoRA, plus Base Model filtering in the Checkpoint selector.",
+          "Per-Architecture Sampler & Schedule Defaults with Schedule saved in custom model profiles.",
+          "Upgraded Colab & Kaggle tunnels to cloudflared HTTP/2 (TCP 443) with live verification and LocalTunnel fallback."
         ]
       },
       {
         "title": "🐛 Bug Fixes",
         "items": [
-          "Fixed Electron desktop window turning solid dark (#080811) and losing generated images when saving to a large Gallery.",
-          "Fixed HuggingFace 401 GatedRepoError and SingleFileComponentError being mislabeled as 'CivitAI API Key Invalid or Expired'.",
-          "Added automatic Electron render-process-gone crash recovery and blob-to-dataURL support across all image tools."
+          "Fixed Favourites models missing details, previews, and filenames (CivitAI CORS preflight 503) and auto-healed existing favourites.",
+          "Fixed Model Explorer multi-word search only matching the first word (Relevance sort + stale request abort).",
+          "Fixed T4 15 GB OOM crashes during ControlNet + Hires. fix VAE decode and Anima Hires. fix / Img2Img.",
+          "Fixed Electron blank-screen OOM crashes, backend pipe=None / NameError after model unload, Cloudflare Error 1033 drops, and false auth error labels."
         ]
       }
     ]

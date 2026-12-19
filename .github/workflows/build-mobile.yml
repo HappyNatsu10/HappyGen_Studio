@@ -265,7 +265,7 @@ jobs:
           body: |
             ### HappyGen Studio ${{ steps.vars.outputs.tag }} Official Release
 
-            Full **ControlNet** (Pose, Depth, Canny, Lineart, SoftEdge, Tile), **Gallery IndexedDB Blob Storage** fixing Electron black-screen crashes, quantized **Krea 2 & MOSS Image** support, and HuggingFace Token settings across Desktop and Mobile!
+            Full **ControlNet** (Pose, Depth, Canny, Lineart, SoftEdge, Tile), **Model Presets & Creator Recommended Settings**, **Automatic Background Update Checks**, **Gallery IndexedDB Blob Storage** fixing Electron black-screen crashes, quantized **Krea 2 & MOSS Image** support, and major CivitAI & Cloud GPU fixes!
 
             **📦 Download Packages:**
             - 🖥️ **Windows Desktop:** [HappyGen-Studio-Setup-${{ steps.vars.outputs.tag }}.exe](https://github.com/HappyNatsu10/HappyGen_Studio/releases/download/${{ steps.vars.outputs.tag }}/HappyGen-Studio-Setup-${{ steps.vars.outputs.tag }}.exe) *(64-bit Desktop Installer)*
@@ -274,21 +274,22 @@ jobs:
             - 📱 **iOS Mobile:** [HappyGen-Studio-iOS-${{ steps.vars.outputs.tag }}.ipa](https://github.com/HappyNatsu10/HappyGen_Studio/releases/download/${{ steps.vars.outputs.tag }}/HappyGen-Studio-iOS-${{ steps.vars.outputs.tag }}.ipa) / [App.zip](https://github.com/HappyNatsu10/HappyGen_Studio/releases/download/${{ steps.vars.outputs.tag }}/HappyGen-Studio-iOS-${{ steps.vars.outputs.tag }}-App.zip) *(Sideload ready for AltStore / Scarlet / Sideloadly / Xcode)*
 
             **✨ Highlights:**
-            - **Full ControlNet Support:** SDXL Union (`xinsir/controlnet-union-sdxl-1.0`), SDXL Tile, and SD 1.5 ControlNet across **Create Image**, **Hires. fix**, **Image-to-Image**, and **Image Variations** with 6 modes (`OpenPose`, `Depth`, `Canny`, `Lineart`, `SoftEdge`, `Tile`), strength/start/end sliders, live **Preprocessor Preview**, and automatic Source Image fallback in Img2Img & Variations.
-            - **Per-Image IndexedDB Blob Gallery (Crash Fix):** Rewrote Gallery storage so every image is saved as its own lossless binary `Blob` on disk with lightweight `blob:` URLs in memory and automatic lossless migration from legacy galleries — eliminating Electron OOM black-screen crashes and lost renders.
-            - **Quantized Krea 2 & MOSS Image Support:** Added `Krea2Pipeline` (`.gguf` + 4-bit NF4 + 4-bit Qwen3-VL) and `MOSS Image` (`OpenMOSS-Team/MOSS-Image-SFT` + 4-bit Qwen3.5 + custom `.safetensors` DiT injection) with VRAM-tier offloading.
-            - **HuggingFace Token & Smart Error Handling:** Added optional `HF_TOKEN` support in Backend Server settings and Colab/Kaggle notebooks, plus a pre-download guard for unsupported CivitAI architectures.
+            - **Full ControlNet Support:** SDXL Union (`xinsir/controlnet-union-sdxl-1.0`), SDXL Tile, and SD 1.5 ControlNet across **Create Image**, **Hires. fix**, **Image-to-Image**, and **Image Variations** with 6 modes (`OpenPose`, `Depth`, `Canny`, `Lineart`, `SoftEdge`, `Tile`), strength/start/end sliders, live **Preprocessor Preview**, and automatic Source Image fallback.
+            - **Model Presets & Creator Recommended Settings:** Automatically parses Creator Recommended Sampler, Schedule, Steps, and CFG from CivitAI descriptions and displays a visible one-click **Saved / Creator Recommended / Standard** preset picker inside Generation Settings.
+            - **Automatic Background Update Checks:** Silently checks for updates every time HappyGen Studio opens and prompts you with What's New to update or skip.
+            - **Per-Image IndexedDB Blob Gallery (Crash Fix):** Rewrote Gallery storage so every image is saved as its own lossless binary `Blob` on disk with lightweight `blob:` URLs in memory and automatic lossless migration — eliminating Electron OOM black-screen crashes and lost renders.
+            - **Quantized Krea 2 & MOSS Image Support:** Added `Krea2Pipeline` (`.gguf` + 4-bit NF4 + 4-bit Qwen3-VL) and `MOSS Image` (`OpenMOSS-Team/MOSS-Image-SFT` + 4-bit Qwen3.5 + custom `.safetensors` DiT injection) with HuggingFace Token UI and pre-download architecture guards.
 
-            **⚡ Performance & Cloud GPU:**
-            - **~33% Smaller Gallery Disk Usage & 100x Lower Gallery RAM:** Eliminated full-gallery `JSON.stringify` spikes and removed >1 MB Firestore workspace writes.
-            - **Pre-installed Quantization & ControlNet Preprocessors:** Added `bitsandbytes`, `gguf`, `controlnet-aux`, and `opencv-python-headless` to Colab & Kaggle Cell 1 `uv` setup.
-            - **Instant ControlNet Reuse:** Previewing a ControlNet map reuses the extracted map directly during generation without double-preprocessing.
+            **⚡ Features & Cloud GPU:**
+            - **Expanded Model Explorer Filters:** Added `Krea 2`, `Krea 2 Turbo`, `MOSS Image`, `Pony V7`, `Flux.2`, `ZImage`, `HiDream`, `Qwen`, `LoCon`, and `DoRA` filters, plus restored the **Base** model filter dropdown in the Checkpoint modal.
+            - **HTTP/2 Verified Cloud GPU Tunnels:** Upgraded Colab & Kaggle notebooks to use `cloudflared --protocol http2` (TCP 443) with live health verification, auto-retry, and LocalTunnel fallback.
+            - **15 GB T4 VRAM Optimizations:** Offloads ControlNet to CPU before tiled VAE decode, offloads Qwen3 text encoder & caps Anima Hires. fix attention on `< 24 GB` GPUs, and enables `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`.
 
             **🐛 Bug Fixes:**
-            - Fixed Electron desktop window turning solid dark (`#080811`) and losing generated images when saving to a large Gallery.
-            - Added automatic Electron `render-process-gone` crash recovery so the desktop window never stays stuck on a blank screen.
-            - Fixed HuggingFace `401 GatedRepoError` and `SingleFileComponentError` being mislabeled as `"CivitAI API Key Invalid or Expired"`.
-            - Added seamless `blob:`-to-dataURL conversion across Img2Img, Inpaint, Upscale, Face Fix, Image-to-Prompt, and ControlNet.
+            - Fixed **Favourites** models missing previews, downloads, and filenames (CivitAI CORS preflight `503` fix) with automatic healing of existing saved favourites.
+            - Fixed **Model Explorer multi-word search** only matching the first word (switched search queries to `Relevance` sort + aborted stale in-flight requests).
+            - Fixed T4 15 GB GPU out-of-memory crashes during ControlNet + Hires. fix VAE decode and Anima Hires. fix / Img2Img.
+            - Fixed Electron desktop window turning solid dark (`#080811`), backend `pipe=None` / `NameError` after checkpoint unload, Cloudflare Error 1033 drops, and false HuggingFace / CivitAI auth error banners.
           draft: false
           prerelease: false
           generate_release_notes: false
