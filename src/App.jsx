@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { App as CapacitorApp } from '@capacitor/app';
 import { useTranslation } from 'react-i18next';
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -26,10 +26,17 @@ import ThemeManager from './components/common/ThemeManager';
 import ThemeSelectorModal from './components/common/ThemeSelectorModal';
 import VaultSecurityModal from './components/common/VaultSecurityModal';
 import UpdateModal from './components/modals/UpdateModal';
+import OwnerDownloadAnalytics from './components/settings/OwnerDownloadAnalytics';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import useAppStore from './store/useAppStore';
 import useModelStore from './store/useModelStore';
 import { useUpdateStore } from './store/useUpdateStore';
+import {
+  isOwnerEmail,
+  verifyOwnerPasscode,
+  isOwnerSessionUnlocked,
+  setOwnerSessionUnlocked,
+} from './services/downloadStatsService';
 import { 
   initNotifications, 
   requestNotificationPermission, 
@@ -61,7 +68,8 @@ function MainApp() {
   const [showBanner, setShowBanner] = useState(true);
 
   const { syncModelProfiles } = useModelStore();
-  const { checkPendingWhatsNew } = useUpdateStore();
+  const { checkPendingWhatsNew, checkUpdates } = useUpdateStore();
+  const startupUpdateCheckedRef = useRef(false);
   useEffect(() => {
     // Delay slightly so native window and splash are fully attached before permission request
     const timer = setTimeout(() => {
@@ -71,9 +79,21 @@ function MainApp() {
   }, []);
 
   useEffect(() => {
-    // Check if app was recently updated and has pending What's New to display
-    checkPendingWhatsNew();
-  }, [checkPendingWhatsNew]);
+    // Wait until initial language/onboarding modals are done so the update prompt doesn't collide
+    if (!hasSelectedLanguage || !hasSeenTutorial) return;
+    if (startupUpdateCheckedRef.current) return;
+    startupUpdateCheckedRef.current = true;
+
+    // 1. Show post-install "What's New" if the app was just updated
+    const showedPostInstall = checkPendingWhatsNew();
+    if (showedPostInstall) return;
+
+    // 2. Otherwise silently check for a newer update in the background on every app open
+    const timer = setTimeout(() => {
+      checkUpdates(true, { silent: true });
+    }, 2000);
+    return () => clearTimeout(timer);
+  }, [hasSelectedLanguage, hasSeenTutorial, checkPendingWhatsNew, checkUpdates]);
 
   useEffect(() => {
     if (currentUser?.modelProfiles) {
@@ -216,6 +236,7 @@ function MainApp() {
 // Simple settings page connected to Zustand
 function SettingsPage() {
   const { t, i18n } = useTranslation();
+  const { currentUser } = useAuth();
   const guideLang = ['en', 'es', 'fr', 'ja', 'ko', 'zh'].includes((i18n.language || 'en').slice(0, 2).toLowerCase())
     ? (i18n.language || 'en').slice(0, 2).toLowerCase()
     : 'en';
@@ -237,6 +258,59 @@ function SettingsPage() {
   const [pendingAction, setPendingAction] = useState(null);
   const [manualCheckDone, setManualCheckDone] = useState(false);
   const [notificationStatus, setNotificationStatus] = useState(() => getNotificationPermissionStatus());
+
+  // Owner-only Download Analytics state (auto-enabled for owner Firebase email, or via hidden 5-tap backup passcode)
+  const [isEmailOwner, setIsEmailOwner] = useState(false);
+  const [isPasscodeUnlocked, setIsPasscodeUnlocked] = useState(() => isOwnerSessionUnlocked());
+  const [showOwnerPassModal, setShowOwnerPassModal] = useState(false);
+  const [ownerPassInput, setOwnerPassInput] = useState('');
+  const [ownerPassError, setOwnerPassError] = useState('');
+  const aboutTapCountRef = useRef(0);
+  const aboutTapTimerRef = useRef(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!currentUser?.email) {
+      setIsEmailOwner(false);
+      return;
+    }
+    isOwnerEmail(currentUser.email).then((matched) => {
+      if (!cancelled) setIsEmailOwner(matched);
+    });
+    return () => { cancelled = true; };
+  }, [currentUser?.email]);
+
+  const isOwner = isEmailOwner || isPasscodeUnlocked;
+
+  const handleVersionTap = () => {
+    if (isOwner) return;
+    aboutTapCountRef.current += 1;
+    if (aboutTapTimerRef.current) clearTimeout(aboutTapTimerRef.current);
+    if (aboutTapCountRef.current >= 5) {
+      aboutTapCountRef.current = 0;
+      setOwnerPassInput('');
+      setOwnerPassError('');
+      setShowOwnerPassModal(true);
+      return;
+    }
+    aboutTapTimerRef.current = setTimeout(() => {
+      aboutTapCountRef.current = 0;
+    }, 2000);
+  };
+
+  const handleOwnerPassSubmit = async (e) => {
+    e.preventDefault();
+    const ok = await verifyOwnerPasscode(ownerPassInput);
+    if (ok) {
+      setOwnerSessionUnlocked(true);
+      setIsPasscodeUnlocked(true);
+      setShowOwnerPassModal(false);
+      setOwnerPassInput('');
+      setOwnerPassError('');
+    } else {
+      setOwnerPassError('Incorrect passcode.');
+    }
+  };
 
   const handleEnableNotifications = async () => {
     const granted = await requestNotificationPermission();
@@ -532,15 +606,87 @@ function SettingsPage() {
         </div>
       </div>
 
+      {/* Owner-Only Download Analytics (hidden from regular users) */}
+      {isOwner && (
+        <OwnerDownloadAnalytics
+          unlockedViaPasscode={!isEmailOwner && isPasscodeUnlocked}
+          onLock={() => {
+            setOwnerSessionUnlocked(false);
+            setIsPasscodeUnlocked(false);
+          }}
+        />
+      )}
+
       {/* About */}
       <div className="card p-4">
         <div className="text-[13px] font-medium mb-1" style={{ color: 'var(--text-primary)' }}>{t('settings.about', 'About')}</div>
         <div className="text-[11px] space-y-0.5" style={{ color: 'var(--text-tertiary)' }}>
-          <p>HappyGen Studio v{currentVersion}</p>
+          <p onClick={handleVersionTap} className="select-none">HappyGen Studio v{currentVersion}</p>
           <p>Built by HappyNatsu10</p>
           <p>Powered by CivitAI API & Stable Diffusion</p>
         </div>
       </div>
+
+      {/* Hidden Owner Passcode Unlock Modal (only opens on 5x tap on version) */}
+      {showOwnerPassModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+          onClick={() => setShowOwnerPassModal(false)}
+        >
+          <form
+            onSubmit={handleOwnerPassSubmit}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-xs rounded-2xl border p-5 space-y-3 shadow-2xl"
+            style={{ background: 'var(--surface-1)', borderColor: 'var(--border-subtle)' }}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-[14px] font-semibold" style={{ color: 'var(--text-primary)' }}>
+                Owner Verification
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowOwnerPassModal(false)}
+                className="p-1 rounded-md cursor-pointer"
+                style={{ color: 'var(--text-tertiary)' }}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
+              Enter your owner passcode to view private download analytics.
+            </p>
+            <input
+              type="password"
+              autoFocus
+              value={ownerPassInput}
+              onChange={(e) => {
+                setOwnerPassInput(e.target.value);
+                setOwnerPassError('');
+              }}
+              placeholder="Passcode"
+              className="input w-full text-[12px]"
+            />
+            {ownerPassError && (
+              <p className="text-[11px] text-rose-400">{ownerPassError}</p>
+            )}
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setShowOwnerPassModal(false)}
+                className="btn btn-secondary text-[12px] px-3 py-1.5 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="btn btn-primary text-[12px] px-4 py-1.5 cursor-pointer"
+              >
+                Unlock
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {showDocs && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">

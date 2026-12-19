@@ -412,24 +412,29 @@ export default function UpdateModal() {
               {t('updates.applyingUpdate', 'Applying in-app update... Please wait')}
             </div>
           ) : (
-            <>
-              <button
-                type="button"
-                onClick={closeModal}
-                className="btn btn-ghost px-4 py-2 text-[13px] cursor-pointer text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-              >
-                {t('updates.remindLater', 'Remind Later')}
-              </button>
+            <div className="w-full space-y-2.5">
+              <div className="text-[11px] text-center" style={{ color: 'var(--text-secondary)' }}>
+                {t('updates.confirmPrompt', 'Would you like to download and install this update now?')}
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={closeModal}
+                  className="btn btn-ghost px-4 py-2 text-[13px] cursor-pointer text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                >
+                  {t('updates.notNow', 'Not Now')}
+                </button>
 
-              <button
-                type="button"
-                onClick={startInstall}
-                className="btn btn-primary px-6 py-2.5 text-[13px] font-semibold flex items-center gap-2 shadow-lg cursor-pointer"
-              >
-                <DownloadCloud className="w-4 h-4" />
-                {t('updates.installNow', 'Install Update in App')}
-              </button>
-            </>
+                <button
+                  type="button"
+                  onClick={startInstall}
+                  className="btn btn-primary px-6 py-2.5 text-[13px] font-semibold flex items-center gap-2 shadow-lg cursor-pointer"
+                >
+                  <DownloadCloud className="w-4 h-4" />
+                  {t('updates.updateNow', 'Update Now')}
+                </button>
+              </div>
+            </div>
           )}
         </div>
       </div>

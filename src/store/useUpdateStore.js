@@ -28,14 +28,18 @@ export const useUpdateStore = create((set, get) => ({
   installSuccess: false,
 
   // Check for updates against real sources
-  checkUpdates: async (forceModal = false) => {
-    set({ isChecking: true });
+  // When silent=true (automatic background check on launch), avoids UI loading flicker
+  // and only opens the modal if a newer version is actually available.
+  checkUpdates: async (forceModal = false, { silent = false } = {}) => {
+    if (!silent) {
+      set({ isChecking: true });
+    }
     try {
       const res = await checkUpdatesService();
       const lastChecked = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       
       set({
-        isChecking: false,
+        ...(silent ? {} : { isChecking: false }),
         currentVersion: res.currentVersion,
         latestVersion: res.latestVersion,
         updateAvailable: res.updateAvailable,
@@ -43,7 +47,7 @@ export const useUpdateStore = create((set, get) => ({
         lastChecked
       });
 
-      if (res.updateAvailable && forceModal) {
+      if (res.updateAvailable && forceModal && (!silent || !get().showModal)) {
         set({
           showModal: true,
           modalMode: 'available'
@@ -52,8 +56,10 @@ export const useUpdateStore = create((set, get) => ({
 
       return res;
     } catch (err) {
-      console.error('Update check failed:', err);
-      set({ isChecking: false });
+      if (!silent) {
+        console.error('Update check failed:', err);
+        set({ isChecking: false });
+      }
       return { updateAvailable: false, error: err.message };
     }
   },
@@ -148,6 +154,8 @@ export const useUpdateStore = create((set, get) => ({
           origin: { y: 0.6 }
         });
       } catch (e) {}
+      return true;
     }
+    return false;
   }
 }));
