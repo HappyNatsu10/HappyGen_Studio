@@ -84,15 +84,26 @@ function MainApp() {
     if (startupUpdateCheckedRef.current) return;
     startupUpdateCheckedRef.current = true;
 
-    // 1. Show post-install "What's New" if the app was just updated
-    const showedPostInstall = checkPendingWhatsNew();
-    if (showedPostInstall) return;
+    let cancelled = false;
+    let timer = null;
 
-    // 2. Otherwise silently check for a newer update in the background on every app open
-    const timer = setTimeout(() => {
-      checkUpdates(true, { silent: true });
-    }, 2000);
-    return () => clearTimeout(timer);
+    (async () => {
+      // 1. Show post-install "What's New" ONLY if the user actually installed & launched the new version
+      const showedPostInstall = await checkPendingWhatsNew();
+      if (cancelled || showedPostInstall) return;
+
+      // 2. Otherwise silently check for a newer update in the background on every app open
+      timer = setTimeout(() => {
+        if (!cancelled) {
+          checkUpdates(true, { silent: true });
+        }
+      }, 2000);
+    })();
+
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+    };
   }, [hasSelectedLanguage, hasSeenTutorial, checkPendingWhatsNew, checkUpdates]);
 
   useEffect(() => {

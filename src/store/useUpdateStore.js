@@ -19,13 +19,14 @@ export const useUpdateStore = create((set, get) => ({
 
   // Modal State
   showModal: false,
-  modalMode: 'available', // 'available' | 'installing' | 'post-install'
+  modalMode: 'available', // 'available' | 'installing' | 'downloaded' | 'post-install'
   
   // Installation Progress State
   installing: false,
   installProgress: 0,
   installStatusText: '',
   installSuccess: false,
+  downloadedInfo: null,
 
   // Check for updates against real sources
   // When silent=true (automatic background check on launch), avoids UI loading flicker
@@ -110,23 +111,14 @@ export const useUpdateStore = create((set, get) => ({
       });
 
       if (result.success) {
+        // Do NOT falsely claim the new version is already installed before the user runs the installer.
+        // Show the honest 'downloaded' state (which tells them the installer launched or is in Downloads).
         set({
           installing: false,
-          installSuccess: true,
-          currentVersion: result.version,
-          updateAvailable: false,
-          modalMode: 'post-install'
+          installSuccess: false,
+          downloadedInfo: result,
+          modalMode: 'downloaded'
         });
-
-        // Trigger celebratory confetti
-        try {
-          confetti({
-            particleCount: 110,
-            spread: 80,
-            origin: { y: 0.55 },
-            colors: ['#6366f1', '#a855f7', '#ec4899', '#10b981', '#f59e0b']
-          });
-        } catch (e) {}
       }
     } catch (err) {
       console.error('Failed to install update:', err);
@@ -137,9 +129,9 @@ export const useUpdateStore = create((set, get) => ({
     }
   },
 
-  // Check if there was an update recently applied that hasn't displayed "What's New"
-  checkPendingWhatsNew: () => {
-    const recent = getRecentUpdateNotice();
+  // Check if the running app binary was ACTUALLY upgraded to the pending update version
+  checkPendingWhatsNew: async () => {
+    const recent = await getRecentUpdateNotice();
     if (recent) {
       set({
         currentVersion: recent.version,

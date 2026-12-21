@@ -2,6 +2,7 @@ import { app, BrowserWindow, shell, ipcMain } from 'electron';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import http from 'http';
+import https from 'https';
 import fs from 'fs';
 import crypto from 'crypto';
 
@@ -426,6 +427,179 @@ ipcMain.handle('cancel-desktop-auth', () => {
     mainWindow.webContents.send('desktop-auth-error', { cancelled: true, message: 'Sign-in cancelled.' });
   }
   return { cancelled: true };
+});
+
+// Trusted hosts for in-app update downloads (GitHub Releases + official site)
+const ALLOWED_UPDATE_HOSTS = [
+  'github.com',
+  'objects.githubusercontent.com',
+  'release-assets.githubusercontent.com',
+  'github-releases.githubusercontent.com',
+  'happygenstudio.online',
+];
+
+function isAllowedUpdateUrl(rawUrl) {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.toLowerCase();
+    return ALLOWED_UPDATE_HOSTS.some((allowed) => host === allowed || host.endsWith(`.${allowed}`));
+  } catch {
+    return false;
+  }
+}
+
+function downloadInstallerWithProgress(rawUrl, destPath, sendProgress, redirectsLeft = 8) {
+  return new Promise((resolve, reject) => {
+    if (!isAllowedUpdateUrl(rawUrl)) {
+      return reject(new Error('Blocked untrusted update download host.'));
+    }
+
+    const partPath = `${destPath}.part`;
+    const req = https.get(
+      rawUrl,
+      { headers: { 'User-Agent': 'HappyGen-Studio-Updater/2.1' } },
+      (res) => {
+        // Follow GitHub release 301/302/307/308 redirects
+        if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location) {
+          res.resume();
+          if (redirectsLeft <= 0) {
+            return reject(new Error('Too many redirects while downloading update.'));
+          }
+          const nextUrl = new URL(res.headers.location, rawUrl).toString();
+          return downloadInstallerWithProgress(nextUrl, destPath, sendProgress, redirectsLeft - 1)
+            .then(resolve)
+            .catch(reject);
+        }
+
+        if (res.statusCode !== 200) {
+          res.resume();
+          return reject(new Error(`Download server returned HTTP ${res.statusCode}`));
+        }
+
+        const totalBytes = parseInt(res.headers['content-length'] || '0', 10) || 0;
+        let loadedBytes = 0;
+        let lastEmit = 0;
+
+        const outStream = fs.createWriteStream(partPath);
+
+        res.on('data', (chunk) => {
+          loadedBytes += chunk.length;
+          const now = Date.now();
+          if (now - lastEmit > 120 || (totalBytes > 0 && loadedBytes >= totalBytes)) {
+            lastEmit = now;
+            const loadedMB = (loadedBytes / (1024 * 1024)).toFixed(1);
+            const totalMB = totalBytes > 0 ? (totalBytes / (1024 * 1024)).toFixed(1) : null;
+            const percent = totalBytes > 0
+              ? Math.min(92, Math.max(8, Math.round((loadedBytes / totalBytes) * 90)))
+              : 50;
+            sendProgress(
+              percent,
+              totalMB
+                ? `Downloading: ${loadedMB} MB / ${totalMB} MB (${percent}%)`
+                : `Downloading: ${loadedMB} MB...`
+            );
+          }
+        });
+
+        res.pipe(outStream);
+
+        outStream.on('finish', () => {
+          outStream.close(() => {
+            try {
+              const stat = fs.statSync(partPath);
+              if (stat.size < 256 * 1024) {
+                try { fs.unlinkSync(partPath); } catch {}
+                return reject(new Error('Downloaded installer file appears incomplete or corrupted.'));
+              }
+              if (fs.existsSync(destPath)) {
+                try { fs.unlinkSync(destPath); } catch {}
+              }
+              fs.renameSync(partPath, destPath);
+              resolve({ filePath: destPath, bytes: stat.size });
+            } catch (fsErr) {
+              try { fs.unlinkSync(partPath); } catch {}
+              reject(fsErr);
+            }
+          });
+        });
+
+        outStream.on('error', (err) => {
+          try { fs.unlinkSync(partPath); } catch {}
+          reject(err);
+        });
+      }
+    );
+
+    req.on('error', (err) => {
+      try { fs.unlinkSync(partPath); } catch {}
+      reject(err);
+    });
+  });
+}
+
+ipcMain.handle('download-and-install-update', async (event, { url, fileName, autoQuit = true }) => {
+  const safeName = path.basename(fileName || 'HappyGen-Studio-Update.exe').replace(/[<>:"/\\|?*]/g, '_');
+  const downloadsDir = app.getPath('downloads');
+  const destPath = path.join(downloadsDir, safeName);
+
+  const sendProgress = (percent, statusText) => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('desktop-update-progress', { percent, statusText });
+    }
+  };
+
+  sendProgress(5, 'Connecting to GitHub Releases...');
+  await downloadInstallerWithProgress(url, destPath, sendProgress);
+
+  sendProgress(96, `Launching ${safeName}...`);
+  const openError = await shell.openPath(destPath);
+  const launched = !openError;
+
+  if (launched) {
+    sendProgress(100, `Installer launched (${safeName})`);
+    // On Windows NSIS installers, close the running app gracefully after launching setup so files aren't locked
+    const willQuit = Boolean(autoQuit && process.platform === 'win32' && safeName.toLowerCase().endsWith('.exe'));
+    if (willQuit) {
+      setTimeout(() => {
+        try { app.quit(); } catch {}
+      }, 1500);
+    }
+    return { success: true, filePath: destPath, fileName: safeName, launched: true, willQuit };
+  }
+
+  sendProgress(100, `Saved to Downloads (${safeName})`);
+  shell.showItemInFolder(destPath);
+  return {
+    success: true,
+    filePath: destPath,
+    fileName: safeName,
+    launched: false,
+    willQuit: false,
+    openError,
+  };
+});
+
+ipcMain.handle('open-downloaded-installer', async (_event, filePath) => {
+  if (!filePath || typeof filePath !== 'string') return { ok: false };
+  const downloadsDir = path.resolve(app.getPath('downloads'));
+  const resolved = path.resolve(filePath);
+  if (!resolved.toLowerCase().startsWith(downloadsDir.toLowerCase()) || !fs.existsSync(resolved)) {
+    return { ok: false, error: 'Installer file not found in Downloads.' };
+  }
+  const openError = await shell.openPath(resolved);
+  return { ok: !openError, error: openError || null };
+});
+
+ipcMain.handle('show-installer-in-folder', (_event, filePath) => {
+  if (!filePath || typeof filePath !== 'string') return { ok: false };
+  const downloadsDir = path.resolve(app.getPath('downloads'));
+  const resolved = path.resolve(filePath);
+  if (!resolved.toLowerCase().startsWith(downloadsDir.toLowerCase()) || !fs.existsSync(resolved)) {
+    return { ok: false };
+  }
+  shell.showItemInFolder(resolved);
+  return { ok: true };
 });
 
 app.whenReady().then(async () => {

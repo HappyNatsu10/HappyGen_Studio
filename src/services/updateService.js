@@ -145,18 +145,12 @@ export async function getCurrentVersion() {
     console.warn("Could not query native CapacitorApp version:", err);
   }
 
+  // Always trust the actual running binary version (DEFAULT_APP_VERSION) on Desktop/Web
+  // so downloading an installer without running it never falsely inflates the installed version.
   try {
-    const stored = localStorage.getItem(INSTALLED_VERSION_KEY);
-    if (stored && compareVersions(stored, DEFAULT_APP_VERSION) > 0) {
-      return stored;
-    }
-    if (stored !== DEFAULT_APP_VERSION) {
-      localStorage.setItem(INSTALLED_VERSION_KEY, DEFAULT_APP_VERSION);
-    }
-    return DEFAULT_APP_VERSION;
-  } catch {
-    return DEFAULT_APP_VERSION;
-  }
+    localStorage.setItem(INSTALLED_VERSION_KEY, DEFAULT_APP_VERSION);
+  } catch {}
+  return DEFAULT_APP_VERSION;
 }
 
 /**
@@ -371,20 +365,76 @@ export async function checkForUpdates() {
 }
 
 /**
- * Execute in-app update download & installation tailored to the current OS
+ * Execute in-app update download & installation tailored to the current OS.
+ * - On Electron Desktop: streams the installer to Downloads with live progress and launches it natively.
+ * - On Android / Web: downloads the package and opens the installer/download cleanly.
  */
 export async function installUpdate(updateInfo, onProgress) {
   const platform = updateInfo.platform || detectUpdatePlatform();
   const downloadUrl = updateInfo.downloadUrl || "https://github.com/HappyNatsu10/HappyGen_Studio/releases/latest";
   const fileName = updateInfo.fileName || extractFileNameFromUrl(downloadUrl, updateInfo.version, platform);
   const isNative = typeof window !== 'undefined' && window.Capacitor && window.Capacitor.isNativePlatform();
+  const hasElectronUpdater = typeof window !== 'undefined' && typeof window.electronAPI?.downloadAndInstallUpdate === 'function';
+
+  // Persist pending "What's New" notice — only shown AFTER the user actually installs & opens the new version!
+  const recordPendingWhatsNew = () => {
+    try {
+      localStorage.setItem(RECENT_UPDATE_KEY, JSON.stringify({
+        version: updateInfo.version,
+        releaseName: updateInfo.releaseName,
+        releaseDate: updateInfo.releaseDate,
+        downloadSize: updateInfo.downloadSize,
+        whatsNew: updateInfo.whatsNew,
+        downloadedAt: new Date().toISOString()
+      }));
+    } catch (err) {
+      console.error("Could not record pending update notice:", err);
+    }
+  };
+
+  // 1. Native Electron Desktop Path: real streaming download + automatic installer launch
+  if (hasElectronUpdater) {
+    let unsubProgress = null;
+    try {
+      if (onProgress) onProgress(5, "Connecting to GitHub Releases...");
+      if (typeof window.electronAPI.onUpdateProgress === 'function') {
+        unsubProgress = window.electronAPI.onUpdateProgress(({ percent, statusText }) => {
+          if (onProgress) onProgress(percent, statusText);
+        });
+      }
+
+      const res = await window.electronAPI.downloadAndInstallUpdate({
+        url: downloadUrl,
+        fileName,
+        autoQuit: true,
+      });
+
+      recordPendingWhatsNew();
+      return {
+        success: true,
+        version: updateInfo.version,
+        fileName: res?.fileName || fileName,
+        filePath: res?.filePath || null,
+        launched: Boolean(res?.launched),
+        willQuit: Boolean(res?.willQuit),
+        platform,
+      };
+    } catch (electronErr) {
+      console.warn("Electron native updater failed, falling back to browser download:", electronErr);
+    } finally {
+      if (typeof unsubProgress === 'function') {
+        try { unsubProgress(); } catch {}
+      }
+    }
+  }
 
   if (onProgress) onProgress(8, "Connecting to download server...");
 
   let blob = null;
   let openedExternal = false;
+  let launched = false;
 
-  // On Desktop / Web, cross-origin GitHub release redirects block fetch() via CORS —
+  // On Desktop / Web without Electron IPC, cross-origin GitHub release redirects block fetch() via CORS —
   // trigger direct browser download immediately so it never hangs or double-opens tabs.
   const isCrossOriginExternal = typeof window !== 'undefined'
     && /^https?:\/\//i.test(downloadUrl)
@@ -454,7 +504,7 @@ export async function installUpdate(updateInfo, onProgress) {
     }
   }
 
-  if (onProgress) onProgress(92, "Verifying package integrity & preparing installation...");
+  if (onProgress) onProgress(92, "Preparing installer package...");
   await new Promise(res => setTimeout(res, 350));
 
   if (isNative && platform === 'android' && blob) {
@@ -481,6 +531,7 @@ export async function installUpdate(updateInfo, onProgress) {
 
       if (writeResult && writeResult.uri) {
         window.open(writeResult.uri, '_system');
+        launched = true;
       } else {
         window.open(downloadUrl, '_system');
       }
@@ -503,33 +554,35 @@ export async function installUpdate(updateInfo, onProgress) {
     window.open(downloadUrl, isNative ? '_system' : '_blank');
   }
 
-  if (onProgress) onProgress(100, "Installation package ready!");
+  if (onProgress) onProgress(100, "Installer ready!");
+  recordPendingWhatsNew();
 
-  // Persist pending What's New notice
-  try {
-    localStorage.setItem(RECENT_UPDATE_KEY, JSON.stringify({
-      version: updateInfo.version,
-      releaseName: updateInfo.releaseName,
-      releaseDate: updateInfo.releaseDate,
-      downloadSize: updateInfo.downloadSize,
-      whatsNew: updateInfo.whatsNew,
-      installedAt: new Date().toISOString()
-    }));
-  } catch (err) {
-    console.error("Could not record recent update:", err);
-  }
-
-  return { success: true, version: updateInfo.version };
+  return {
+    success: true,
+    version: updateInfo.version,
+    fileName,
+    filePath: null,
+    launched,
+    willQuit: false,
+    platform,
+  };
 }
 
 /**
- * Check if the app was recently updated and has pending "What's New" to display
+ * Check if the app was ACTUALLY upgraded to the pending version and has "What's New" to display.
+ * Returns null if the user downloaded an installer earlier but hasn't installed/opened the new version yet.
  */
-export function getRecentUpdateNotice() {
+export async function getRecentUpdateNotice() {
   try {
     const raw = localStorage.getItem(RECENT_UPDATE_KEY);
     if (!raw) return null;
-    return JSON.parse(raw);
+    const notice = JSON.parse(raw);
+    if (!notice || !notice.version) return null;
+    const actualVersion = await getCurrentVersion();
+    if (compareVersions(actualVersion, notice.version) >= 0) {
+      return notice;
+    }
+    return null;
   } catch {
     return null;
   }

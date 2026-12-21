@@ -14,5 +14,13 @@ contextBridge.exposeInMainWorld('electronAPI', {
     const handler = (_event, error) => callback(error);
     ipcRenderer.on('desktop-auth-error', handler);
     return () => ipcRenderer.removeListener('desktop-auth-error', handler);
+  },
+  downloadAndInstallUpdate: (payload) => ipcRenderer.invoke('download-and-install-update', payload),
+  openDownloadedInstaller: (filePath) => ipcRenderer.invoke('open-downloaded-installer', filePath),
+  showInstallerInFolder: (filePath) => ipcRenderer.invoke('show-installer-in-folder', filePath),
+  onUpdateProgress: (callback) => {
+    const handler = (_event, data) => callback(data);
+    ipcRenderer.on('desktop-update-progress', handler);
+    return () => ipcRenderer.removeListener('desktop-update-progress', handler);
   }
 });

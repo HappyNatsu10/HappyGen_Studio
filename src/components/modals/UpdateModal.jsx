@@ -15,7 +15,9 @@ import {
   ChevronRight,
   Layers,
   Wrench,
-  Check
+  Check,
+  FolderOpen,
+  Play
 } from 'lucide-react';
 
 export default function UpdateModal() {
@@ -29,6 +31,7 @@ export default function UpdateModal() {
     installing, 
     installProgress, 
     installStatusText, 
+    downloadedInfo,
     startInstall, 
     closeModal 
   } = useUpdateStore();
@@ -40,6 +43,7 @@ export default function UpdateModal() {
   const whatsNew = releaseInfo.whatsNew || {};
   const isPostInstall = modalMode === 'post-install';
   const isInstalling = modalMode === 'installing';
+  const isDownloaded = modalMode === 'downloaded';
 
   const summaryText = whatsNew.summary || t('updates.summaryDefault', 'Explore the newest features, enhancements, and optimizations.');
 
@@ -115,6 +119,8 @@ export default function UpdateModal() {
                 style={
                   isPostInstall
                     ? { background: 'rgba(16, 185, 129, 0.14)', color: '#10b981', borderColor: 'rgba(16, 185, 129, 0.35)' }
+                    : isDownloaded
+                    ? { background: 'rgba(16, 185, 129, 0.14)', color: '#10b981', borderColor: 'rgba(16, 185, 129, 0.35)' }
                     : isInstalling
                     ? { background: 'rgba(245, 158, 11, 0.14)', color: '#d97706', borderColor: 'rgba(245, 158, 11, 0.35)' }
                     : { background: 'rgba(99, 102, 241, 0.14)', color: 'var(--accent, #6366f1)', borderColor: 'rgba(99, 102, 241, 0.35)' }
@@ -125,10 +131,17 @@ export default function UpdateModal() {
                     <CheckCircle2 className="w-3 h-3" />
                     {t('updates.badgeUpdated', 'Successfully Updated')}
                   </>
+                ) : isDownloaded ? (
+                  <>
+                    <DownloadCloud className="w-3 h-3" />
+                    {downloadedInfo?.launched
+                      ? t('updates.badgeLaunched', 'Installer Launched')
+                      : t('updates.badgeDownloaded', 'Installer Downloaded')}
+                  </>
                 ) : isInstalling ? (
                   <>
                     <RotateCw className="w-3 h-3 animate-spin" />
-                    {t('updates.badgeInstalling', 'Installing Update')}
+                    {t('updates.badgeInstalling', 'Downloading Update')}
                   </>
                 ) : (
                   <>
@@ -145,8 +158,12 @@ export default function UpdateModal() {
             <h2 className="text-[18px] font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>
               {isPostInstall
                 ? `${t('updates.whatsNewIn', "What's New in")} HappyGen Studio v${releaseInfo.version || latestVersion}`
+                : isDownloaded
+                ? (downloadedInfo?.launched
+                  ? `Finish Installing HappyGen Studio v${releaseInfo.version || latestVersion}`
+                  : `Run Installer to Finish Updating to v${releaseInfo.version || latestVersion}`)
                 : isInstalling
-                ? `${t('updates.installingTitle', 'Installing HappyGen Studio')} v${releaseInfo.version || latestVersion}`
+                ? `${t('updates.installingTitle', 'Downloading HappyGen Studio')} v${releaseInfo.version || latestVersion}`
                 : releaseInfo.releaseName || `HappyGen Studio v${releaseInfo.version || latestVersion}`}
             </h2>
 
@@ -197,8 +214,42 @@ export default function UpdateModal() {
             </div>
           )}
 
-          {/* INSTALLING STATE */}
-          {isInstalling ? (
+          {/* DOWNLOADED / READY TO INSTALL STATE */}
+          {isDownloaded ? (
+            <div className="py-5 space-y-4 text-center">
+              <div
+                className="w-16 h-16 mx-auto rounded-2xl flex items-center justify-center border"
+                style={{ background: 'rgba(16, 185, 129, 0.12)', borderColor: 'rgba(16, 185, 129, 0.35)', color: '#10b981' }}
+              >
+                <DownloadCloud className="w-8 h-8" />
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="text-[15px] font-bold" style={{ color: 'var(--text-primary)' }}>
+                  {downloadedInfo?.launched
+                    ? (downloadedInfo?.willQuit
+                      ? 'Installer launched — closing app to upgrade...'
+                      : 'Installer launched!')
+                    : 'Update downloaded to your Downloads folder'}
+                </div>
+                <p className="text-[12px] leading-relaxed max-w-md mx-auto" style={{ color: 'var(--text-secondary)' }}>
+                  {downloadedInfo?.launched
+                    ? `Follow the ${downloadedInfo?.fileName || 'installer'} setup window to complete upgrading from v${currentVersion} to v${releaseInfo.version || latestVersion}.`
+                    : `Open ${downloadedInfo?.fileName || releaseInfo.fileName || 'the downloaded installer'} from your Downloads folder to finish upgrading from v${currentVersion} to v${releaseInfo.version || latestVersion}.`}
+                </p>
+              </div>
+
+              {downloadedInfo?.fileName && (
+                <div
+                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border text-[11px] font-mono"
+                  style={{ background: 'var(--surface-1)', borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
+                >
+                  <HardDrive className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent, #6366f1)' }} />
+                  <span className="truncate max-w-[320px]">{downloadedInfo.fileName}</span>
+                </div>
+              )}
+            </div>
+          ) : isInstalling ? (
             <div className="py-8 space-y-6 text-center">
               <div className="relative w-20 h-20 mx-auto flex items-center justify-center">
                 <div className="absolute inset-0 rounded-full animate-ping opacity-40" style={{ background: 'var(--accent, #6366f1)' }} />
@@ -406,6 +457,47 @@ export default function UpdateModal() {
                 {t('updates.startCreating', 'Start Creating')}
                 <ArrowRight className="w-4 h-4" />
               </button>
+            </div>
+          ) : isDownloaded ? (
+            <div className="w-full flex items-center justify-between gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={closeModal}
+                className="btn btn-ghost px-4 py-2 text-[12px] cursor-pointer text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              >
+                {t('common.close', 'Close')}
+              </button>
+              <div className="flex items-center gap-2">
+                {downloadedInfo?.filePath && window.electronAPI?.showInstallerInFolder && (
+                  <button
+                    type="button"
+                    onClick={() => window.electronAPI.showInstallerInFolder(downloadedInfo.filePath)}
+                    className="btn btn-secondary px-3 py-2 text-[12px] flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <FolderOpen className="w-3.5 h-3.5" />
+                    Show in Folder
+                  </button>
+                )}
+                {downloadedInfo?.filePath && window.electronAPI?.openDownloadedInstaller ? (
+                  <button
+                    type="button"
+                    onClick={() => window.electronAPI.openDownloadedInstaller(downloadedInfo.filePath)}
+                    className="btn btn-primary px-4 py-2 text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Play className="w-3.5 h-3.5" />
+                    Launch Installer
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={startInstall}
+                    className="btn btn-primary px-4 py-2 text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <DownloadCloud className="w-3.5 h-3.5" />
+                    Download Again
+                  </button>
+                )}
+              </div>
             </div>
           ) : isInstalling ? (
             <div className="w-full text-center text-[12px] py-1" style={{ color: 'var(--text-secondary)' }}>
