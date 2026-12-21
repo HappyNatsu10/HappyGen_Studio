@@ -10,6 +10,7 @@ import ModelSelector from './ModelSelector';
 import GenerationSettings, { ASPECT_RATIOS } from './GenerationSettings';
 import OutputGallery from './OutputGallery';
 import ControlNetPanel from './ControlNetPanel';
+import MultiCharacterPanel from './MultiCharacterPanel';
 import GenerationModeSelector from './GenerationModeSelector';
 import ImageUploadZone from './ImageUploadZone';
 import InpaintCanvas from './InpaintCanvas';
@@ -103,7 +104,10 @@ export default function GeneratePage() {
     controlnetStrength, setControlnetStrength,
     controlnetStart, setControlnetStart,
     controlnetEnd, setControlnetEnd,
-    controlnetSkipPreprocess, setControlnetSkipPreprocess
+    controlnetSkipPreprocess, setControlnetSkipPreprocess,
+    enableMultiCharacter, setEnableMultiCharacter,
+    characterRegions, setCharacterRegions,
+    regionalBaseRatio, setRegionalBaseRatio
   } = useGenerateStore();
 
   const { isGenerating, setIsGenerating } = useGenerateStore();
@@ -222,8 +226,14 @@ export default function GeneratePage() {
     }
   };
 
+  const hasActiveCharacterRegions =
+    enableMultiCharacter &&
+    ['create', 'hires', 'img2img', 'variations'].includes(generationMode) &&
+    Array.isArray(characterRegions) &&
+    characterRegions.some((r) => (r?.prompt || '').trim().length > 0);
+
   const handleGenerate = async () => {
-    if ((generationMode !== 'upscale' && generationMode !== 'facefix' && generationMode !== 'interrogate') && !prompt.trim()) {
+    if ((generationMode !== 'upscale' && generationMode !== 'facefix' && generationMode !== 'interrogate') && !prompt.trim() && !hasActiveCharacterRegions) {
       setError('Please enter a prompt describing what you want to create.');
       return;
     }
@@ -262,7 +272,14 @@ export default function GeneratePage() {
     }
 
     try {
+      const activeRegions =
+        enableMultiCharacter && ['create', 'hires', 'img2img', 'variations'].includes(generationMode) && Array.isArray(characterRegions)
+          ? characterRegions.filter((r) => (r?.prompt || '').trim().length > 0)
+          : [];
       let fullPrompt = prompt.trim();
+      if (!fullPrompt && activeRegions.length > 0) {
+        fullPrompt = `masterpiece, best quality, ${activeRegions.length}people`;
+      }
 
       if (!baseModel && ['create', 'draft', 'hires', 'img2img', 'variations', 'inpaint'].includes(generationMode)) {
         setError('Please select a Base Model in Model Explorer before generating.');
@@ -345,8 +362,8 @@ export default function GeneratePage() {
 
       if (!isAdultMode && ['create', 'draft', 'hires', 'img2img', 'variations', 'inpaint'].includes(generationMode)) {
         const explicitWords = ['nsfw', 'nude', 'naked', 'nipple', 'porn', 'sex', 'genital', 'uncensored', 'pussy', 'penis', 'breast', 'boob', 'milf', 'topless'];
-        const promptLower = fullPrompt.toLowerCase();
-        const foundWord = explicitWords.find(word => promptLower.includes(word));
+        const combinedPromptLower = [fullPrompt, ...activeRegions.map((r) => r.prompt || '')].join(' ').toLowerCase();
+        const foundWord = explicitWords.find(word => combinedPromptLower.includes(word));
         if (foundWord) {
           setError(`Adult mode is disabled. Please remove explicit terms like "${foundWord}" or enable the +18 switch.`);
           setIsGenerating(false);
@@ -391,6 +408,8 @@ export default function GeneratePage() {
         faceFixDetector,
         faceFixFidelity,
         faceFixDenoising,
+        regions: activeRegions.length > 0 ? activeRegions : null,
+        regionalBaseRatio,
         controlnet: (() => {
           const isImg2ImgMode = ['img2img', 'variations'].includes(generationMode);
           const effectiveCnImg = controlnetImage || (isImg2ImgMode ? sourceImage : null);
@@ -462,7 +481,8 @@ export default function GeneratePage() {
                 fidelity: 0.72,
                 denoisingStrength: 0.38,
                 baseModel: params.baseModel, 
-                civitaiApiKey: localStorage.getItem('omnigen_civitai_key') || '' 
+                civitaiApiKey: localStorage.getItem('omnigen_civitai_key') || '',
+                regions: params.regions || null,
               });
               faceFixedImages = [...faceFixedImages, ...fixed];
             } catch(e) {
@@ -883,6 +903,22 @@ export default function GeneratePage() {
           />
         )}
 
+        {/* Multi-Character Studio (Regional Cross-Attention Coupling) */}
+        {['create', 'hires', 'img2img', 'variations'].includes(generationMode) && (
+          <MultiCharacterPanel
+            itemVariants={itemVariants}
+            enabled={enableMultiCharacter}
+            setEnabled={setEnableMultiCharacter}
+            regions={characterRegions}
+            setRegions={setCharacterRegions}
+            baseRatio={regionalBaseRatio}
+            setBaseRatio={setRegionalBaseRatio}
+            width={aspectRatio?.w || 1024}
+            height={aspectRatio?.h || 1024}
+            baseModel={baseModel}
+          />
+        )}
+
         {/* Engine & Controls for Face Fix */}
         {generationMode === 'facefix' && (
           <motion.div variants={itemVariants} className="shrink-0 p-3.5 rounded-xl bg-[var(--surface-0)] border border-[var(--border-subtle)] space-y-3">
@@ -1099,7 +1135,7 @@ export default function GeneratePage() {
           ) : (
             <button
               onClick={handleGenerate}
-              disabled={generationMode !== 'upscale' && generationMode !== 'facefix' && generationMode !== 'interrogate' && !prompt.trim()}
+              disabled={generationMode !== 'upscale' && generationMode !== 'facefix' && generationMode !== 'interrogate' && !prompt.trim() && !hasActiveCharacterRegions}
               className="btn btn-primary btn-primary-glow w-full py-4 rounded-xl text-[15px] font-bold tracking-wide disabled:opacity-40 disabled:cursor-not-allowed shadow-xl shadow-purple-500/20 flex items-center justify-center gap-2"
             >
               <ImageIcon className="w-5 h-5" />

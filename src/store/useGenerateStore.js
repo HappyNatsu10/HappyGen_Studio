@@ -111,6 +111,20 @@ const useGenerateStore = create(persist((set) => ({
   controlnetSkipPreprocess: false,
   setControlnetSkipPreprocess: (controlnetSkipPreprocess) => set({ controlnetSkipPreprocess }),
 
+  enableMultiCharacter: false,
+  setEnableMultiCharacter: (enableMultiCharacter) => set({ enableMultiCharacter }),
+
+  characterRegions: [
+    { id: 'char-1', label: 'Character 1', prompt: '', x: 0.0, y: 0.0, w: 0.5, h: 1.0, weight: 1.0, feather: 0.1 },
+    { id: 'char-2', label: 'Character 2', prompt: '', x: 0.5, y: 0.0, w: 0.5, h: 1.0, weight: 1.0, feather: 0.1 },
+  ],
+  setCharacterRegions: (characterRegions) => set((state) => ({
+    characterRegions: typeof characterRegions === 'function' ? characterRegions(state.characterRegions) : characterRegions,
+  })),
+
+  regionalBaseRatio: 0.25,
+  setRegionalBaseRatio: (regionalBaseRatio) => set({ regionalBaseRatio }),
+
 }), { name: 'omnigen-generate-storage' }));
 
 export default useGenerateStore;

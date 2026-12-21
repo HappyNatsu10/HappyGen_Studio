@@ -216,6 +216,8 @@ class Txt2ImgRequest(BaseModel):
     civitai_api_key: Optional[str] = ""
     hf_token: Optional[str] = ""
     controlnet: Optional[dict] = None
+    regions: Optional[List[dict]] = None
+    regional_base_ratio: Optional[float] = 0.25
 
 class ControlNetPreprocessRequest(BaseModel):
     image: str
@@ -241,6 +243,8 @@ class Img2ImgRequest(BaseModel):
     civitai_api_key: Optional[str] = ""
     hf_token: Optional[str] = ""
     controlnet: Optional[dict] = None
+    regions: Optional[List[dict]] = None
+    regional_base_ratio: Optional[float] = 0.25
 
 class InterrogateRequest(BaseModel):
     image: str
@@ -261,6 +265,7 @@ class FaceFixRequest(BaseModel):
     base_model: Optional[Union[dict, str]] = None
     civitai_api_key: Optional[str] = ""
     hf_token: Optional[str] = ""
+    regions: Optional[List[dict]] = None
 
 def download_civitai_model(download_url, dest_path, api_key):
     if os.path.exists(dest_path): return True
@@ -301,6 +306,219 @@ def _unload_controlnets():
             except: pass
             globals()[_name] = None
     _controlnet_sd15_mode = None
+
+# Multi-Character Studio — Regional Cross-Attention Coupling (SDXL / SD 1.5)
+class _RegionalAttnProcessor2_0:
+    def __init__(self, region_embeds, grid_masks, base_ratio=0.25):
+        self.region_embeds = region_embeds
+        self.grid_masks = grid_masks
+        self.base_ratio = max(0.0, min(0.85, float(base_ratio)))
+
+    def _run_sdpa(self, attn, query, encoder_states, heads, head_dim, attention_mask=None):
+        if attn.norm_cross:
+            encoder_states = attn.norm_encoder_hidden_states(encoder_states)
+        key = attn.to_k(encoder_states)
+        value = attn.to_v(encoder_states)
+        bsz = query.shape[0]
+        key = key.view(bsz, -1, heads, head_dim).transpose(1, 2)
+        value = value.view(bsz, -1, heads, head_dim).transpose(1, 2)
+        if attn.norm_k is not None:
+            key = attn.norm_k(key)
+        return torch.nn.functional.scaled_dot_product_attention(
+            query, key, value, attn_mask=attention_mask, dropout_p=0.0, is_causal=False
+        )
+
+    def __call__(self, attn, hidden_states, encoder_hidden_states=None, attention_mask=None, temb=None, *args, **kwargs):
+        residual = hidden_states
+        if attn.spatial_norm is not None:
+            hidden_states = attn.spatial_norm(hidden_states, temb)
+
+        input_ndim = hidden_states.ndim
+        if input_ndim == 4:
+            batch_size, channel, height, width = hidden_states.shape
+            hidden_states = hidden_states.view(batch_size, channel, height * width).transpose(1, 2)
+
+        batch_size, sequence_length, _ = (
+            hidden_states.shape if encoder_hidden_states is None else encoder_hidden_states.shape
+        )
+        q_seq_len = hidden_states.shape[1]
+
+        if attention_mask is not None:
+            attention_mask = attn.prepare_attention_mask(attention_mask, sequence_length, batch_size)
+            attention_mask = attention_mask.view(batch_size, attn.heads, -1, attention_mask.shape[-1])
+
+        if attn.group_norm is not None:
+            hidden_states = attn.group_norm(hidden_states.transpose(1, 2)).transpose(1, 2)
+
+        query = attn.to_q(hidden_states)
+        inner_dim = query.shape[-1]
+        head_dim = inner_dim // attn.heads
+        query = query.view(batch_size, -1, attn.heads, head_dim).transpose(1, 2)
+        if attn.norm_q is not None:
+            query = attn.norm_q(query)
+
+        is_cross = encoder_hidden_states is not None
+        if (not is_cross) or (not self.region_embeds) or (q_seq_len not in self.grid_masks):
+            enc = hidden_states if encoder_hidden_states is None else encoder_hidden_states
+            key = attn.to_k(enc)
+            value = attn.to_v(enc)
+            key = key.view(batch_size, -1, attn.heads, head_dim).transpose(1, 2)
+            value = value.view(batch_size, -1, attn.heads, head_dim).transpose(1, 2)
+            if attn.norm_k is not None:
+                key = attn.norm_k(key)
+            hidden_states = torch.nn.functional.scaled_dot_product_attention(
+                query, key, value, attn_mask=attention_mask, dropout_p=0.0, is_causal=False
+            )
+        else:
+            masks_list, cov_mask = self.grid_masks[q_seq_len]
+            if batch_size == 2:
+                out_uncond = self._run_sdpa(attn, query[0:1], encoder_hidden_states[0:1], attn.heads, head_dim)
+                q_cond = query[1:2]
+                out_base = self._run_sdpa(attn, q_cond, encoder_hidden_states[1:2], attn.heads, head_dim)
+                out_reg = torch.zeros_like(out_base)
+                for r_emb, r_mask in zip(self.region_embeds, masks_list):
+                    out_reg = out_reg + self._run_sdpa(attn, q_cond, r_emb, attn.heads, head_dim) * r_mask
+                blend = cov_mask * (1.0 - self.base_ratio)
+                out_cond = out_base * (1.0 - blend) + out_reg * blend
+                hidden_states = torch.cat([out_uncond, out_cond], dim=0)
+            else:
+                out_base = self._run_sdpa(attn, query, encoder_hidden_states, attn.heads, head_dim)
+                out_reg = torch.zeros_like(out_base)
+                for r_emb, r_mask in zip(self.region_embeds, masks_list):
+                    r_emb_b = r_emb.expand(batch_size, -1, -1) if r_emb.shape[0] != batch_size else r_emb
+                    out_reg = out_reg + self._run_sdpa(attn, query, r_emb_b, attn.heads, head_dim) * r_mask
+                blend = cov_mask * (1.0 - self.base_ratio)
+                hidden_states = out_base * (1.0 - blend) + out_reg * blend
+
+        hidden_states = hidden_states.transpose(1, 2).reshape(batch_size, -1, attn.heads * head_dim)
+        hidden_states = hidden_states.to(query.dtype)
+
+        hidden_states = attn.to_out[0](hidden_states)
+        hidden_states = attn.to_out[1](hidden_states)
+
+        if input_ndim == 4:
+            hidden_states = hidden_states.transpose(-1, -2).reshape(batch_size, channel, height, width)
+
+        if attn.residual_connection:
+            hidden_states = hidden_states + residual
+
+        hidden_states = hidden_states / attn.rescale_output_factor
+        return hidden_states
+
+def _build_regional_grid_masks(regions, width, height, device, dtype):
+    import math
+    lat_h = max(1, int(height) // 8)
+    lat_w = max(1, int(width) // 8)
+    grid_masks = {}
+
+    for scale in (1, 2, 4, 8):
+        gh = max(1, math.ceil(lat_h / scale))
+        gw = max(1, math.ceil(lat_w / scale))
+        seq_len = gh * gw
+        if seq_len in grid_masks:
+            continue
+
+        xs = (torch.arange(gw, device=device, dtype=torch.float32) + 0.5) / float(gw)
+        ys = (torch.arange(gh, device=device, dtype=torch.float32) + 0.5) / float(gh)
+
+        raw_masks = []
+        for r in regions:
+            rx = max(0.0, min(1.0, float(r.get("x", 0.0))))
+            ry = max(0.0, min(1.0, float(r.get("y", 0.0))))
+            rw = max(0.05, min(1.0 - rx, float(r.get("w", 1.0))))
+            rh = max(0.05, min(1.0 - ry, float(r.get("h", 1.0))))
+            weight = max(0.1, min(2.0, float(r.get("weight", 1.0))))
+            feather = max(0.02, min(0.35, float(r.get("feather", 0.1))))
+
+            x0, x1 = rx, rx + rw
+            y0, y1 = ry, ry + rh
+
+            mx = torch.ones(gw, device=device, dtype=torch.float32)
+            if x0 > 0.005:
+                left_ramp = ((xs - (x0 - feather * 0.5)) / feather).clamp(0.0, 1.0)
+                mx = mx * (0.5 - 0.5 * torch.cos(left_ramp * math.pi))
+            if x1 < 0.995:
+                right_ramp = (((x1 + feather * 0.5) - xs) / feather).clamp(0.0, 1.0)
+                mx = mx * (0.5 - 0.5 * torch.cos(right_ramp * math.pi))
+
+            my = torch.ones(gh, device=device, dtype=torch.float32)
+            if y0 > 0.005:
+                top_ramp = ((ys - (y0 - feather * 0.5)) / feather).clamp(0.0, 1.0)
+                my = my * (0.5 - 0.5 * torch.cos(top_ramp * math.pi))
+            if y1 < 0.995:
+                bot_ramp = (((y1 + feather * 0.5) - ys) / feather).clamp(0.0, 1.0)
+                my = my * (0.5 - 0.5 * torch.cos(bot_ramp * math.pi))
+
+            m2d = (my[:, None] * mx[None, :]) * weight
+            raw_masks.append(m2d.reshape(1, 1, seq_len, 1))
+
+        total = torch.zeros((1, 1, seq_len, 1), device=device, dtype=torch.float32)
+        for m in raw_masks:
+            total = total + m
+
+        cov_mask = total.clamp(0.0, 1.0).to(dtype=dtype)
+        safe_denom = total.clamp(min=1e-6)
+        norm_masks = [
+            torch.where(total > 1e-6, m / safe_denom, torch.zeros_like(m)).to(dtype=dtype)
+            for m in raw_masks
+        ]
+        grid_masks[seq_len] = (norm_masks, cov_mask)
+
+    return grid_masks
+
+def _encode_regional_prompt(target_pipe, text, compel_obj=None):
+    unet_device = next(target_pipe.unet.parameters()).device
+    unet_dtype = next(target_pipe.unet.parameters()).dtype
+    if compel_obj is not None:
+        res = compel_obj(text)
+        emb = res[0] if isinstance(res, tuple) else res
+        return emb.to(device=unet_device, dtype=unet_dtype)
+    res = target_pipe.encode_prompt(
+        prompt=text,
+        device=unet_device,
+        num_images_per_prompt=1,
+        do_classifier_free_guidance=False,
+    )
+    emb = res[0] if isinstance(res, tuple) else res
+    return emb.to(device=unet_device, dtype=unet_dtype)
+
+def _install_regional_attention(target_pipe, regions, width, height, base_ratio=0.25, compel_obj=None, is_pony=False, warnings=None):
+    if not regions or not isinstance(regions, list):
+        return None
+    valid_regions = [r for r in regions if isinstance(r, dict) and str(r.get("prompt", "")).strip()]
+    if len(valid_regions) < 1:
+        return None
+    if target_pipe is None or not hasattr(target_pipe, "unet") or target_pipe.unet is None:
+        if warnings is not None:
+            warnings.append("Multi-Character Regional Prompting is supported on SDXL/Illustrious/NoobAI/Pony and SD 1.5 models; generated with standard prompt.")
+        return None
+
+    unet = target_pipe.unet
+    unet_device = next(unet.parameters()).device
+    unet_dtype = next(unet.parameters()).dtype
+
+    region_embeds = []
+    for r in valid_regions:
+        rp = str(r.get("prompt", "")).strip()
+        if is_pony and "score_" not in rp:
+            rp = f"score_9, score_8_up, score_7_up, source_anime, {rp}"
+        region_embeds.append(_encode_regional_prompt(target_pipe, rp, compel_obj=compel_obj))
+
+    grid_masks = _build_regional_grid_masks(valid_regions, width, height, unet_device, unet_dtype)
+    orig_processors = dict(unet.attn_processors)
+    proc = _RegionalAttnProcessor2_0(region_embeds, grid_masks, base_ratio=base_ratio)
+    unet.set_attn_processor(proc)
+    print(f"Multi-Character Regional Attention active: {len(valid_regions)} regions (base_ratio={base_ratio})")
+    return (unet, orig_processors)
+
+def _restore_regional_attention(handle):
+    if not handle:
+        return
+    try:
+        unet, orig_processors = handle
+        unet.set_attn_processor(orig_processors)
+    except Exception:
+        pass
 
 def _preprocess_controlnet_image(pil_img, mode="canny", width=1024, height=1024, low_threshold=100, high_threshold=200):
     import numpy as np
@@ -1477,6 +1695,7 @@ def _do_txt2img(req: Txt2ImgRequest):
             pooled_prompt_embeds = None
             negative_prompt_embeds = None
             negative_pooled_prompt_embeds = None
+            compel_obj = None
         
             # Don't use compel for Flux, Anima, Krea 2, or MOSS Image (T5 / Qwen3 encoders)
             is_krea2_pipe = "Krea2" in str(type(pipe)) or "Krea 2" in str(globals().get("CURRENT_ARCHITECTURE", ""))
@@ -1554,11 +1773,24 @@ def _do_txt2img(req: Txt2ImgRequest):
 
             if hasattr(req, 'sampler'): set_sampler(pipe, req.sampler)
             cn_pipe, cn_kwargs = _build_controlnet_pipe_and_kwargs(pipe, getattr(req, 'controlnet', None), req.width, req.height, warnings)
-            if cn_pipe is not None:
-                kwargs.update(cn_kwargs)
-                image = _run_controlnet_pipe_vram_safe(cn_pipe, kwargs)
-            else:
-                image = pipe(**kwargs).images[0]
+            regional_handle = _install_regional_attention(
+                pipe,
+                getattr(req, 'regions', None),
+                req.width,
+                req.height,
+                base_ratio=getattr(req, 'regional_base_ratio', 0.25) or 0.25,
+                compel_obj=compel_obj,
+                is_pony=is_pony,
+                warnings=warnings,
+            )
+            try:
+                if cn_pipe is not None:
+                    kwargs.update(cn_kwargs)
+                    image = _run_controlnet_pipe_vram_safe(cn_pipe, kwargs)
+                else:
+                    image = pipe(**kwargs).images[0]
+            finally:
+                _restore_regional_attention(regional_handle)
 
         if manual_fused:
             for _lp, _lw in manual_fused:
@@ -1826,11 +2058,24 @@ def _do_img2img(req: Img2ImgRequest):
                         is_img2img=True,
                         fallback_image=init_image,
                     )
-                if cn_pipe is not None:
-                    kwargs.update(cn_kwargs)
-                    image = _run_controlnet_pipe_vram_safe(cn_pipe, kwargs)
-                else:
-                    image = active_pipe(**kwargs).images[0]
+                regional_handle = None if is_inpaint else _install_regional_attention(
+                    active_pipe,
+                    getattr(req, 'regions', None),
+                    req.width,
+                    req.height,
+                    base_ratio=getattr(req, 'regional_base_ratio', 0.25) or 0.25,
+                    compel_obj=None,
+                    is_pony=is_pony,
+                    warnings=warnings,
+                )
+                try:
+                    if cn_pipe is not None:
+                        kwargs.update(cn_kwargs)
+                        image = _run_controlnet_pipe_vram_safe(cn_pipe, kwargs)
+                    else:
+                        image = active_pipe(**kwargs).images[0]
+                finally:
+                    _restore_regional_attention(regional_handle)
         if loaded_adapters:
             try: active_pipe.delete_adapters(loaded_adapters)
             except: pass
@@ -2170,6 +2415,10 @@ def _do_adetailer(req: FaceFixRequest):
             return {"error": "Active model architecture does not support ADetailer inpainting. Try CodeFormer or GFPGAN instead."}
 
         # True Crop-and-Paste ADetailer for SDXL / Pony / SD 1.5 (sharp 768px per-region refinement, low VRAM!)
+        valid_face_regions = [
+            r for r in (getattr(req, "regions", None) or [])
+            if isinstance(r, dict) and str(r.get("prompt", "")).strip()
+        ]
         result = image.copy()
         work_res = 768
         with torch.inference_mode():
@@ -2186,6 +2435,30 @@ def _do_adetailer(req: FaceFixRequest):
                 cw, ch = crop.size
                 if cw < 16 or ch < 16:
                     continue
+
+                face_prompt = prompt_str
+                if valid_face_regions:
+                    fx = ((x1 + x2) * 0.5) / max(1.0, float(image.width))
+                    fy = ((y1 + y2) * 0.5) / max(1.0, float(image.height))
+                    matched = None
+                    best_dist = 1e9
+                    for r in valid_face_regions:
+                        rx = float(r.get("x", 0.0))
+                        ry = float(r.get("y", 0.0))
+                        rw = float(r.get("w", 1.0))
+                        rh = float(r.get("h", 1.0))
+                        inside = (rx <= fx <= rx + rw) and (ry <= fy <= ry + rh)
+                        rcx, rcy = rx + rw * 0.5, ry + rh * 0.5
+                        dist = (fx - rcx) ** 2 + (fy - rcy) ** 2
+                        if inside:
+                            if matched is None or not matched[0] or dist < best_dist:
+                                matched = (True, str(r.get("prompt", "")).strip())
+                                best_dist = dist
+                        elif matched is None or (not matched[0] and dist < best_dist):
+                            matched = (False, str(r.get("prompt", "")).strip())
+                            best_dist = dist
+                    if matched and matched[1]:
+                        face_prompt = f"{matched[1]}, detailed face, sharp eyes, {prompt_str}"
 
                 scale = work_res / max(cw, ch)
                 tw = max(64, int(cw * scale) // 8 * 8)
@@ -2204,7 +2477,7 @@ def _do_adetailer(req: FaceFixRequest):
                 mask_resized = mask.resize((tw, th), PIL.Image.LANCZOS)
 
                 out = pipe_inpaint(
-                    prompt=prompt_str,
+                    prompt=face_prompt,
                     negative_prompt=neg_prompt_str,
                     image=crop_resized,
                     mask_image=mask_resized,

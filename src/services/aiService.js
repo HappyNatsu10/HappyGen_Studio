@@ -224,6 +224,24 @@ const prepareControlNetPayload = async (controlnet) => {
   return { ...controlnet, ...(img ? { image: img } : {}) };
 };
 
+const prepareRegionsPayload = async (regions) => {
+  if (!Array.isArray(regions) || regions.length === 0) return null;
+  const valid = regions.filter((r) => r && typeof r.prompt === 'string' && r.prompt.trim().length > 0);
+  if (valid.length === 0) return null;
+  return Promise.all(
+    valid.map(async (r) => ({
+      label: r.label || '',
+      prompt: await translateToEnglish(r.prompt.trim()),
+      x: Number(r.x ?? 0),
+      y: Number(r.y ?? 0),
+      w: Number(r.w ?? 1),
+      h: Number(r.h ?? 1),
+      weight: Number(r.weight ?? 1.0),
+      feather: Number(r.feather ?? 0.1),
+    }))
+  );
+};
+
 export const preprocessControlNet = async ({
   image,
   mode = 'canny',
@@ -286,6 +304,8 @@ export const generateImageAI = async ({
   negativePrompt = '',
   sampler = 'Euler a',
   controlnet = null,
+  regions = null,
+  regionalBaseRatio = 0.25,
 }) => {
   const NSFW_BLOCKLIST = "nsfw, nude, naked, nipples, pornography, explicit, uncensored, genitalia, penis, vagina, pubic hair, sex";
   let activeNegativePrompt = negativePrompt?.trim() || DEFAULT_NEGATIVE_PROMPT;
@@ -304,6 +324,7 @@ export const generateImageAI = async ({
   const currentModelName = typeof baseModel === 'object' && baseModel ? baseModel.name : baseModel;
   await flushMemoryIfModelChanged(backendUrl, currentModelName);
   const preparedControlNet = await prepareControlNetPayload(controlnet);
+  const preparedRegions = await prepareRegionsPayload(regions);
 
   for (let i = 0; i < batchCount; i++) {
     const currentSeed = seed + i * 42;
@@ -341,6 +362,7 @@ export const generateImageAI = async ({
           civitai_api_key: civitaiApiKey,
           hf_token: hfToken,
           ...(preparedControlNet && preparedControlNet.image ? { controlnet: preparedControlNet } : {}),
+          ...(preparedRegions ? { regions: preparedRegions, regional_base_ratio: regionalBaseRatio } : {}),
         }),
       });
 
@@ -496,6 +518,8 @@ export const generateImg2Img = async ({
   isAdultMode = false,
   sampler = 'Euler a',
   controlnet = null,
+  regions = null,
+  regionalBaseRatio = 0.25,
 }) => {
   const NSFW_BLOCKLIST = "nsfw, nude, naked, nipples, pornography, explicit, uncensored, genitalia, penis, vagina, pubic hair, sex";
   let activeNegativePrompt = negativePrompt?.trim() || DEFAULT_NEGATIVE_PROMPT;
@@ -510,6 +534,7 @@ export const generateImg2Img = async ({
   const currentModelName = typeof baseModel === 'object' && baseModel ? baseModel.name : baseModel;
   await flushMemoryIfModelChanged(backendUrl, currentModelName);
   const preparedControlNet = await prepareControlNetPayload(controlnet);
+  const preparedRegions = await prepareRegionsPayload(regions);
 
   const images = [];
   const resolvedInitImage = await ensureDataUrl(sourceImage);
@@ -546,6 +571,7 @@ export const generateImg2Img = async ({
           civitai_api_key: civitaiApiKey,
           hf_token: hfToken,
           ...(preparedControlNet ? { controlnet: preparedControlNet } : {}),
+          ...(preparedRegions ? { regions: preparedRegions, regional_base_ratio: regionalBaseRatio } : {}),
         }),
       });
 
@@ -689,11 +715,13 @@ export const faceFixImage = async ({
   denoisingStrength = 0.4,
   baseModel,
   civitaiApiKey,
+  regions = null,
 }) => {
   const backendUrl = resolveBackendUrl(typeof baseModel !== 'undefined' ? baseModel : null);
 
   try {
     const resolvedFaceImg = await ensureDataUrl(sourceImage);
+    const preparedRegions = await prepareRegionsPayload(regions);
     const data = await asyncFetch(`${backendUrl}/sdapi/v1/face-fix`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -712,6 +740,7 @@ export const faceFixImage = async ({
         } : (baseModel || engine),
         civitai_api_key: civitaiApiKey || "",
         hf_token: typeof window !== 'undefined' ? (localStorage.getItem('omnigen_hf_token') || '').trim() : '',
+        ...(preparedRegions ? { regions: preparedRegions } : {}),
       }),
     });
 
