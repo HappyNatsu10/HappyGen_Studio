@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
 import useAppStore from '../../store/useAppStore';
 import LanguageSwitcher from '../common/LanguageSwitcher';
+import { getTunnelHeaders } from '../../services/aiService';
 import logoImg from '../../assets/logo.png';
 
 export default function TopBar({ title, onOpenBackendModal }) {
@@ -16,7 +17,7 @@ export default function TopBar({ title, onOpenBackendModal }) {
     const checkHealth = async () => {
       const url = localStorage.getItem('omnigen_backend_url') || 'http://localhost:8000';
       try {
-        const res = await fetch(url, { method: 'GET', mode: 'cors', signal: AbortSignal.timeout(3000) });
+        const res = await fetch(url, { method: 'GET', mode: 'cors', headers: getTunnelHeaders(url), signal: AbortSignal.timeout(3000) });
         setBackendOnline(res.ok);
       } catch {
         setBackendOnline(false);

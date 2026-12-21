@@ -46,6 +46,14 @@ if (typeof window !== 'undefined' && Capacitor.isNativePlatform()) {
   }
 }
 
+export const getTunnelHeaders = (url = '') => {
+  const lower = String(url || '').toLowerCase();
+  if (lower.includes('pinggy')) return { 'X-Pinggy-No-Screen': 'true' };
+  if (lower.includes('ngrok')) return { 'ngrok-skip-browser-warning': 'true' };
+  if (lower.includes('loca.lt')) return { 'Bypass-Tunnel-Reminder': 'true' };
+  return {};
+};
+
 const resolveBackendUrl = (baseModel = null) => {
   if (typeof window === 'undefined') return 'http://localhost:8000';
   
@@ -101,7 +109,7 @@ export const cancelGeneration = () => {
   try {
     const backendUrl = resolveBackendUrl();
     if (backendUrl) {
-      fetch(`${backendUrl}/sdapi/v1/interrupt`, { method: 'POST' }).catch(() => {});
+      fetch(`${backendUrl}/sdapi/v1/interrupt`, { method: 'POST', headers: getTunnelHeaders(backendUrl) }).catch(() => {});
     }
   } catch (e) {
     // Ignore error
@@ -118,7 +126,7 @@ const formatBackendCatchError = (err, backendUrl, context = 'generation') => {
   }
   let errorMessage = err?.message || 'Connection failed';
   const lower = errorMessage.toLowerCase();
-  const isRemoteTunnel = /trycloudflare\.com|ngrok|loca\.lt/i.test(backendUrl || '');
+  const isRemoteTunnel = /trycloudflare\.com|ngrok|loca\.lt|lhr\.life|localhost\.run|pinggy|serveo/i.test(backendUrl || '');
   if (lower.includes('failed to fetch') || lower.includes('networkerror')) {
     if (isRemoteTunnel) {
       errorMessage = context === 'generation'
@@ -137,6 +145,10 @@ const asyncFetch = async (url, options) => {
   }
   if (!options) options = {};
   options.signal = globalAbortController.signal;
+  const tunnelHeaders = getTunnelHeaders(url);
+  if (Object.keys(tunnelHeaders).length > 0) {
+    options.headers = { ...tunnelHeaders, ...(options.headers || {}) };
+  }
 
   activeGenerations++;
   try {
@@ -172,7 +184,7 @@ const flushMemoryIfModelChanged = async (backendUrl, targetModelName) => {
       console.log(`[AI Service] Model changed from ${lastUsedModelName} to ${targetModelName}. Flushing VRAM...`);
       await fetch(`${backendUrl}/sdapi/v1/unload-checkpoint`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getTunnelHeaders(backendUrl) },
         signal: globalAbortController ? globalAbortController.signal : undefined
       });
       // Pause briefly to allow backend garbage collection to run
@@ -280,7 +292,7 @@ export const flushVRAM = async () => {
   try {
     const res = await fetch(`${backendUrl}/sdapi/v1/unload-checkpoint`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' }
+      headers: { 'Content-Type': 'application/json', ...getTunnelHeaders(backendUrl) }
     });
     if (!res.ok) throw new Error(`Server returned HTTP ${res.status}`);
     return await res.json();

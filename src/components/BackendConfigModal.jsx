@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Server, Check, X, Wifi, RefreshCw, Globe, Terminal, Trash2, AlertCircle } from 'lucide-react';
-import { flushVRAM } from '../services/aiService';
+import { flushVRAM, getTunnelHeaders } from '../services/aiService';
 
 export default function BackendConfigModal({ isOpen, onClose }) {
   const { t } = useTranslation();
@@ -42,7 +42,7 @@ export default function BackendConfigModal({ isOpen, onClose }) {
     }
     const t0 = performance.now();
     try {
-      const res = await fetch(targetUrl, { method: 'GET', mode: 'cors' });
+      const res = await fetch(targetUrl, { method: 'GET', mode: 'cors', headers: getTunnelHeaders(targetUrl) });
       const t1 = performance.now();
       if (res.ok) {
         const data = await res.json().catch(() => ({}));
