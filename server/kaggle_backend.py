@@ -2587,10 +2587,14 @@ def _wait_for_local_server(port=8000, timeout_sec=15):
             time.sleep(0.5)
     return False
 
-def _verify_tunnel_url(url, timeout_sec=28):
+def _verify_tunnel_url(url, timeout_sec=14, cancel_event=None, proc=None):
     import urllib.request
     deadline = time.time() + timeout_sec
     while time.time() < deadline:
+        if cancel_event is not None and cancel_event.is_set():
+            return False
+        if proc is not None and hasattr(proc, "poll") and proc.poll() is not None:
+            return False
         try:
             req = urllib.request.Request(
                 f"{url.rstrip('/')}/",
@@ -2601,12 +2605,12 @@ def _verify_tunnel_url(url, timeout_sec=28):
                     "ngrok-skip-browser-warning": "true",
                 },
             )
-            with urllib.request.urlopen(req, timeout=5) as r:
+            with urllib.request.urlopen(req, timeout=3) as r:
                 body = r.read().decode("utf-8", errors="ignore")
                 if r.status == 200 and '"online"' in body:
                     return True
         except Exception:
-            time.sleep(1.5)
+            time.sleep(0.5)
     return False
 
 def _ensure_cloudflared_binary():
@@ -2625,16 +2629,30 @@ def _ensure_cloudflared_binary():
     except Exception:
         pass
     try:
-        print("Downloading cloudflared binary...", flush=True)
         url = "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64"
         urllib.request.urlretrieve(url, local_bin)
         os.chmod(local_bin, 0o755)
         return local_bin
-    except Exception as e:
-        print(f"⚠️ Failed to download cloudflared binary: {e}", flush=True)
+    except Exception:
         return None
 
-def _spawn_process_and_capture_url(cmd, url_pattern, wait_url_sec=22):
+def _kill_tunnel_handle(handle):
+    if handle is None:
+        return
+    try:
+        if hasattr(handle, "terminate"):
+            handle.terminate()
+            try:
+                handle.wait(timeout=1.5)
+            except Exception:
+                handle.kill()
+        elif hasattr(handle, "public_url"):
+            from pyngrok import ngrok
+            ngrok.disconnect(handle.public_url)
+    except Exception:
+        pass
+
+def _spawn_process_and_capture_url(cmd, url_pattern, wait_url_sec=12, cancel_event=None):
     ansi_re = re.compile(r"\x1b\[[0-9;]*[a-zA-Z]")
     url_re = re.compile(url_pattern)
     proc = subprocess.Popen(
@@ -2661,58 +2679,49 @@ def _spawn_process_and_capture_url(cmd, url_pattern, wait_url_sec=22):
     threading.Thread(target=_drain, daemon=True).start()
     deadline = time.time() + wait_url_sec
     while time.time() < deadline:
+        if cancel_event is not None and cancel_event.is_set():
+            _kill_tunnel_handle(proc)
+            return None, None
         if found["url"]:
             return found["url"], proc
         if proc.poll() is not None:
             break
-        time.sleep(0.3)
-    try:
-        proc.terminate()
-    except Exception:
-        pass
+        time.sleep(0.15)
+    _kill_tunnel_handle(proc)
     return None, None
 
-def _spawn_cloudflared_http2(cf_bin, port=8000, wait_url_sec=20):
+def _spawn_cloudflared_http2(cf_bin, port=8000, wait_url_sec=12, cancel_event=None):
     # Force --protocol http2 (TCP 443) because Colab/Kaggle networks frequently drop UDP QUIC (7844) -> Error 1033.
     cmd = [cf_bin, "tunnel", "--protocol", "http2", "--no-autoupdate", "--url", f"http://127.0.0.1:{port}"]
-    return _spawn_process_and_capture_url(cmd, r"https://[a-z0-9-]+\.trycloudflare\.com", wait_url_sec=wait_url_sec)
+    return _spawn_process_and_capture_url(cmd, r"https://[a-z0-9-]+\.trycloudflare\.com", wait_url_sec=wait_url_sec, cancel_event=cancel_event)
 
-def _try_ssh_tunnel(name, cmd, url_pattern, verify_timeout=22):
+def _try_ssh_tunnel(name, cmd, url_pattern, verify_timeout=12, cancel_event=None):
     import shutil
     if not shutil.which("ssh"):
-        print(f"⚠️ ssh not available; skipping {name}.", flush=True)
         return None, None
-    print(f"Starting {name} tunnel...", flush=True)
-    url, proc = _spawn_process_and_capture_url(cmd, url_pattern, wait_url_sec=20)
+    url, proc = _spawn_process_and_capture_url(cmd, url_pattern, wait_url_sec=12, cancel_event=cancel_event)
     if not url:
-        print(f"⚠️ {name} did not return a public URL.", flush=True)
         return None, None
-    print(f"Verifying {name} tunnel health...", flush=True)
-    if _verify_tunnel_url(url, timeout_sec=verify_timeout):
-        print(f"\n🎉 COPY THIS URL: {url}\n", flush=True)
+    if _verify_tunnel_url(url, timeout_sec=verify_timeout, cancel_event=cancel_event, proc=proc):
         return url, proc
-    print(f"⚠️ {name} failed live health check.", flush=True)
-    try:
-        proc.terminate()
-    except Exception:
-        pass
+    _kill_tunnel_handle(proc)
     return None, None
 
-def _try_localhost_run(port=8000):
+def _try_localhost_run(port=8000, cancel_event=None):
     cmd = [
         "ssh",
         "-o", "StrictHostKeyChecking=no",
         "-o", "UserKnownHostsFile=/dev/null",
         "-o", "ServerAliveInterval=30",
-        "-o", "ConnectTimeout=12",
+        "-o", "ConnectTimeout=8",
         "-o", "ExitOnForwardFailure=yes",
         "-T",
         "-R", f"80:127.0.0.1:{port}",
         "nokey@localhost.run",
     ]
-    return _try_ssh_tunnel("localhost.run", cmd, r"https://[a-zA-Z0-9-]+\.(?:lhr\.life|localhost\.run)")
+    return _try_ssh_tunnel("localhost.run", cmd, r"https://[a-zA-Z0-9-]+\.(?:lhr\.life|localhost\.run)", verify_timeout=12, cancel_event=cancel_event)
 
-def _try_pinggy(port=8000):
+def _try_pinggy(port=8000, cancel_event=None):
     # Uses TCP port 443 so strict firewalls never block it; free sessions last 60 min.
     cmd = [
         "ssh",
@@ -2720,32 +2729,31 @@ def _try_pinggy(port=8000):
         "-o", "StrictHostKeyChecking=no",
         "-o", "UserKnownHostsFile=/dev/null",
         "-o", "ServerAliveInterval=30",
-        "-o", "ConnectTimeout=12",
+        "-o", "ConnectTimeout=8",
         "-o", "ExitOnForwardFailure=yes",
         "-T",
         "-R0:127.0.0.1:" + str(port),
         "a.pinggy.io",
     ]
-    return _try_ssh_tunnel("Pinggy (port 443)", cmd, r"https://[a-zA-Z0-9.-]+\.pinggy\.(?:link|io|online)")
+    return _try_ssh_tunnel("Pinggy", cmd, r"https://[a-zA-Z0-9.-]+\.pinggy\.(?:link|io|online)", verify_timeout=12, cancel_event=cancel_event)
 
-def _try_serveo(port=8000):
+def _try_serveo(port=8000, cancel_event=None):
     cmd = [
         "ssh",
         "-o", "StrictHostKeyChecking=no",
         "-o", "UserKnownHostsFile=/dev/null",
         "-o", "ServerAliveInterval=30",
-        "-o", "ConnectTimeout=12",
+        "-o", "ConnectTimeout=8",
         "-o", "ExitOnForwardFailure=yes",
         "-T",
         "-R", f"80:127.0.0.1:{port}",
         "serveo.net",
     ]
-    return _try_ssh_tunnel("Serveo", cmd, r"https://[a-zA-Z0-9.-]+\.(?:serveo\.net|serveousercontent\.com)")
+    return _try_ssh_tunnel("Serveo", cmd, r"https://[a-zA-Z0-9.-]+\.(?:serveo\.net|serveousercontent\.com)", verify_timeout=12, cancel_event=cancel_event)
 
-def _try_ngrok(port=8000):
+def _try_ngrok(port=8000, cancel_event=None):
     token = os.environ.get("NGROK_AUTHTOKEN", "").strip()
     if not token:
-        print("⚠️ NGROK_AUTHTOKEN not set; skipping ngrok.", flush=True)
         return None, None
     try:
         try:
@@ -2757,111 +2765,140 @@ def _try_ngrok(port=8000):
         ngrok.set_auth_token(token)
         tunnel = ngrok.connect(port, "http")
         url = tunnel.public_url.replace("http://", "https://")
-        print("Verifying ngrok tunnel health...", flush=True)
-        if _verify_tunnel_url(url, timeout_sec=20):
-            print(f"\n🎉 COPY THIS URL: {url}\n", flush=True)
+        if _verify_tunnel_url(url, timeout_sec=14, cancel_event=cancel_event):
             return url, tunnel
-        print("⚠️ ngrok failed live health check.", flush=True)
-        try:
-            ngrok.disconnect(tunnel.public_url)
-        except Exception:
-            pass
+        _kill_tunnel_handle(tunnel)
     except Exception as e:
         print(f"⚠️ ngrok failed: {e}", flush=True)
     return None, None
 
-def _try_localtunnel(port=8000):
-    os.system("pkill -f 'lt --port' 2>/dev/null")
+def _try_localtunnel(port=8000, cancel_event=None):
     if os.system("command -v lt >/dev/null 2>&1") != 0:
-        print("Installing LocalTunnel...", flush=True)
         os.system("npm install -g localtunnel > /dev/null 2>&1")
-    print("Starting LocalTunnel...", flush=True)
+    if cancel_event is not None and cancel_event.is_set():
+        return None, None
     url, proc = _spawn_process_and_capture_url(
         ["lt", "--port", str(port)],
         r"https://[a-zA-Z0-9-]+\.loca\.lt",
-        wait_url_sec=20,
+        wait_url_sec=12,
+        cancel_event=cancel_event,
     )
     if not url:
-        print("⚠️ LocalTunnel did not return a public URL (service may be down).", flush=True)
         return None, None
-    print("Verifying LocalTunnel health...", flush=True)
-    if _verify_tunnel_url(url, timeout_sec=20):
-        print(f"\n🎉 COPY THIS URL: {url}\n", flush=True)
-        try:
-            import urllib.request
-            ip = urllib.request.urlopen("https://ipv4.icanhazip.com/", timeout=5).read().decode().strip()
-            print(f"🔑 LocalTunnel Password (Kaggle IP): {ip}", flush=True)
-        except Exception:
-            print("Go to https://ipv4.icanhazip.com/ if LocalTunnel asks for a password.", flush=True)
+    if _verify_tunnel_url(url, timeout_sec=12, cancel_event=cancel_event, proc=proc):
         return url, proc
-    print("⚠️ LocalTunnel failed live health check (502/503/511).", flush=True)
-    try:
-        proc.terminate()
-    except Exception:
-        pass
+    _kill_tunnel_handle(proc)
     return None, None
 
-def _try_cloudflare(port=8000):
+def _try_cloudflare(port=8000, cancel_event=None):
     cf_bin = _ensure_cloudflared_binary()
     if not cf_bin:
-        print("⚠️ cloudflared unavailable.", flush=True)
         return None, None
-    for attempt in range(1, 3):
+    url, proc = _spawn_cloudflared_http2(cf_bin, port=port, wait_url_sec=12, cancel_event=cancel_event)
+    if not url:
+        return None, None
+    if _verify_tunnel_url(url, timeout_sec=14, cancel_event=cancel_event, proc=proc):
+        return url, proc
+    _kill_tunnel_handle(proc)
+    return None, None
+
+def _race_tunnels(providers, port=8000):
+    # Race multiple tunnel providers in parallel; first verified URL wins and cancels the rest.
+    winner_event = threading.Event()
+    lock = threading.Lock()
+    winner = {"name": None, "url": None, "handle": None}
+    threads = []
+
+    def _runner(name, fn):
         try:
-            os.system("pkill -f cloudflared 2>/dev/null")
-            time.sleep(1)
-            print(f"Starting Cloudflare HTTP/2 tunnel (attempt {attempt}/2)...", flush=True)
-            url, proc = _spawn_cloudflared_http2(cf_bin, port=port, wait_url_sec=20)
+            url, handle = fn(port=port, cancel_event=winner_event)
             if not url:
-                print(f"⚠️ Cloudflare attempt {attempt} did not return a URL.", flush=True)
-                continue
-            print("Verifying tunnel DNS & health (please wait for the final URL)...", flush=True)
-            if _verify_tunnel_url(url, timeout_sec=24):
-                print(f"\n🎉 COPY THIS URL: {url}\n", flush=True)
-                return url, proc
-            print(f"⚠️ Cloudflare attempt {attempt} failed health check (Error 1033 / NXDOMAIN).", flush=True)
+                return
+            won = False
+            with lock:
+                if not winner_event.is_set():
+                    winner["name"] = name
+                    winner["url"] = url
+                    winner["handle"] = handle
+                    winner_event.set()
+                    won = True
+            if not won:
+                _kill_tunnel_handle(handle)
+        except Exception:
+            pass
+
+    for name, fn in providers:
+        t = threading.Thread(target=_runner, args=(name, fn), daemon=True)
+        t.start()
+        threads.append(t)
+
+    # Return as soon as a winner is found OR all racers finish
+    while not winner_event.is_set() and any(t.is_alive() for t in threads):
+        winner_event.wait(timeout=0.15)
+
+    if winner["url"]:
+        print(f"✅ Tunnel online via {winner['name']}!", flush=True)
+        print(f"\n🎉 COPY THIS URL: {winner['url']}\n", flush=True)
+        if ".loca.lt" in winner["url"]:
             try:
-                proc.terminate()
+                import urllib.request
+                ip = urllib.request.urlopen("https://ipv4.icanhazip.com/", timeout=4).read().decode().strip()
+                print(f"🔑 LocalTunnel Password (Kaggle IP): {ip}", flush=True)
             except Exception:
-                pass
-        except Exception as e:
-            print(f"⚠️ Cloudflare attempt {attempt} failed: {e}", flush=True)
+                print("Go to https://ipv4.icanhazip.com/ if LocalTunnel asks for a password.", flush=True)
+        return winner["url"], winner["handle"]
     return None, None
 
 def _start_verified_tunnel(port=8000):
     provider = os.environ.get("HAPPYGEN_TUNNEL", "auto").strip().lower()
-    os.system("pkill -f cloudflared 2>/dev/null")
-    time.sleep(1)
+    os.system("pkill -f cloudflared 2>/dev/null; pkill -f 'lt --port' 2>/dev/null")
 
     explicit_map = {
-        "cloudflare": [_try_cloudflare],
-        "localhost.run": [_try_localhost_run],
-        "lhr": [_try_localhost_run],
-        "pinggy": [_try_pinggy],
-        "serveo": [_try_serveo],
-        "localtunnel": [_try_localtunnel],
-        "ngrok": [_try_ngrok],
+        "cloudflare": [("Cloudflare", _try_cloudflare)],
+        "localhost.run": [("localhost.run", _try_localhost_run)],
+        "lhr": [("localhost.run", _try_localhost_run)],
+        "pinggy": [("Pinggy", _try_pinggy)],
+        "serveo": [("Serveo", _try_serveo)],
+        "localtunnel": [("LocalTunnel", _try_localtunnel)],
+        "ngrok": [("ngrok", _try_ngrok)],
     }
 
     if provider in explicit_map:
-        chain = explicit_map[provider]
-    else:
-        chain = []
-        if os.environ.get("NGROK_AUTHTOKEN", "").strip():
-            chain.append(_try_ngrok)
-        chain.extend([_try_cloudflare, _try_localhost_run, _try_pinggy, _try_serveo, _try_localtunnel])
+        name, fn = explicit_map[provider][0]
+        print(f"Starting {name} tunnel...", flush=True)
+        url, handle = _race_tunnels([(name, fn)], port=port)
+        if url:
+            return url, handle
+        raise RuntimeError(f"{name} tunnel failed to connect. Switch tunnel_provider to 'auto' to use parallel fallback.")
 
-    for fn in chain:
-        try:
-            url, handle = fn(port=port)
-            if url:
-                return url, handle
-        except Exception as e:
-            print(f"⚠️ Tunnel provider error: {e}", flush=True)
+    if os.environ.get("NGROK_AUTHTOKEN", "").strip():
+        print("Starting ngrok tunnel...", flush=True)
+        url, handle = _race_tunnels([("ngrok", _try_ngrok)], port=port)
+        if url:
+            return url, handle
+
+    # Wave 1 (Parallel, ~3-6s): Race zero-splash, unlimited-session providers simultaneously
+    print("🚀 Launching fast tunnels in parallel (Cloudflare + localhost.run)...", flush=True)
+    url, handle = _race_tunnels([
+        ("Cloudflare", _try_cloudflare),
+        ("localhost.run", _try_localhost_run),
+    ], port=port)
+    if url:
+        return url, handle
+
+    # Wave 2 (Parallel fallback): Race Pinggy (port 443) + Serveo + LocalTunnel simultaneously
+    print("⚠️ Wave 1 unavailable — racing fallback tunnels (Pinggy + Serveo + LocalTunnel)...", flush=True)
+    url, handle = _race_tunnels([
+        ("Pinggy (port 443)", _try_pinggy),
+        ("Serveo", _try_serveo),
+        ("LocalTunnel", _try_localtunnel),
+    ], port=port)
+    if url:
+        return url, handle
 
     raise RuntimeError(
         "All tunnel providers failed (Cloudflare, localhost.run, Pinggy, Serveo, LocalTunnel). "
-        "Tip: Paste a free NGROK_AUTHTOKEN in Cell 4 (from https://dashboard.ngrok.com/get-started/your-authtoken) for 99.9% reliable tunnels."
+        "Tip: Paste a free NGROK_AUTHTOKEN in Cell 4 (from https://dashboard.ngrok.com/get-started/your-authtoken) for instant 99.9% reliable tunnels."
     )
 
 import threading
