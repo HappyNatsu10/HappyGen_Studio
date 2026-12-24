@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   Users,
@@ -33,30 +33,30 @@ export const LAYOUT_TEMPLATES = [
     id: '3-trio',
     label: '3 Trio',
     boxes: [
-      { x: 0.0, y: 0.0, w: 0.34, h: 1.0 },
+      { x: 0.0, y: 0.0, w: 0.33, h: 1.0 },
       { x: 0.33, y: 0.0, w: 0.34, h: 1.0 },
-      { x: 0.66, y: 0.0, w: 0.34, h: 1.0 },
+      { x: 0.67, y: 0.0, w: 0.33, h: 1.0 },
     ],
   },
   {
     id: '4-squad',
     label: '4 Squad',
     boxes: [
-      { x: 0.0, y: 0.0, w: 0.26, h: 1.0 },
-      { x: 0.25, y: 0.0, w: 0.26, h: 1.0 },
-      { x: 0.5, y: 0.0, w: 0.26, h: 1.0 },
-      { x: 0.74, y: 0.0, w: 0.26, h: 1.0 },
+      { x: 0.0, y: 0.0, w: 0.25, h: 1.0 },
+      { x: 0.25, y: 0.0, w: 0.25, h: 1.0 },
+      { x: 0.5, y: 0.0, w: 0.25, h: 1.0 },
+      { x: 0.75, y: 0.0, w: 0.25, h: 1.0 },
     ],
   },
   {
     id: '5-lineup',
     label: '5 Lineup',
     boxes: [
-      { x: 0.0, y: 0.0, w: 0.21, h: 1.0 },
-      { x: 0.2, y: 0.0, w: 0.21, h: 1.0 },
-      { x: 0.4, y: 0.0, w: 0.21, h: 1.0 },
-      { x: 0.6, y: 0.0, w: 0.21, h: 1.0 },
-      { x: 0.79, y: 0.0, w: 0.21, h: 1.0 },
+      { x: 0.0, y: 0.0, w: 0.2, h: 1.0 },
+      { x: 0.2, y: 0.0, w: 0.2, h: 1.0 },
+      { x: 0.4, y: 0.0, w: 0.2, h: 1.0 },
+      { x: 0.6, y: 0.0, w: 0.2, h: 1.0 },
+      { x: 0.8, y: 0.0, w: 0.2, h: 1.0 },
     ],
   },
   {
@@ -70,9 +70,17 @@ export const LAYOUT_TEMPLATES = [
 ];
 
 export const createDefaultRegions = () => [
-  { id: 'char-1', label: 'Character 1', prompt: '', x: 0.0, y: 0.0, w: 0.5, h: 1.0, weight: 1.0, feather: 0.1 },
-  { id: 'char-2', label: 'Character 2', prompt: '', x: 0.5, y: 0.0, w: 0.5, h: 1.0, weight: 1.0, feather: 0.1 },
+  { id: 'char-1', label: 'Character 1', prompt: '', x: 0.0, y: 0.0, w: 0.5, h: 1.0, weight: 1.0, feather: 0.06 },
+  { id: 'char-2', label: 'Character 2', prompt: '', x: 0.5, y: 0.0, w: 0.5, h: 1.0, weight: 1.0, feather: 0.06 },
 ];
+
+const DEFAULT_LABEL_RE = /^Character\s+\d+$/i;
+const normalizeRegionLabels = (list) =>
+  list.map((r, idx) => {
+    const raw = (r?.label || '').trim();
+    const label = !raw || DEFAULT_LABEL_RE.test(raw) ? `Character ${idx + 1}` : raw;
+    return { ...r, label };
+  });
 
 const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
 const round2 = (val) => Math.round(val * 100) / 100;
@@ -96,6 +104,18 @@ export default function MultiCharacterPanel({
 
   const safeRegions = Array.isArray(regions) && regions.length > 0 ? regions : createDefaultRegions();
 
+  // Auto-repair stale/duplicate default labels (e.g. Character 2, 3, 4, 4, 5) saved in localStorage
+  useEffect(() => {
+    if (!Array.isArray(regions) || regions.length === 0) return;
+    const needsFix = regions.some((r, idx) => {
+      const raw = (r?.label || '').trim();
+      return (!raw || DEFAULT_LABEL_RE.test(raw)) && raw !== `Character ${idx + 1}`;
+    });
+    if (needsFix) {
+      setRegions(normalizeRegionLabels(regions));
+    }
+  }, [regions]);
+
   const arch = (baseModel?.version?.baseModel || baseModel?.baseModel || 'SDXL 1.0').toLowerCase();
   const modelName = (baseModel?.name || '').toLowerCase();
   const isUnsupportedArch =
@@ -110,20 +130,22 @@ export default function MultiCharacterPanel({
   const activeCount = safeRegions.filter((r) => (r.prompt || '').trim().length > 0).length;
 
   const applyTemplate = (tpl) => {
-    const next = tpl.boxes.map((box, idx) => {
-      const existing = safeRegions[idx];
-      return {
-        id: existing?.id || `char-${idx + 1}-${Date.now()}`,
-        label: existing?.label || `Character ${idx + 1}`,
-        prompt: existing?.prompt || '',
-        x: box.x,
-        y: box.y,
-        w: box.w,
-        h: box.h,
-        weight: existing?.weight ?? 1.0,
-        feather: existing?.feather ?? 0.1,
-      };
-    });
+    const next = normalizeRegionLabels(
+      tpl.boxes.map((box, idx) => {
+        const existing = safeRegions[idx];
+        return {
+          id: existing?.id || `char-${idx + 1}-${Date.now()}`,
+          label: existing?.label || `Character ${idx + 1}`,
+          prompt: existing?.prompt || '',
+          x: box.x,
+          y: box.y,
+          w: box.w,
+          h: box.h,
+          weight: existing?.weight ?? 1.0,
+          feather: existing?.feather ?? 0.06,
+        };
+      })
+    );
     setRegions(next);
     setActiveId(next[0]?.id || null);
   };
@@ -140,7 +162,7 @@ export default function MultiCharacterPanel({
       ...r,
       x: round2(i * colW),
       y: 0,
-      w: round2(i === nextCount - 1 ? 1 - i * colW : colW + 0.01),
+      w: round2(i === nextCount - 1 ? 1 - i * colW : colW),
       h: 1,
     }));
     const newId = `char-${Date.now()}`;
@@ -153,15 +175,15 @@ export default function MultiCharacterPanel({
       w: round2(1 - (nextCount - 1) * colW),
       h: 1,
       weight: 1.0,
-      feather: 0.1,
+      feather: 0.06,
     });
-    setRegions(updated);
+    setRegions(normalizeRegionLabels(updated));
     setActiveId(newId);
   };
 
   const handleRemoveCharacter = (id) => {
     if (safeRegions.length <= 2) return;
-    const remaining = safeRegions.filter((r) => r.id !== id);
+    const remaining = normalizeRegionLabels(safeRegions.filter((r) => r.id !== id));
     setRegions(remaining);
     if (activeId === id) {
       setActiveId(remaining[0]?.id || null);

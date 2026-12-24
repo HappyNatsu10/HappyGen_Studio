@@ -100,8 +100,10 @@ def _set_job_progress(message: str):
             job["progress"] = str(message)
             job["updated_at"] = time.time()
 
-def _make_step_progress_cb(total_steps, label="Generating"):
+def _make_step_progress_cb(total_steps, label="Generating", step_state=None):
     def _cb(_pipe, step, _timestep, cb_kwargs):
+        if step_state is not None:
+            step_state["step"] = int(step) + 1
         if globals().get("shared_interrupt_flag"):
             try:
                 _pipe._interrupt = True
@@ -111,11 +113,11 @@ def _make_step_progress_cb(total_steps, label="Generating"):
         return cb_kwargs
     return _cb
 
-def _attach_step_callback_if_supported(target_pipe, kwargs, total_steps, label="Generating"):
+def _attach_step_callback_if_supported(target_pipe, kwargs, total_steps, label="Generating", step_state=None):
     try:
         import inspect as _insp
         if "callback_on_step_end" in _insp.signature(target_pipe.__call__).parameters:
-            kwargs["callback_on_step_end"] = _make_step_progress_cb(total_steps, label=label)
+            kwargs["callback_on_step_end"] = _make_step_progress_cb(total_steps, label=label, step_state=step_state)
     except Exception:
         pass
 
@@ -356,10 +358,26 @@ def _unload_controlnets():
 # Multi-Character Studio — Regional Cross-Attention Coupling (SDXL / SD 1.5)
 # ==============================================================================
 class _RegionalAttnProcessor2_0:
-    def __init__(self, region_embeds, grid_masks, base_ratio=0.25):
+    def __init__(self, region_embeds, grid_masks, self_diff_masks=None, base_ratio=0.25, step_state=None, isolate_self_attn=True):
         self.region_embeds = region_embeds
         self.grid_masks = grid_masks
+        self.self_diff_masks = self_diff_masks or {}
         self.base_ratio = max(0.0, min(0.85, float(base_ratio)))
+        self.step_state = step_state if step_state is not None else {"step": 0, "total_steps": 20}
+        self.isolate_self_attn = bool(isolate_self_attn) and len(region_embeds) >= 2
+
+    def _get_self_attn_penalty(self):
+        if not self.isolate_self_attn:
+            return 0.0
+        total = max(1, int(self.step_state.get("total_steps", 20)))
+        step = int(self.step_state.get("step", 0))
+        progress = float(step) / float(total)
+        # Strong separation during layout steps (0-40%), smooth fade out (40-60%), global lighting (60-100%)
+        if progress < 0.40:
+            return -4.5
+        if progress < 0.60:
+            return -4.5 * (1.0 - (progress - 0.40) / 0.20)
+        return 0.0
 
     def _run_sdpa(self, attn, query, encoder_states, heads, head_dim, attention_mask=None):
         if attn.norm_cross:
@@ -405,10 +423,36 @@ class _RegionalAttnProcessor2_0:
             query = attn.norm_q(query)
 
         is_cross = encoder_hidden_states is not None
-        if (not is_cross) or (not self.region_embeds) or (q_seq_len not in self.grid_masks):
-            enc = hidden_states if encoder_hidden_states is None else encoder_hidden_states
-            key = attn.to_k(enc)
-            value = attn.to_v(enc)
+        if not is_cross:
+            key = attn.to_k(hidden_states)
+            value = attn.to_v(hidden_states)
+            key = key.view(batch_size, -1, attn.heads, head_dim).transpose(1, 2)
+            value = value.view(batch_size, -1, attn.heads, head_dim).transpose(1, 2)
+            if attn.norm_k is not None:
+                key = attn.norm_k(key)
+
+            penalty = self._get_self_attn_penalty() if (attention_mask is None and q_seq_len in self.self_diff_masks) else 0.0
+            if penalty < -0.05:
+                self_bias = self.self_diff_masks[q_seq_len].to(dtype=query.dtype) * penalty
+                if batch_size == 2:
+                    out_uncond = torch.nn.functional.scaled_dot_product_attention(
+                        query[0:1], key[0:1], value[0:1], attn_mask=None, dropout_p=0.0, is_causal=False
+                    )
+                    out_cond = torch.nn.functional.scaled_dot_product_attention(
+                        query[1:2], key[1:2], value[1:2], attn_mask=self_bias, dropout_p=0.0, is_causal=False
+                    )
+                    hidden_states = torch.cat([out_uncond, out_cond], dim=0)
+                else:
+                    hidden_states = torch.nn.functional.scaled_dot_product_attention(
+                        query, key, value, attn_mask=self_bias, dropout_p=0.0, is_causal=False
+                    )
+            else:
+                hidden_states = torch.nn.functional.scaled_dot_product_attention(
+                    query, key, value, attn_mask=attention_mask, dropout_p=0.0, is_causal=False
+                )
+        elif (not self.region_embeds) or (q_seq_len not in self.grid_masks):
+            key = attn.to_k(encoder_hidden_states)
+            value = attn.to_v(encoder_hidden_states)
             key = key.view(batch_size, -1, attn.heads, head_dim).transpose(1, 2)
             value = value.view(batch_size, -1, attn.heads, head_dim).transpose(1, 2)
             if attn.norm_k is not None:
@@ -457,6 +501,7 @@ def _build_regional_grid_masks(regions, width, height, device, dtype):
     lat_h = max(1, int(height) // 8)
     lat_w = max(1, int(width) // 8)
     grid_masks = {}
+    self_diff_masks = {}
 
     for scale in (1, 2, 4, 8):
         gh = max(1, math.ceil(lat_h / scale))
@@ -475,25 +520,28 @@ def _build_regional_grid_masks(regions, width, height, device, dtype):
             rw = max(0.05, min(1.0 - rx, float(r.get("w", 1.0))))
             rh = max(0.05, min(1.0 - ry, float(r.get("h", 1.0))))
             weight = max(0.1, min(2.0, float(r.get("weight", 1.0))))
-            feather = max(0.02, min(0.35, float(r.get("feather", 0.1))))
+            feather = max(0.015, min(0.35, float(r.get("feather", 0.06))))
+            # Scale feather proportionally to zone size so narrow 4-6 character columns stay crisp without bleeding
+            fx = max(0.015, min(feather, rw * 0.16))
+            fy = max(0.015, min(feather, rh * 0.16))
 
             x0, x1 = rx, rx + rw
             y0, y1 = ry, ry + rh
 
             mx = torch.ones(gw, device=device, dtype=torch.float32)
             if x0 > 0.005:
-                left_ramp = ((xs - (x0 - feather * 0.5)) / feather).clamp(0.0, 1.0)
+                left_ramp = ((xs - (x0 - fx * 0.5)) / fx).clamp(0.0, 1.0)
                 mx = mx * (0.5 - 0.5 * torch.cos(left_ramp * math.pi))
             if x1 < 0.995:
-                right_ramp = (((x1 + feather * 0.5) - xs) / feather).clamp(0.0, 1.0)
+                right_ramp = (((x1 + fx * 0.5) - xs) / fx).clamp(0.0, 1.0)
                 mx = mx * (0.5 - 0.5 * torch.cos(right_ramp * math.pi))
 
             my = torch.ones(gh, device=device, dtype=torch.float32)
             if y0 > 0.005:
-                top_ramp = ((ys - (y0 - feather * 0.5)) / feather).clamp(0.0, 1.0)
+                top_ramp = ((ys - (y0 - fy * 0.5)) / fy).clamp(0.0, 1.0)
                 my = my * (0.5 - 0.5 * torch.cos(top_ramp * math.pi))
             if y1 < 0.995:
-                bot_ramp = (((y1 + feather * 0.5) - ys) / feather).clamp(0.0, 1.0)
+                bot_ramp = (((y1 + fy * 0.5) - ys) / fy).clamp(0.0, 1.0)
                 my = my * (0.5 - 0.5 * torch.cos(bot_ramp * math.pi))
 
             m2d = (my[:, None] * mx[None, :]) * weight
@@ -511,7 +559,16 @@ def _build_regional_grid_masks(regions, width, height, device, dtype):
         ]
         grid_masks[seq_len] = (norm_masks, cov_mask)
 
-    return grid_masks
+        # Build pairwise different-character mask for early self-attention separation (low VRAM: capped at seq_len <= 4608)
+        if len(raw_masks) >= 2 and seq_len <= 4608:
+            stacked = torch.cat([m.reshape(1, seq_len) for m in raw_masks], dim=0)  # [N, seq_len]
+            max_vals, dom_idx = stacked.max(dim=0)
+            dom_idx = torch.where(max_vals >= 0.25, dom_idx, torch.full_like(dom_idx, -1))
+            valid_tok = dom_idx >= 0
+            diff = (dom_idx[:, None] != dom_idx[None, :]) & valid_tok[:, None] & valid_tok[None, :]
+            self_diff_masks[seq_len] = diff.unsqueeze(0).unsqueeze(0)
+
+    return grid_masks, self_diff_masks
 
 def _encode_regional_prompt(target_pipe, text, compel_obj=None):
     unet_device = next(target_pipe.unet.parameters()).device
@@ -529,7 +586,7 @@ def _encode_regional_prompt(target_pipe, text, compel_obj=None):
     emb = res[0] if isinstance(res, tuple) else res
     return emb.to(device=unet_device, dtype=unet_dtype)
 
-def _install_regional_attention(target_pipe, regions, width, height, base_ratio=0.25, compel_obj=None, is_pony=False, warnings=None):
+def _install_regional_attention(target_pipe, regions, width, height, base_ratio=0.25, compel_obj=None, is_pony=False, warnings=None, total_steps=20, isolate_self_attn=True):
     if not regions or not isinstance(regions, list):
         return None
     valid_regions = [r for r in regions if isinstance(r, dict) and str(r.get("prompt", "")).strip()]
@@ -551,18 +608,26 @@ def _install_regional_attention(target_pipe, regions, width, height, base_ratio=
             rp = f"score_9, score_8_up, score_7_up, source_anime, {rp}"
         region_embeds.append(_encode_regional_prompt(target_pipe, rp, compel_obj=compel_obj))
 
-    grid_masks = _build_regional_grid_masks(valid_regions, width, height, unet_device, unet_dtype)
+    grid_masks, self_diff_masks = _build_regional_grid_masks(valid_regions, width, height, unet_device, unet_dtype)
+    step_state = {"step": 0, "total_steps": max(1, int(total_steps or 20))}
     orig_processors = dict(unet.attn_processors)
-    proc = _RegionalAttnProcessor2_0(region_embeds, grid_masks, base_ratio=base_ratio)
+    proc = _RegionalAttnProcessor2_0(
+        region_embeds,
+        grid_masks,
+        self_diff_masks=self_diff_masks,
+        base_ratio=base_ratio,
+        step_state=step_state,
+        isolate_self_attn=isolate_self_attn,
+    )
     unet.set_attn_processor(proc)
-    print(f"Multi-Character Regional Attention active: {len(valid_regions)} regions (base_ratio={base_ratio})")
-    return (unet, orig_processors)
+    print(f"Multi-Character Regional Attention active: {len(valid_regions)} regions (base_ratio={base_ratio}, self_iso={isolate_self_attn})")
+    return (unet, orig_processors, step_state)
 
 def _restore_regional_attention(handle):
     if not handle:
         return
     try:
-        unet, orig_processors = handle
+        unet, orig_processors = handle[0], handle[1]
         unet.set_attn_processor(orig_processors)
     except Exception:
         pass
@@ -1887,15 +1952,18 @@ def _do_txt2img(req: Txt2ImgRequest):
                 compel_obj=compel_obj,
                 is_pony=is_pony,
                 warnings=warnings,
+                total_steps=req.steps,
+                isolate_self_attn=True,
             )
+            regional_step_state = regional_handle[2] if regional_handle else None
             try:
                 _set_job_progress(f"Generating image ({req.steps} steps)...")
                 if cn_pipe is not None:
                     kwargs.update(cn_kwargs)
-                    _attach_step_callback_if_supported(cn_pipe, kwargs, req.steps, label="Generating")
+                    _attach_step_callback_if_supported(cn_pipe, kwargs, req.steps, label="Generating", step_state=regional_step_state)
                     image = _run_controlnet_pipe_vram_safe(cn_pipe, kwargs)
                 else:
-                    _attach_step_callback_if_supported(pipe, kwargs, req.steps, label="Generating")
+                    _attach_step_callback_if_supported(pipe, kwargs, req.steps, label="Generating", step_state=regional_step_state)
                     image = pipe(**kwargs).images[0]
             finally:
                 _restore_regional_attention(regional_handle)
@@ -2193,6 +2261,8 @@ def _do_img2img(req: Img2ImgRequest):
                     compel_obj=None,
                     is_pony=is_pony,
                     warnings=warnings,
+                    total_steps=req.steps,
+                    isolate_self_attn=False,
                 )
                 try:
                     _set_job_progress(f"Refining image ({req.steps} steps)...")
