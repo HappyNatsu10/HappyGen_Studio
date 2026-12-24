@@ -139,12 +139,79 @@ const formatBackendCatchError = (err, backendUrl, context = 'generation') => {
   return new Error(`Backend Error (${backendUrl}): ${errorMessage}`);
 };
 
+let liveProgressListener = null;
+
+export const setGenerationProgressListener = (fn) => {
+  liveProgressListener = typeof fn === 'function' ? fn : null;
+};
+
+const emitLiveProgress = (msg) => {
+  if (liveProgressListener && msg) {
+    try {
+      liveProgressListener(msg);
+    } catch {}
+  }
+};
+
+const ASYNC_JOB_TASK_MAP = {
+  '/sdapi/v1/txt2img': 'txt2img',
+  '/sdapi/v1/img2img': 'img2img',
+  '/sdapi/v1/extra-single-image': 'upscale',
+  '/sdapi/v1/face-fix': 'facefix',
+  '/sdapi/v1/interrogate': 'interrogate',
+  '/sdapi/v1/controlnet/preprocess': 'controlnet_preprocess',
+};
+
+const combineAbortSignal = (signal, timeoutMs) => {
+  if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.any === 'function' && typeof AbortSignal.timeout === 'function') {
+    return signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs);
+  }
+  return signal;
+};
+
+const sleepAbortable = (ms, signal) => new Promise((resolve, reject) => {
+  if (signal?.aborted) {
+    const e = new Error('Generation cancelled');
+    e.name = 'AbortError';
+    return reject(e);
+  }
+  const timer = setTimeout(() => {
+    signal?.removeEventListener('abort', onAbort);
+    resolve();
+  }, ms);
+  const onAbort = () => {
+    clearTimeout(timer);
+    const e = new Error('Generation cancelled');
+    e.name = 'AbortError';
+    reject(e);
+  };
+  signal?.addEventListener('abort', onAbort, { once: true });
+});
+
+const parseHttpErrorResponse = async (res) => {
+  const contentType = res.headers.get('content-type') || '';
+  if (contentType.includes('application/json')) {
+    const errData = await res.json().catch(() => ({}));
+    const detail = errData.error || errData.message || errData.detail || '';
+    return new Error(detail ? `${detail} (HTTP ${res.status})` : `Server returned HTTP ${res.status}`);
+  }
+  const rawText = await res.text().catch(() => '');
+  const statusHint = res.status === 530 ? 'Tunnel unreachable (Error 1033 / HTTP 530)'
+    : res.status === 524 ? 'Gateway Timeout (HTTP 524)'
+    : res.status === 502 ? 'Bad Gateway (HTTP 502)'
+    : res.status === 503 ? 'Service Unavailable (HTTP 503)'
+    : `Server returned HTTP ${res.status}`;
+  const snippet = rawText && !rawText.trim().startsWith('<') ? ` — ${rawText.slice(0, 180)}` : '';
+  return new Error(`${statusHint}${snippet}`);
+};
+
 const asyncFetch = async (url, options) => {
   if (!globalAbortController || globalAbortController.signal.aborted) {
     globalAbortController = new AbortController();
   }
   if (!options) options = {};
-  options.signal = globalAbortController.signal;
+  const abortSignal = globalAbortController.signal;
+  options.signal = abortSignal;
   const tunnelHeaders = getTunnelHeaders(url);
   if (Object.keys(tunnelHeaders).length > 0) {
     options.headers = { ...tunnelHeaders, ...(options.headers || {}) };
@@ -152,22 +219,99 @@ const asyncFetch = async (url, options) => {
 
   activeGenerations++;
   try {
+    // Zero-timeout async job polling for all long-running GPU endpoints (falls back seamlessly on older servers)
+    const matchedPath = Object.keys(ASYNC_JOB_TASK_MAP).find((p) => url.endsWith(p));
+    if (matchedPath && (options.method || 'GET').toUpperCase() === 'POST' && typeof options.body === 'string') {
+      const baseUrl = url.slice(0, url.length - matchedPath.length);
+      const taskName = ASYNC_JOB_TASK_MAP[matchedPath];
+      let parsedPayload = null;
+      try {
+        parsedPayload = JSON.parse(options.body);
+      } catch {}
+
+      if (parsedPayload !== null) {
+        emitLiveProgress('Submitting job to GPU...');
+        const submitRes = await fetch(`${baseUrl}/sdapi/v1/jobs`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...tunnelHeaders },
+          body: JSON.stringify({ task: taskName, payload: parsedPayload }),
+          signal: combineAbortSignal(abortSignal, 30000),
+        });
+
+        // Older backend without /sdapi/v1/jobs -> fall through to legacy direct POST below
+        if (submitRes.status !== 404 && submitRes.status !== 405) {
+          if (!submitRes.ok) {
+            throw await parseHttpErrorResponse(submitRes);
+          }
+          const submitData = await submitRes.json();
+          const jobId = submitData?.job_id;
+          if (!jobId) {
+            throw new Error('Backend did not return a job_id.');
+          }
+
+          let consecutiveErrors = 0;
+          while (true) {
+            if (abortSignal.aborted) {
+              const e = new Error('Generation cancelled');
+              e.name = 'AbortError';
+              throw e;
+            }
+            try {
+              const pollRes = await fetch(`${baseUrl}/sdapi/v1/jobs/${jobId}`, {
+                method: 'GET',
+                headers: tunnelHeaders,
+                signal: combineAbortSignal(abortSignal, 20000),
+              });
+
+              if (pollRes.status === 404) {
+                throw new Error('Job expired on GPU server (the Colab/Kaggle runtime may have restarted). Please try again.');
+              }
+              if (!pollRes.ok) {
+                const httpErr = await parseHttpErrorResponse(pollRes);
+                if ([502, 503, 504, 524, 530].includes(pollRes.status) && consecutiveErrors < 6) {
+                  consecutiveErrors++;
+                  emitLiveProgress(`Reconnecting to GPU server (${consecutiveErrors}/6)...`);
+                  await sleepAbortable(2500, abortSignal);
+                  continue;
+                }
+                throw httpErr;
+              }
+
+              consecutiveErrors = 0;
+              const pollData = await pollRes.json();
+              if (pollData.status === 'done') {
+                return pollData.result || {};
+              }
+              if (pollData.status === 'error') {
+                throw new Error(pollData.error || 'GPU job failed.');
+              }
+
+              const label = pollData.progress || 'Working on GPU...';
+              const elapsed = Number(pollData.elapsed_sec || 0);
+              emitLiveProgress(elapsed >= 4 ? `${label} (${Math.round(elapsed)}s)` : label);
+              await sleepAbortable(1600, abortSignal);
+            } catch (pollErr) {
+              if (pollErr?.name === 'AbortError' || abortSignal.aborted) {
+                throw pollErr;
+              }
+              const msg = String(pollErr?.message || '').toLowerCase();
+              const isTransient = msg.includes('failed to fetch') || msg.includes('networkerror') || msg.includes('timeout') || msg.includes('timed out');
+              if (isTransient && consecutiveErrors < 6) {
+                consecutiveErrors++;
+                emitLiveProgress(`Reconnecting to GPU server (${consecutiveErrors}/6)...`);
+                await sleepAbortable(2500, abortSignal);
+                continue;
+              }
+              throw pollErr;
+            }
+          }
+        }
+      }
+    }
+
     const res = await fetch(url, options);
     if (!res.ok) {
-      const contentType = res.headers.get('content-type') || '';
-      if (contentType.includes('application/json')) {
-        const errData = await res.json().catch(() => ({}));
-        const detail = errData.error || errData.message || errData.detail || '';
-        throw new Error(detail ? `${detail} (HTTP ${res.status})` : `Server returned HTTP ${res.status}`);
-      }
-      const rawText = await res.text().catch(() => '');
-      const statusHint = res.status === 530 ? 'Cloudflare Tunnel unreachable (Error 1033 / HTTP 530)'
-        : res.status === 524 ? 'Cloudflare Gateway Timeout (HTTP 524)'
-        : res.status === 502 ? 'Bad Gateway (HTTP 502)'
-        : res.status === 503 ? 'Service Unavailable (HTTP 503)'
-        : `Server returned HTTP ${res.status}`;
-      const snippet = rawText && !rawText.trim().startsWith('<') ? ` — ${rawText.slice(0, 180)}` : '';
-      throw new Error(`${statusHint}${snippet}`);
+      throw await parseHttpErrorResponse(res);
     }
     const data = await res.json();
     return data;

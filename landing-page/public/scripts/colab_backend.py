@@ -85,6 +85,54 @@ _clip_model = _clip_preprocess = _upscaler = _face_restorer = None
 tasks = {}
 generation_lock = threading.Lock()
 _EXECUTOR = concurrent.futures.ThreadPoolExecutor(max_workers=4)
+
+_JOBS = {}
+_JOBS_LOCK = threading.Lock()
+_JOB_CTX = threading.local()
+
+def _set_job_progress(message: str):
+    jid = getattr(_JOB_CTX, "job_id", None)
+    if not jid:
+        return
+    with _JOBS_LOCK:
+        job = _JOBS.get(jid)
+        if job and job.get("status") == "running":
+            job["progress"] = str(message)
+            job["updated_at"] = time.time()
+
+def _make_step_progress_cb(total_steps, label="Generating"):
+    def _cb(_pipe, step, _timestep, cb_kwargs):
+        if globals().get("shared_interrupt_flag"):
+            try:
+                _pipe._interrupt = True
+            except Exception:
+                pass
+        _set_job_progress(f"{label} step {step + 1}/{total_steps}...")
+        return cb_kwargs
+    return _cb
+
+def _attach_step_callback_if_supported(target_pipe, kwargs, total_steps, label="Generating"):
+    try:
+        import inspect as _insp
+        if "callback_on_step_end" in _insp.signature(target_pipe.__call__).parameters:
+            kwargs["callback_on_step_end"] = _make_step_progress_cb(total_steps, label=label)
+    except Exception:
+        pass
+
+def _prune_old_jobs():
+    now = time.time()
+    with _JOBS_LOCK:
+        stale = [
+            jid for jid, info in _JOBS.items()
+            if info.get("status") != "running" and (now - info.get("updated_at", now)) > 120
+        ]
+        for jid in stale:
+            _JOBS.pop(jid, None)
+        done_ids = [jid for jid, info in _JOBS.items() if info.get("status") != "running"]
+        if len(done_ids) > 8:
+            done_ids.sort(key=lambda j: _JOBS[j].get("updated_at", 0))
+            for jid in done_ids[:-8]:
+                _JOBS.pop(jid, None)
 def _load_clip():
     global _clip_model, _clip_preprocess
     if _clip_model is not None: return
@@ -844,23 +892,25 @@ def _run_controlnet_pipe_vram_safe(cn_pipe, kwargs):
         torch.cuda.empty_cache()
     return image
 
+def _do_controlnet_preprocess(req: ControlNetPreprocessRequest):
+    with generation_lock:
+        _set_job_progress(f"Extracting ControlNet ({req.mode}) map...")
+        raw_img = _decode_base64_image(req.image)
+        out = _preprocess_controlnet_image(
+            raw_img,
+            mode=req.mode,
+            width=req.width or 1024,
+            height=req.height or 1024,
+            low_threshold=req.low_threshold or 100,
+            high_threshold=req.high_threshold or 200,
+        )
+        return {"image": _encode_image_to_base64(out), "mode": req.mode}
+
 @app.post("/sdapi/v1/controlnet/preprocess")
 async def controlnet_preprocess(req: ControlNetPreprocessRequest):
-    def _run():
-        with generation_lock:
-            raw_img = _decode_base64_image(req.image)
-            out = _preprocess_controlnet_image(
-                raw_img,
-                mode=req.mode,
-                width=req.width or 1024,
-                height=req.height or 1024,
-                low_threshold=req.low_threshold or 100,
-                high_threshold=req.high_threshold or 200,
-            )
-            return {"image": _encode_image_to_base64(out), "mode": req.mode}
     async def stream_with_keepalive():
         loop = asyncio.get_running_loop()
-        task = loop.run_in_executor(_EXECUTOR, _run)
+        task = loop.run_in_executor(_EXECUTOR, _do_controlnet_preprocess, req)
         while True:
             done, _ = await asyncio.wait({task}, timeout=5)
             if done:
@@ -1089,13 +1139,16 @@ def _switch_model_if_needed(req_base_model, civitai_api_key, hf_token=None):
                 )
         _check_supported_architecture(req_architecture, req_base_model_file, req_model_name)
         model_path = os.path.join("/content/Models", req_base_model_file or "")
+        display_model = req_model_name or req_base_model_file or req_architecture
         if not os.path.isfile(model_path):
             if req_base_model_url and req_base_model_file:
+                _set_job_progress(f"Downloading {display_model}...")
                 success = download_civitai_model(req_base_model_url, model_path, civitai_api_key)
                 if not success: raise HTTPException(status_code=400, detail=f"Failed to download {req_base_model_file}")
             else:
                 if req_architecture != "Anima" and not is_moss and not is_krea2:
                     raise HTTPException(status_code=400, detail=f"Model '{req_base_model_file or 'unknown'}' has no downloadable checkpoint file. Please select another model.")
+        _set_job_progress(f"Loading {display_model} into GPU...")
         # Fast-path: hot-swap Anima checkpoints directly on GPU (~2s)
         if (
             req_architecture == "Anima"
@@ -1716,13 +1769,17 @@ def set_sampler(pipeline, sampler_name, schedule_name="Automatic"):
         print(f"Failed to set sampler {sampler_name} with schedule {schedule_name}: {e}")
 
 def _do_txt2img(req: Txt2ImgRequest):
+    global shared_interrupt_flag
     with generation_lock:
+        shared_interrupt_flag = False
         _switch_model_if_needed(req.base_model, req.civitai_api_key, getattr(req, "hf_token", ""))
         if globals().get("pipe") is None:
             raise HTTPException(status_code=400, detail="No base model is loaded. Please select a checkpoint in Model Explorer and try again.")
         seed = req.seed if (req.seed is not None and req.seed >= 0) else int(torch.randint(0, 2**32, (1,)).item())
         generator = torch.Generator("cuda").manual_seed(seed)
         warnings = []
+        if req.loras:
+            _set_job_progress(f"Applying {len(req.loras)} LoRA(s)...")
         loaded_adapters , manual_fused = _apply_loras(pipe, req.loras, req.civitai_api_key, warnings)
         is_pony = "pony" in str(req.base_model).lower() or "pony" in str(globals().get("CURRENT_BASE_MODEL_FILE", "")).lower()
         if is_pony:
@@ -1816,7 +1873,11 @@ def _do_txt2img(req: Txt2ImgRequest):
                     if neg_prompt_str: kwargs["negative_prompt"] = neg_prompt_str
 
             if hasattr(req, 'sampler'): set_sampler(pipe, req.sampler, getattr(req, 'schedule', 'Automatic'))
+            if getattr(req, 'controlnet', None):
+                _set_job_progress("Preparing ControlNet...")
             cn_pipe, cn_kwargs = _build_controlnet_pipe_and_kwargs(pipe, getattr(req, 'controlnet', None), req.width, req.height, warnings)
+            if getattr(req, 'regions', None):
+                _set_job_progress(f"Encoding {len(req.regions)} character regions...")
             regional_handle = _install_regional_attention(
                 pipe,
                 getattr(req, 'regions', None),
@@ -1828,10 +1889,13 @@ def _do_txt2img(req: Txt2ImgRequest):
                 warnings=warnings,
             )
             try:
+                _set_job_progress(f"Generating image ({req.steps} steps)...")
                 if cn_pipe is not None:
                     kwargs.update(cn_kwargs)
+                    _attach_step_callback_if_supported(cn_pipe, kwargs, req.steps, label="Generating")
                     image = _run_controlnet_pipe_vram_safe(cn_pipe, kwargs)
                 else:
+                    _attach_step_callback_if_supported(pipe, kwargs, req.steps, label="Generating")
                     image = pipe(**kwargs).images[0]
             finally:
                 _restore_regional_attention(regional_handle)
@@ -2069,7 +2133,9 @@ def _anima_img2img(pipe, prompt, negative_prompt, init_image, strength, num_infe
                 pass
 
 def _do_img2img(req: Img2ImgRequest):
+    global shared_interrupt_flag
     with generation_lock:
+        shared_interrupt_flag = False
         _switch_model_if_needed(req.base_model, req.civitai_api_key, getattr(req, "hf_token", ""))
         is_inpaint = req.mask is not None and len(req.mask) > 10
         active_pipe = pipe_inpaint if is_inpaint else pipe_img2img
@@ -2129,10 +2195,13 @@ def _do_img2img(req: Img2ImgRequest):
                     warnings=warnings,
                 )
                 try:
+                    _set_job_progress(f"Refining image ({req.steps} steps)...")
                     if cn_pipe is not None:
                         kwargs.update(cn_kwargs)
+                        _attach_step_callback_if_supported(cn_pipe, kwargs, req.steps, label="Refining")
                         image = _run_controlnet_pipe_vram_safe(cn_pipe, kwargs)
                     else:
+                        _attach_step_callback_if_supported(active_pipe, kwargs, req.steps, label="Refining")
                         image = active_pipe(**kwargs).images[0]
                 finally:
                     _restore_regional_attention(regional_handle)
@@ -2592,6 +2661,104 @@ async def face_fix(req: FaceFixRequest):
             result = {"error": f"{e} | Traceback: {traceback.format_exc()}"}
         yield json.dumps(result).encode('utf-8')
     return StreamingResponse(generate_with_keepalive(), media_type="application/json", headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"})
+
+class AsyncJobRequest(BaseModel):
+    task: str
+    payload: dict
+
+def _execute_async_job(job_id: str, task_name: str, payload: dict):
+    _JOB_CTX.job_id = job_id
+    try:
+        _set_job_progress("Starting on GPU...")
+        if task_name == "txt2img":
+            result = _do_txt2img(Txt2ImgRequest(**payload))
+        elif task_name == "img2img":
+            result = _do_img2img(Img2ImgRequest(**payload))
+        elif task_name == "upscale":
+            _set_job_progress("Upscaling image...")
+            result = _do_upscale(UpscaleRequest(**payload))
+        elif task_name == "facefix":
+            req = FaceFixRequest(**payload)
+            eng = (req.engine or "GFPGAN").lower()
+            _set_job_progress(f"Running Face Fix ({req.engine or 'GFPGAN'})...")
+            if eng == "adetailer":
+                result = _do_adetailer(req)
+            elif eng == "codeformer":
+                result = _do_codeformer(req)
+            else:
+                result = _do_face_fix(req)
+        elif task_name == "interrogate":
+            _set_job_progress("Extracting image tags...")
+            result = _do_interrogate(InterrogateRequest(**payload))
+        elif task_name == "controlnet_preprocess":
+            result = _do_controlnet_preprocess(ControlNetPreprocessRequest(**payload))
+        else:
+            raise HTTPException(status_code=400, detail=f"Unknown job task: {task_name}")
+
+        if isinstance(result, dict) and result.get("error"):
+            with _JOBS_LOCK:
+                if job_id in _JOBS:
+                    _JOBS[job_id].update({"status": "error", "error": str(result["error"]), "updated_at": time.time()})
+        else:
+            with _JOBS_LOCK:
+                if job_id in _JOBS:
+                    _JOBS[job_id].update({"status": "done", "result": result, "progress": "Complete", "updated_at": time.time()})
+    except HTTPException as he:
+        with _JOBS_LOCK:
+            if job_id in _JOBS:
+                _JOBS[job_id].update({"status": "error", "error": str(he.detail), "updated_at": time.time()})
+    except Exception as e:
+        import traceback
+        with _JOBS_LOCK:
+            if job_id in _JOBS:
+                _JOBS[job_id].update({"status": "error", "error": f"{e} | Traceback: {traceback.format_exc()}", "updated_at": time.time()})
+    finally:
+        _JOB_CTX.job_id = None
+        _prune_old_jobs()
+
+@app.post("/sdapi/v1/jobs")
+def submit_async_job(req: AsyncJobRequest):
+    import uuid
+    _prune_old_jobs()
+    job_id = uuid.uuid4().hex[:16]
+    now = time.time()
+    with _JOBS_LOCK:
+        _JOBS[job_id] = {
+            "status": "running",
+            "progress": "Queued on GPU...",
+            "created_at": now,
+            "updated_at": now,
+            "result": None,
+            "error": None,
+        }
+    _EXECUTOR.submit(_execute_async_job, job_id, req.task, req.payload)
+    return {"job_id": job_id, "status": "running"}
+
+@app.get("/sdapi/v1/jobs/{job_id}")
+def get_async_job(job_id: str):
+    with _JOBS_LOCK:
+        job = _JOBS.get(job_id)
+        if not job:
+            raise HTTPException(status_code=404, detail="Job not found or expired")
+        status = job["status"]
+        if status == "running":
+            return {
+                "job_id": job_id,
+                "status": "running",
+                "progress": job.get("progress") or "Working...",
+                "elapsed_sec": round(time.time() - job.get("created_at", time.time()), 1),
+            }
+        if status == "error":
+            return {
+                "job_id": job_id,
+                "status": "error",
+                "error": job.get("error") or "Unknown backend error",
+            }
+        return {
+            "job_id": job_id,
+            "status": "done",
+            "result": job.get("result"),
+        }
 
 def _wait_for_local_server(port=8000, timeout_sec=15):
     import urllib.request

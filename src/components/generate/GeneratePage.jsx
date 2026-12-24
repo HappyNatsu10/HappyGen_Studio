@@ -16,7 +16,7 @@ import ImageUploadZone from './ImageUploadZone';
 import InpaintCanvas from './InpaintCanvas';
 import Tooltip from '../common/Tooltip';
 import CustomSelect from '../common/CustomSelect';
-import { generateImageAI, generateHiresFixAI, generateImg2Img, upscaleImage, faceFixImage, inpaintImage, interrogateImage, cancelGeneration, initGeneration } from '../../services/aiService';
+import { generateImageAI, generateHiresFixAI, generateImg2Img, upscaleImage, faceFixImage, inpaintImage, interrogateImage, cancelGeneration, initGeneration, setGenerationProgressListener } from '../../services/aiService';
 import { getModelById } from '../../services/civitaiService';
 import EngineSelector from '../common/EngineSelector';
 import { IMAGE_ENGINES, isEngineClosed } from '../../config/engines';
@@ -254,6 +254,9 @@ export default function GeneratePage() {
     initGeneration();
     setIsGenerating(true);
     setProgressLabel('');
+    setGenerationProgressListener((msg) => {
+      if (msg) setProgressLabel(msg);
+    });
     setError(null);
     requestNotificationPermission().catch(() => {});
 
@@ -266,7 +269,9 @@ export default function GeneratePage() {
       } catch (err) {
         if (!isCancelledError(err)) setError(err);
       } finally {
+        setGenerationProgressListener(null);
         setIsGenerating(false);
+        setProgressLabel('');
       }
       return;
     }
@@ -517,6 +522,7 @@ export default function GeneratePage() {
     } catch (err) {
       if (!isCancelledError(err)) setError(err);
     } finally {
+      setGenerationProgressListener(null);
       setIsGenerating(false);
       setProgressLabel('');
     }
@@ -552,6 +558,7 @@ export default function GeneratePage() {
     } catch (err) {
       if (!isCancelledError(err)) setError(err);
     } finally {
+      setGenerationProgressListener(null);
       setIsGenerating(false);
       setProgressLabel('');
     }
