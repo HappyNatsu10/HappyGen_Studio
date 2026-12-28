@@ -1074,6 +1074,7 @@ export default function GeneratePage() {
               setPrompt={setPrompt}
               negativePrompt={negativePrompt}
               setNegativePrompt={setNegativePrompt}
+              baseModel={baseModel}
             />
           </motion.div>
         )}

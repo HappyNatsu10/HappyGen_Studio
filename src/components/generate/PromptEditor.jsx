@@ -1,7 +1,8 @@
 import React from 'react';
-import { Wand2, Lightbulb, SlidersHorizontal, X } from 'lucide-react';
+import { Wand2, Lightbulb, SlidersHorizontal, X, Camera, Sparkles, RotateCcw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import ImageToPromptModal from './ImageToPromptModal';
+import { convertPromptToRealistic, convertPromptToAnime } from '../../utils/promptStyleConverter';
 
 const QUICK_TAGS = [
   '1girl', 'solo', 'masterpiece', 'best quality', 'detailed eyes',
@@ -60,13 +61,45 @@ export default function PromptEditor({
   setPrompt,
   negativePrompt,
   setNegativePrompt,
+  baseModel = null,
   onEnhance,
   hideQuickTags,
 }) {
   const { t } = useTranslation();
   const [isPromptModalOpen, setIsPromptModalOpen] = React.useState(false);
   const [showWeightGuide, setShowWeightGuide] = React.useState(false);
+  const [previousPrompts, setPreviousPrompts] = React.useState(null);
+  const [convertNotice, setConvertNotice] = React.useState('');
+  const noticeTimerRef = React.useRef(null);
   const textareaRef = React.useRef(null);
+
+  const triggerConvert = (mode) => {
+    if (!prompt.trim()) return;
+    setPreviousPrompts({ prompt, negativePrompt });
+    const converted =
+      mode === 'realistic'
+        ? convertPromptToRealistic(prompt, negativePrompt)
+        : convertPromptToAnime(prompt, negativePrompt, { baseModel });
+    setPrompt(converted.prompt);
+    if (setNegativePrompt) {
+      setNegativePrompt(converted.negativePrompt);
+    }
+    setConvertNotice(mode === 'realistic' ? 'Converted to Realistic' : 'Converted to Anime');
+    if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+    noticeTimerRef.current = setTimeout(() => setConvertNotice(''), 2500);
+  };
+
+  const handleUndoConvert = () => {
+    if (!previousPrompts) return;
+    setPrompt(previousPrompts.prompt);
+    if (setNegativePrompt) {
+      setNegativePrompt(previousPrompts.negativePrompt);
+    }
+    setPreviousPrompts(null);
+    setConvertNotice('Restored original prompt');
+    if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+    noticeTimerRef.current = setTimeout(() => setConvertNotice(''), 2000);
+  };
 
   const handleApplyWeight = (snippet) => {
     const el = textareaRef.current;
@@ -150,9 +183,44 @@ export default function PromptEditor({
               <SlidersHorizontal className="w-3 h-3" />
               {t('promptEditor.weightGuide', 'Weight Guide')}
             </button>
+            <button
+              type="button"
+              onClick={() => triggerConvert('realistic')}
+              disabled={!prompt.trim()}
+              className="text-[10px] font-medium px-2 py-1 rounded bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 hover:text-emerald-300 disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center gap-1 cursor-pointer"
+              title="Convert prompt & negative prompt for Realistic / Photography models"
+            >
+              <Camera className="w-3 h-3" />
+              {t('promptEditor.toRealistic', 'To Realistic')}
+            </button>
+            <button
+              type="button"
+              onClick={() => triggerConvert('anime')}
+              disabled={!prompt.trim()}
+              className="text-[10px] font-medium px-2 py-1 rounded bg-pink-500/10 text-pink-400 hover:bg-pink-500/20 hover:text-pink-300 disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center gap-1 cursor-pointer"
+              title="Convert prompt & negative prompt for Anime / Illustrious / Pony models"
+            >
+              <Sparkles className="w-3 h-3" />
+              {t('promptEditor.toAnime', 'To Anime')}
+            </button>
+            {previousPrompts && (
+              <button
+                type="button"
+                onClick={handleUndoConvert}
+                className="text-[10px] font-medium px-2 py-1 rounded bg-amber-500/15 text-amber-400 hover:bg-amber-500/25 transition-colors flex items-center gap-1 cursor-pointer"
+                title="Undo last style conversion"
+              >
+                <RotateCcw className="w-3 h-3" />
+                {t('common.undo', 'Undo')}
+              </button>
+            )}
           </div>
           <span className="text-[10px] font-mono shrink-0" style={{ color: 'var(--text-tertiary)' }}>
-            {prompt.length} {t('promptEditor.chars', 'chars')}
+            {convertNotice ? (
+              <span className="text-emerald-400 font-sans font-medium">{convertNotice}</span>
+            ) : (
+              <>{prompt.length} {t('promptEditor.chars', 'chars')}</>
+            )}
           </span>
         </div>
 
