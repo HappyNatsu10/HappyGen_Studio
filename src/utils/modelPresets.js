@@ -27,6 +27,30 @@ export const VALID_SCHEDULES = new Set([
   'Beta',
 ]);
 
+export function isSD15Model(baseModel) {
+  if (!baseModel) return false;
+  const arch = (typeof baseModel === 'object' ? (baseModel.version?.baseModel || baseModel.baseModel || '') : '').toLowerCase();
+  const fileName = (typeof baseModel === 'object' ? (baseModel.version?.fileName || baseModel.fileName || '') : '').toLowerCase();
+  return arch.includes('sd 1.5') || arch.includes('sd 1.4') || fileName.includes('sd15') || fileName.includes('sd1.5');
+}
+
+const REALISTIC_CHECKPOINT_RE = /\b(real(?:istic|ism|vis|ity)?|photo(?:realistic|graphy|gasm)?|juggernaut|cyberrealistic|epicrealism|absolutereality|chilloutmix|majicmix\s*realistic|bigasp|lustify|analog|film|portrait)\b/i;
+
+export function isRealisticModel(baseModel) {
+  if (!baseModel) return false;
+  const name = typeof baseModel === 'string' ? baseModel : (baseModel.name || '');
+  const fileName = typeof baseModel === 'object' ? (baseModel.version?.fileName || baseModel.fileName || '') : '';
+  const tags = typeof baseModel === 'object' && Array.isArray(baseModel.tags) ? baseModel.tags.map((t) => String(t).toLowerCase()) : [];
+  if (REALISTIC_CHECKPOINT_RE.test(name) || REALISTIC_CHECKPOINT_RE.test(fileName)) return true;
+  const hasPhotoTag = tags.includes('photorealistic') || tags.includes('realistic');
+  const hasAnimeTag = tags.includes('anime');
+  return hasPhotoTag && !hasAnimeTag;
+}
+
+export function getRecommendedUpscalerForModel(baseModel) {
+  return isRealisticModel(baseModel) ? '4x-UltraSharp' : 'R-ESRGAN 4x+ Anime6B';
+}
+
 export function isFlowMatchingModel(baseModel) {
   if (!baseModel) return false;
   const name = (typeof baseModel === 'string' ? baseModel : (baseModel.name || '')).toLowerCase();
@@ -128,6 +152,8 @@ export function getArchitectureDefaultPreset(baseModel) {
   if (combined.includes('turbo') || combined.includes('lcm') || combined.includes('hyper')) {
     return { id: 'standard', label: 'Standard (Turbo)', sampler: 'Euler a', schedule: 'Automatic', steps: 6, cfg: 2.0 };
   }
+  const realistic = isRealisticModel(baseModel);
+
   if (arch.includes('noobai') || name.includes('noobai')) {
     const isVpred = combined.includes('vpred') || combined.includes('v-pred') || combined.includes('v_pred');
     return {
@@ -140,16 +166,31 @@ export function getArchitectureDefaultPreset(baseModel) {
     };
   }
   if (arch.includes('illustrious') || name.includes('illustrious')) {
+    if (realistic) {
+      return { id: 'standard', label: 'Standard (Realistic Illustrious)', sampler: 'DPM++ 2M SDE', schedule: 'Karras', steps: 28, cfg: 5.0 };
+    }
     return { id: 'standard', label: 'Standard (Illustrious)', sampler: 'Euler a', schedule: 'Automatic', steps: 28, cfg: 6.5 };
   }
   if (arch.includes('pony') || name.includes('pony')) {
+    if (realistic) {
+      return { id: 'standard', label: 'Standard (Realistic Pony)', sampler: 'DPM++ 2M SDE', schedule: 'Karras', steps: 28, cfg: 5.5 };
+    }
     return { id: 'standard', label: 'Standard (Pony)', sampler: 'Euler a', schedule: 'Automatic', steps: 28, cfg: 6.5 };
   }
   if (arch.includes('sdxl') || arch.includes('animagine')) {
+    if (realistic) {
+      return { id: 'standard', label: 'Standard (Realistic SDXL)', sampler: 'DPM++ 2M SDE', schedule: 'Karras', steps: 28, cfg: 5.0 };
+    }
     return { id: 'standard', label: 'Standard (SDXL)', sampler: 'DPM++ 2M', schedule: 'Karras', steps: 30, cfg: 6.5 };
   }
   if (arch.includes('sd 1.5') || arch.includes('sd 1.4')) {
+    if (realistic) {
+      return { id: 'standard', label: 'Standard (Realistic SD 1.5)', sampler: 'DPM++ 2M', schedule: 'Karras', steps: 28, cfg: 5.5 };
+    }
     return { id: 'standard', label: 'Standard (SD 1.5)', sampler: 'DPM++ 2M', schedule: 'Karras', steps: 25, cfg: 7.0 };
+  }
+  if (realistic) {
+    return { id: 'standard', label: 'Standard (Realistic)', sampler: 'DPM++ 2M SDE', schedule: 'Karras', steps: 28, cfg: 5.0 };
   }
 
   return { id: 'standard', label: 'Standard', sampler: 'Euler a', schedule: 'Automatic', steps: 25, cfg: 6.5 };

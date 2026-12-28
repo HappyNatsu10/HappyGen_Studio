@@ -1,9 +1,9 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Zap, Sparkles, Crown, HelpCircle, Save, CheckCircle2, Check, Bookmark, Sliders, Trash2 } from 'lucide-react';
+import { Zap, Sparkles, Crown, HelpCircle, Save, CheckCircle2, Check, Bookmark, Sliders, Trash2, AlertTriangle } from 'lucide-react';
 import Tooltip from '../common/Tooltip';
 import CustomSelect from '../common/CustomSelect';
-import { isFlowMatchingModel, formatPresetSummary, presetsMatch } from '../../utils/modelPresets';
+import { isFlowMatchingModel, isSD15Model, formatPresetSummary, presetsMatch } from '../../utils/modelPresets';
 
 const ASPECT_RATIO_GROUPS = [
   {
@@ -12,6 +12,14 @@ const ASPECT_RATIO_GROUPS = [
       { label: 'Normal Square (1024 x 1024)', value: '1:1', w: 1024, h: 1024 },
       { label: 'Normal Portrait (832 x 1216)', value: '13:19', w: 832, h: 1216 },
       { label: 'Normal Landscape (1216 x 832)', value: '19:13', w: 1216, h: 832 },
+    ]
+  },
+  {
+    group: 'SD 1.5 Native',
+    ratios: [
+      { label: 'SD 1.5 Square (512 x 512)', value: '1:1-sd15', w: 512, h: 512 },
+      { label: 'SD 1.5 Portrait (512 x 768)', value: '2:3-sd15', w: 512, h: 768 },
+      { label: 'SD 1.5 Landscape (768 x 512)', value: '3:2-sd15', w: 768, h: 512 },
     ]
   },
   {
@@ -302,6 +310,31 @@ export default function GenerationSettings({
           }))}
         />
         
+        {isSD15Model(baseModel) && (aspectRatio.w > 768 || aspectRatio.h > 768) && (
+          <div className="mt-2.5 p-2.5 rounded-lg border border-amber-500/35 bg-amber-500/10 text-[11px] text-amber-400 space-y-2">
+            <div className="flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>
+                <strong>SD 1.5 model detected:</strong> Generating above 768px often causes extra limbs/arms. Use native <strong>512×768</strong> + <strong>Hires. fix</strong> for crisp HD results.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                const target = aspectRatio.h > aspectRatio.w
+                  ? { label: 'SD 1.5 Portrait (512 x 768)', value: '2:3-sd15', w: 512, h: 768 }
+                  : aspectRatio.w > aspectRatio.h
+                    ? { label: 'SD 1.5 Landscape (768 x 512)', value: '3:2-sd15', w: 768, h: 512 }
+                    : { label: 'SD 1.5 Square (512 x 512)', value: '1:1-sd15', w: 512, h: 512 };
+                setAspectRatio(target);
+              }}
+              className="px-2.5 py-1 rounded-md bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-[10px] font-semibold cursor-pointer transition-colors"
+            >
+              Switch to SD 1.5 Native ({aspectRatio.h > aspectRatio.w ? '512×768' : aspectRatio.w > aspectRatio.h ? '768×512' : '512×512'})
+            </button>
+          </div>
+        )}
+
         {aspectRatio.value === 'custom' && (
           <div className="mt-3 animate-fade-in-up">
             <div className="flex gap-2">

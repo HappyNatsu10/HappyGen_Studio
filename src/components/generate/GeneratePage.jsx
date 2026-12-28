@@ -33,6 +33,9 @@ import {
   getArchitectureDefaultPreset,
   resolveCreatorPresetForModel,
   normalizeSamplerAndSchedule,
+  isSD15Model,
+  isRealisticModel,
+  getRecommendedUpscalerForModel,
 } from '../../utils/modelPresets';
 
 const DEFAULT_NEGATIVE = 'bad quality, low quality, blurry, bad anatomy, bad hands, extra fingers, missing fingers, deformed, watermark, text, worst quality';
@@ -143,10 +146,38 @@ export default function GeneratePage() {
     setSchedule(norm.schedule);
   };
 
-  // Auto-apply model preset on model switch:
+  // Auto-apply model preset, safe native resolution, and matching Hires upscaler on model switch:
   // 1. Saved Custom Profile -> 2. Creator Recommended (from CivitAI description) -> 3. Architecture Standard
   useEffect(() => {
     if (!baseModel) return;
+
+    // Auto SD 1.5 <-> SDXL resolution guard (prevents extra limbs/arms on SD 1.5 at 1024px)
+    const sd15 = isSD15Model(baseModel);
+    if (sd15 && (aspectRatio.w > 768 || aspectRatio.h > 768)) {
+      if (aspectRatio.h > aspectRatio.w) {
+        setAspectRatio({ label: 'SD 1.5 Portrait (512 x 768)', value: '2:3-sd15', w: 512, h: 768 });
+      } else if (aspectRatio.w > aspectRatio.h) {
+        setAspectRatio({ label: 'SD 1.5 Landscape (768 x 512)', value: '3:2-sd15', w: 768, h: 512 });
+      } else {
+        setAspectRatio({ label: 'SD 1.5 Square (512 x 512)', value: '1:1-sd15', w: 512, h: 512 });
+      }
+    } else if (!sd15 && aspectRatio.w <= 768 && aspectRatio.h <= 768 && String(aspectRatio.value || '').endsWith('-sd15')) {
+      if (aspectRatio.h > aspectRatio.w) {
+        setAspectRatio({ label: 'Normal Portrait (832 x 1216)', value: '13:19', w: 832, h: 1216 });
+      } else if (aspectRatio.w > aspectRatio.h) {
+        setAspectRatio({ label: 'Normal Landscape (1216 x 832)', value: '19:13', w: 1216, h: 832 });
+      } else {
+        setAspectRatio({ label: 'Normal Square (1024 x 1024)', value: '1:1', w: 1024, h: 1024 });
+      }
+    }
+
+    // Auto-switch Hires upscaler between Anime6B (anime) and 4x-UltraSharp (realistic skin texture)
+    const recUpscaler = getRecommendedUpscalerForModel(baseModel);
+    if (isRealisticModel(baseModel) && hiresUpscaler === 'R-ESRGAN 4x+ Anime6B') {
+      setHiresUpscaler(recUpscaler);
+    } else if (!isRealisticModel(baseModel) && hiresUpscaler === '4x-UltraSharp') {
+      setHiresUpscaler(recUpscaler);
+    }
 
     const saved = modelProfiles && modelProfiles[baseModel.id];
     if (saved) {
