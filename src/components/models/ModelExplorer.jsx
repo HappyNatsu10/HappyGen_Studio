@@ -34,6 +34,39 @@ const CATEGORY_TAGS = ['anime', 'character', 'style', 'concept', 'clothing', 'ba
 const CATEGORY_FILTERS = ['All', 'Anime', 'Character', 'Style', 'Concept', 'Clothing', 'Background', 'Poses', 'Buildings', 'Vehicle', 'Action', 'Exclusive', 'Negative', 'Other'];
 const STYLE_TAGS = ['anime', 'realistic', 'photorealistic', '3d', 'cartoon', 'illustration', 'painting', 'sketch', 'vintage'];
 const STYLE_FILTERS = ['All', 'Anime', 'Realistic', 'Photorealistic', '3D', 'Cartoon', 'Illustration'];
+
+const REALISTIC_NAME_RE = /\b(real(?:istic|ism|vis|ity)?|photo(?:realistic|graphy|gasm)?|juggernaut|cyberrealistic|epicrealism|absolutereality|chilloutmix|analog|film|dslr|majicmix\s*realistic|epiCRealism|dreamshaper\s*xl)\b/i;
+const ANIME_NAME_RE = /\b(anime|animagine|waifu|manga|manhwa|counterfeit|meinamix|cetus|anything\s*v|abyssorange|pastelmix|flat2d|cel\s*shad|2d)\b/i;
+
+function resolveStyleBadge(model) {
+  const tagsLower = (model?.tags || []).map((t) => String(t || '').toLowerCase());
+  const name = String(model?.name || '');
+  const base = String(model?.version?.baseModel || '').toLowerCase();
+
+  const hasPhoto = tagsLower.includes('photorealistic');
+  const hasReal = hasPhoto || tagsLower.includes('realistic');
+  const hasAnime = tagsLower.includes('anime');
+  const nameLooksReal = REALISTIC_NAME_RE.test(name);
+  const nameLooksAnime = ANIME_NAME_RE.test(name) && !nameLooksReal;
+
+  // Name explicitly indicates realism -> never stamp misleading "Anime"
+  if (nameLooksReal) {
+    return hasPhoto || /photo/i.test(name) ? 'Photorealistic' : 'Realistic';
+  }
+  // Both anime & realistic tags present (e.g. Detail Tweaker LoRA / universal utility models)
+  if (hasAnime && hasReal) {
+    if (nameLooksAnime) return 'Anime';
+    return 'Multi-Style';
+  }
+  if (hasPhoto) return 'Photorealistic';
+  if (hasReal) return 'Realistic';
+  if (hasAnime) return 'Anime';
+
+  const fallback = tagsLower.find((t) => STYLE_TAGS.includes(t));
+  if (fallback) return fallback;
+  if (base.includes('illustrious') || base.includes('noobai') || base.includes('animagine')) return 'Anime';
+  return null;
+}
 const SIZE_FILTERS = [
   { label: 'All Sizes', value: 'All' },
   { label: '< 3 GB (SD 1.5 / Light)', value: 'under-3' },
@@ -798,7 +831,7 @@ function ModelCard({ model, onClick, isFav, onToggleFav, showFileSize = false })
   const { t } = useTranslation();
   const [imgError, setImgError] = useState(false);
   const categoryTag = model.tags?.find(tag => CATEGORY_TAGS.includes(tag.toLowerCase()) && !STYLE_TAGS.includes(tag.toLowerCase()));
-  const styleTag = model.tags?.find(tag => STYLE_TAGS.includes(tag.toLowerCase()));
+  const styleTag = resolveStyleBadge(model);
   const sizeGB = showFileSize ? getModelSizeGB(model) : null;
 
   return (
