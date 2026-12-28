@@ -14,6 +14,29 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="HappyGen" />
 
+    <!-- Google Analytics 4 (hosted web / iOS PWA only — skipped on localhost, Electron & Capacitor) -->
+    <script>
+      (function () {
+        var h = window.location.hostname || '';
+        var p = window.location.protocol || '';
+        var isLocal = !h || h === 'localhost' || h === '127.0.0.1' || h.indexOf('192.168.') === 0 || h.indexOf('10.') === 0;
+        var isNative = p === 'file:' || p === 'capacitor:' || /Electron/i.test(navigator.userAgent || '');
+        if (isLocal || isNative) return;
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){ window.dataLayer.push(arguments); }
+        window.gtag = gtag;
+        var s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://www.googletagmanager.com/gtag/js?id=G-VCYV2HRFT1';
+        document.head.appendChild(s);
+        gtag('js', new Date());
+        gtag('config', 'G-VCYV2HRFT1', {
+          page_path: window.location.pathname,
+          page_title: window.navigator.standalone ? 'HappyGen Studio (iOS App)' : 'HappyGen Studio (iOS Install)'
+        });
+      })();
+    </script>
+
     <!-- Google Fonts: Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
