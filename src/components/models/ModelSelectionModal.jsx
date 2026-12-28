@@ -95,6 +95,7 @@ export default function ModelSelectionModal() {
             forcedBaseModel={forcedBaseModel === 'All' ? null : forcedBaseModel}
             forcedType={intent === 'lora' ? 'LORA' : (intent === 'embedding' ? 'TextualInversion' : 'Checkpoint')}
             allowedTypes={intent === 'lora' ? ['LORA', 'LoCon', 'DoRA'] : null}
+            enableSizeFilter={intent === 'base'}
             onSelectBaseModel={(model) => {
               const chosenVer = model.selectedVersion || model.version;
               setBaseModel({

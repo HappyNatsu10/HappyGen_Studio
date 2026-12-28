@@ -34,6 +34,34 @@ const CATEGORY_TAGS = ['anime', 'character', 'style', 'concept', 'clothing', 'ba
 const CATEGORY_FILTERS = ['All', 'Anime', 'Character', 'Style', 'Concept', 'Clothing', 'Background', 'Poses', 'Buildings', 'Vehicle', 'Action', 'Exclusive', 'Negative', 'Other'];
 const STYLE_TAGS = ['anime', 'realistic', 'photorealistic', '3d', 'cartoon', 'illustration', 'painting', 'sketch', 'vintage'];
 const STYLE_FILTERS = ['All', 'Anime', 'Realistic', 'Photorealistic', '3D', 'Cartoon', 'Illustration'];
+const SIZE_FILTERS = [
+  { label: 'All Sizes', value: 'All' },
+  { label: '< 3 GB (SD 1.5 / Light)', value: 'under-3' },
+  { label: '3 – 7 GB (SDXL / Pony)', value: '3-7' },
+  { label: '≤ 7 GB (T4 Friendly)', value: 'under-7' },
+  { label: '7 – 12 GB (Large)', value: '7-12' },
+  { label: '12+ GB (Full Flux / Heavy)', value: 'over-12' },
+];
+
+function getModelSizeGB(model) {
+  const sizeMB = model?.version?.fileSize ?? model?.versions?.[0]?.fileSize ?? null;
+  if (!sizeMB || typeof sizeMB !== 'number' || sizeMB <= 0) return null;
+  return sizeMB / 1024;
+}
+
+function matchesSizeFilter(model, sizeFilter) {
+  if (!sizeFilter || sizeFilter === 'All') return true;
+  const gb = getModelSizeGB(model);
+  if (gb === null) return false;
+  switch (sizeFilter) {
+    case 'under-3': return gb < 3;
+    case '3-7': return gb >= 3 && gb <= 7.2;
+    case 'under-7': return gb <= 7.2;
+    case '7-12': return gb > 7.2 && gb <= 12.2;
+    case 'over-12': return gb > 12.2;
+    default: return true;
+  }
+}
 
 export default function ModelExplorer(props) {
   const { t } = useTranslation();
@@ -58,11 +86,13 @@ export default function ModelExplorer(props) {
     forcedBaseModel = null,
     forcedType = null,
     allowedTypes = null,
+    enableSizeFilter = false,
   } = props;
   const [activeTab, setActiveTab] = useState('Search'); // 'Search' | 'Favourites' | 'Recent'
   const [query, setQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState(forcedType || 'All');
   const [baseModelFilter, setBaseModelFilter] = useState(forcedBaseModel && forcedBaseModel !== 'All' ? forcedBaseModel : 'All');
+  const [sizeFilter, setSizeFilter] = useState('All');
   const [styleFilter, setStyleFilter] = useState('All');
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [activeTagFilter, setActiveTagFilter] = useState('none'); // 'style' or 'category'
@@ -172,7 +202,7 @@ export default function ModelExplorer(props) {
         tag: activeTagFilter === 'category' && categoryFilter !== 'All' ? categoryFilter.toLowerCase() : (styleFilter !== 'All' ? styleFilter.toLowerCase() : undefined),
         sort: effectiveSort,
         nsfw: isAdultMode || false,
-        limit: 20,
+        limit: enableSizeFilter && sizeFilter !== 'All' ? 50 : 20,
         cursor: append ? cursor : undefined,
         signal: controller.signal,
       });
@@ -197,7 +227,7 @@ export default function ModelExplorer(props) {
         setLoading(false);
       }
     }
-  }, [query, typeFilter, baseModelFilter, categoryFilter, styleFilter, sortBy, isAdultMode, cursor, activeTab, activeTagFilter]);
+  }, [query, typeFilter, baseModelFilter, categoryFilter, styleFilter, sortBy, isAdultMode, cursor, activeTab, activeTagFilter, enableSizeFilter, sizeFilter]);
 
   // Initial load + filter changes
   useEffect(() => {
@@ -208,7 +238,7 @@ export default function ModelExplorer(props) {
         if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
       };
     }
-  }, [query, typeFilter, baseModelFilter, categoryFilter, styleFilter, sortBy, isAdultMode, activeTab, activeTagFilter]);
+  }, [query, typeFilter, baseModelFilter, categoryFilter, styleFilter, sortBy, isAdultMode, activeTab, activeTagFilter, enableSizeFilter, sizeFilter]);
 
   useEffect(() => {
     return () => {
@@ -250,6 +280,10 @@ export default function ModelExplorer(props) {
   // Handle Tab changes
   let displayResults = activeTab === 'Search' ? results : favourites;
 
+  if (activeTab === 'Search' && enableSizeFilter && sizeFilter !== 'All') {
+    displayResults = displayResults.filter(m => matchesSizeFilter(m, sizeFilter));
+  }
+
   if (activeTab === 'Favourites') {
     // Filter by folder
     if (activeFolder !== 'All') {
@@ -280,6 +314,10 @@ export default function ModelExplorer(props) {
     if (activeTagFilter === 'category' && categoryFilter !== 'All') {
       const target = categoryFilter.toLowerCase();
       displayResults = displayResults.filter(m => m.tags?.some(t => t.toLowerCase() === target));
+    }
+    // Filter by checkpoint size (Checkpoint selection modal only)
+    if (enableSizeFilter && sizeFilter !== 'All') {
+      displayResults = displayResults.filter(m => matchesSizeFilter(m, sizeFilter));
     }
 
     // Sort
@@ -402,6 +440,21 @@ export default function ModelExplorer(props) {
                     size="sm"
                     className="min-w-[120px] opacity-80 pointer-events-none"
                     options={[{ label: forcedBaseModel, value: forcedBaseModel }]}
+                  />
+                </div>
+              )}
+
+              {enableSizeFilter && (
+                <div className="flex items-center gap-2 ml-3">
+                  <span className="text-[11px] font-medium" style={{ color: 'var(--text-tertiary)' }}>
+                    {t('explorer.size', 'Size:')}
+                  </span>
+                  <CustomSelect
+                    value={sizeFilter}
+                    onChange={val => setSizeFilter(val)}
+                    size="sm"
+                    className="min-w-[145px]"
+                    options={SIZE_FILTERS}
                   />
                 </div>
               )}
@@ -646,6 +699,7 @@ export default function ModelExplorer(props) {
               onClick={() => setSelectedModel(displayModel)}
               isFav={isFavourited(displayModel.id)}
               onToggleFav={(e) => handleFavouriteClick(displayModel, e)}
+              showFileSize={enableSizeFilter}
             />
             );
           })}
@@ -663,6 +717,24 @@ export default function ModelExplorer(props) {
         )}
 
         {/* Empty States */}
+        {!loading && activeTab === 'Search' && displayResults.length === 0 && results.length > 0 && enableSizeFilter && sizeFilter !== 'All' && !error && (
+          <div className="text-center py-14 space-y-3" style={{ color: 'var(--text-tertiary)' }}>
+            <p className="text-[14px] font-medium" style={{ color: 'var(--text-secondary)' }}>
+              No checkpoints in this batch match the selected size filter.
+            </p>
+            <div className="flex items-center justify-center gap-2">
+              {hasMore && (
+                <button onClick={() => doSearch(true)} className="btn btn-primary text-xs px-4 py-2 cursor-pointer">
+                  Load More Results
+                </button>
+              )}
+              <button onClick={() => setSizeFilter('All')} className="btn btn-secondary text-xs px-4 py-2 cursor-pointer">
+                Reset Size Filter
+              </button>
+            </div>
+          </div>
+        )}
+
         {!loading && activeTab === 'Search' && results.length === 0 && !error && (
           <div className="text-center py-16" style={{ color: 'var(--text-tertiary)' }}>
             <div className="w-16 h-16 rounded-full mx-auto mb-4 flex items-center justify-center" style={{ background: 'var(--surface-2)' }}>
@@ -722,11 +794,12 @@ export default function ModelExplorer(props) {
   );
 }
 
-function ModelCard({ model, onClick, isFav, onToggleFav }) {
+function ModelCard({ model, onClick, isFav, onToggleFav, showFileSize = false }) {
   const { t } = useTranslation();
   const [imgError, setImgError] = useState(false);
   const categoryTag = model.tags?.find(tag => CATEGORY_TAGS.includes(tag.toLowerCase()) && !STYLE_TAGS.includes(tag.toLowerCase()));
   const styleTag = model.tags?.find(tag => STYLE_TAGS.includes(tag.toLowerCase()));
+  const sizeGB = showFileSize ? getModelSizeGB(model) : null;
 
   return (
     <div
@@ -776,6 +849,16 @@ function ModelCard({ model, onClick, isFav, onToggleFav }) {
         >
           <Heart className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${isFav ? 'fill-pink-500 text-pink-500' : 'text-white'}`} />
         </button>
+
+        {/* Checkpoint File Size Badge (Checkpoint selector only) */}
+        {sizeGB !== null && (
+          <span
+            className="absolute bottom-1.5 sm:bottom-2 right-1.5 sm:right-2 px-1.5 py-0.5 rounded-md text-[8px] sm:text-[10px] font-mono font-semibold pointer-events-none shadow-sm"
+            style={{ background: 'rgba(0,0,0,0.68)', backdropFilter: 'blur(4px)', color: '#e2e8f0' }}
+          >
+            {sizeGB >= 1 ? `${sizeGB.toFixed(1)} GB` : `${Math.round(sizeGB * 1024)} MB`}
+          </span>
+        )}
       </div>
 
       {/* Info */}
