@@ -36,6 +36,7 @@ import {
   verifyOwnerPasscode,
   isOwnerSessionUnlocked,
   setOwnerSessionUnlocked,
+  fetchOwnerDownloadStats,
 } from './services/downloadStatsService';
 import { 
   initNotifications, 
@@ -292,6 +293,12 @@ function SettingsPage() {
   }, [currentUser?.email]);
 
   const isOwner = isEmailOwner || isPasscodeUnlocked;
+
+  // Quietly record today's download snapshot whenever the owner opens the app so Daily/Monthly/Yearly history builds automatically
+  useEffect(() => {
+    if (!isOwner) return;
+    fetchOwnerDownloadStats({ forceRefresh: false }).catch(() => {});
+  }, [isOwner]);
 
   const handleVersionTap = () => {
     if (isOwner) return;
