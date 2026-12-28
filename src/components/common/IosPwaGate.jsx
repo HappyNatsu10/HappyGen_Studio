@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Share, PlusSquare, Smartphone, Download, Copy, Check, ExternalLink, Sparkles } from 'lucide-react';
 import logoSquare from '../../assets/logo_square.png';
@@ -83,16 +83,60 @@ function detectDesktopOrAndroidOS() {
   return 'windows';
 }
 
+const IOS_PWA_INSTALL_TRACKED_KEY = 'happygen_ios_pwa_install_tracked';
+
+function sendPwaAnalyticsEvent(eventName, params = {}) {
+  try {
+    if (typeof window !== 'undefined' && typeof window.gtag === 'function') {
+      window.gtag('event', eventName, {
+        ...params,
+        send_to: 'G-VCYV2HRFT1',
+      });
+    }
+  } catch {}
+}
+
 export default function IosPwaGate({ children }) {
   const [copied, setCopied] = useState(false);
 
+  const bypass = isNativeAppOrLocalDev();
+  const ios = !bypass && isIOSDevice();
+  const standalone = !bypass && isStandalonePWA();
+  const inSafari = ios && isIOSSafari();
+  const desktopOs = !bypass && !ios ? detectDesktopOrAndroidOS() : null;
+
+  useEffect(() => {
+    if (bypass) return;
+    if (ios && standalone) {
+      try {
+        if (!localStorage.getItem(IOS_PWA_INSTALL_TRACKED_KEY)) {
+          localStorage.setItem(IOS_PWA_INSTALL_TRACKED_KEY, new Date().toISOString());
+          sendPwaAnalyticsEvent('ios_pwa_first_install', {
+            platform: 'iOS',
+            display_mode: 'standalone',
+          });
+        }
+      } catch {}
+      sendPwaAnalyticsEvent('ios_pwa_launch', {
+        platform: 'iOS',
+        display_mode: 'standalone',
+      });
+    } else if (ios) {
+      sendPwaAnalyticsEvent('ios_pwa_install_screen', {
+        platform: 'iOS',
+        browser: inSafari ? 'safari' : 'other_ios_browser',
+      });
+    } else {
+      sendPwaAnalyticsEvent('non_ios_pwa_gate', {
+        detected_os: desktopOs || 'unknown',
+      });
+    }
+  }, [bypass, ios, standalone, inSafari, desktopOs]);
+
   // Never gate Electron desktop, native Capacitor Android/iOS builds, or local dev servers
-  if (isNativeAppOrLocalDev()) {
+  if (bypass) {
     return children;
   }
-
-  const ios = isIOSDevice();
-  const standalone = isStandalonePWA();
 
   // Installed iOS Home Screen Web App -> enter full HappyGen Studio
   if (ios && standalone) {
@@ -109,7 +153,6 @@ export default function IosPwaGate({ children }) {
 
   // Case 1: iPhone / iPad opened in browser -> Require "Add to Home Screen" first
   if (ios) {
-    const inSafari = isIOSSafari();
     return (
       <div className="min-h-screen w-full bg-[#0a0b12] text-slate-100 flex items-center justify-center p-5">
         <div className="w-full max-w-md rounded-3xl border border-indigo-500/25 bg-[#121422] shadow-2xl p-6 sm:p-7 space-y-6">
@@ -207,8 +250,7 @@ export default function IosPwaGate({ children }) {
   }
 
   // Case 2: Non-iOS browser (Windows / macOS / Android / Linux) -> Direct to Native Installer
-  const osKey = detectDesktopOrAndroidOS();
-  const primary = NATIVE_DOWNLOADS[osKey] || NATIVE_DOWNLOADS.windows;
+  const primary = NATIVE_DOWNLOADS[desktopOs] || NATIVE_DOWNLOADS.windows;
 
   return (
     <div className="min-h-screen w-full bg-[#0a0b12] text-slate-100 flex items-center justify-center p-5">
