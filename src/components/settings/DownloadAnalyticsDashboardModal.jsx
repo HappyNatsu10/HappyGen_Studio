@@ -86,25 +86,41 @@ function TimeSeriesChart({ buckets, chartStyle, platformFilter }) {
     );
   }
 
-  const maxVal = Math.max(1, ...buckets.map((b) => b.total || 0));
+  const activePlatforms =
+    platformFilter !== 'all'
+      ? [platformFilter]
+      : buckets.some((b) => (b.byPlatform?.other || 0) > 0)
+        ? ['windows', 'android', 'macos', 'ios', 'other']
+        : ['windows', 'android', 'macos', 'ios'];
+
+  const maxVal =
+    chartStyle === 'line'
+      ? Math.max(1, ...buckets.map((b) => b.total || 0))
+      : Math.max(
+          1,
+          ...buckets.flatMap((b) => activePlatforms.map((k) => b.byPlatform?.[k] || 0))
+        );
   const niceMax = maxVal <= 5 ? Math.max(5, maxVal) : Math.ceil(maxVal / 5) * 5;
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => Math.round(niceMax * t));
 
   const W = 720;
-  const H = 220;
+  const H = 225;
   const padL = 42;
   const padR = 16;
-  const padT = 16;
+  const padT = 20;
   const padB = 34;
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
 
   const count = buckets.length;
   const stepX = plotW / Math.max(1, count);
-  const barW = Math.min(48, Math.max(10, stepX * 0.58));
+  const numSeries = activePlatforms.length;
+  const groupW = Math.min(130, stepX * 0.72);
+  const innerGap = numSeries > 1 ? Math.min(6, Math.max(2, groupW * 0.06)) : 0;
+  const subBarW = Math.min(28, Math.max(5, (groupW - innerGap * (numSeries - 1)) / Math.max(1, numSeries)));
+  const totalGroupSpan = subBarW * numSeries + innerGap * (numSeries - 1);
 
   const hovered = hoverIdx !== null ? buckets[hoverIdx] : null;
-  const stackOrder = platformFilter !== 'all' ? [platformFilter] : ['windows', 'android', 'macos', 'ios', 'other'];
 
   const linePoints = buckets.map((b, i) => {
     const cx = padL + stepX * i + stepX / 2;
@@ -199,65 +215,53 @@ function TimeSeriesChart({ buckets, chartStyle, platformFilter }) {
         ) : (
           buckets.map((b, i) => {
             const cx = padL + stepX * i + stepX / 2;
-            const x = cx - barW / 2;
-            let currentY = padT + plotH;
-            const segments = [];
-            for (const pKey of stackOrder) {
-              const val = b.byPlatform?.[pKey] || 0;
-              if (val <= 0) continue;
-              const segH = (val / niceMax) * plotH;
-              currentY -= segH;
-              segments.push({ pKey, y: currentY, h: segH, color: PLATFORM_MAP[pKey]?.color || '#6366f1' });
-            }
+            const groupStartX = cx - totalGroupSpan / 2;
             return (
               <g key={b.key + i}>
                 {hoverIdx === i && (
                   <rect
-                    x={padL + stepX * i}
+                    x={padL + stepX * i + 2}
                     y={padT}
-                    width={stepX}
+                    width={Math.max(4, stepX - 4)}
                     height={plotH}
                     fill="var(--accent, #6366f1)"
                     fillOpacity="0.07"
-                    rx="4"
+                    rx="6"
                   />
                 )}
-                {segments.length === 0 ? (
-                  <rect
-                    x={x}
-                    y={padT + plotH - 2}
-                    width={barW}
-                    height={2}
-                    fill="var(--border-subtle)"
-                    rx="1"
-                  />
-                ) : (
-                  segments.map((seg, sIdx) => (
-                    <rect
-                      key={seg.pKey}
-                      x={x}
-                      y={seg.y}
-                      width={barW}
-                      height={Math.max(1.5, seg.h)}
-                      fill={seg.color}
-                      rx={sIdx === segments.length - 1 ? 3 : 0}
-                      opacity={hoverIdx === null || hoverIdx === i ? 0.92 : 0.48}
-                    />
-                  ))
-                )}
-                {b.total > 0 && count <= 14 && (
-                  <text
-                    x={cx}
-                    y={Math.max(padT + 9, currentY - 5)}
-                    textAnchor="middle"
-                    fontSize="10"
-                    fontWeight="700"
-                    fill="var(--text-primary)"
-                    style={{ fontFamily: 'monospace' }}
-                  >
-                    {b.total}
-                  </text>
-                )}
+                {activePlatforms.map((pKey, pIdx) => {
+                  const val = b.byPlatform?.[pKey] || 0;
+                  const bx = groupStartX + pIdx * (subBarW + innerGap);
+                  const bh = val > 0 ? Math.max(3, (val / niceMax) * plotH) : 2;
+                  const by = padT + plotH - bh;
+                  const color = PLATFORM_MAP[pKey]?.color || '#6366f1';
+                  return (
+                    <g key={pKey}>
+                      <rect
+                        x={bx}
+                        y={by}
+                        width={subBarW}
+                        height={bh}
+                        fill={val > 0 ? color : 'var(--border-subtle)'}
+                        rx="3"
+                        opacity={val > 0 ? (hoverIdx === null || hoverIdx === i ? 0.92 : 0.48) : 0.45}
+                      />
+                      {val > 0 && count <= 10 && subBarW >= 12 && (
+                        <text
+                          x={bx + subBarW / 2}
+                          y={Math.max(padT + 9, by - 4)}
+                          textAnchor="middle"
+                          fontSize="9.5"
+                          fontWeight="700"
+                          fill="var(--text-secondary)"
+                          style={{ fontFamily: 'monospace' }}
+                        >
+                          {val}
+                        </text>
+                      )}
+                    </g>
+                  );
+                })}
               </g>
             );
           })
@@ -1004,7 +1008,7 @@ export default function DownloadAnalyticsDashboardModal({
                           color: chartStyle === 'bar' ? '#ffffff' : 'var(--text-secondary)',
                         }}
                       >
-                        Stacked Bars
+                        Grouped Bars
                       </button>
                       <button
                         type="button"
