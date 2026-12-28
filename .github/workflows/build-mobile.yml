@@ -77,8 +77,9 @@ jobs:
           path: HappyGenStudio-Android.apk
 
   build-ios:
-    name: Build iOS App
-    if: ${{ github.event_name == 'push' || github.event.inputs.build_target == 'ios' || github.event.inputs.build_target == 'both' || github.event.inputs.build_target == '' }}
+    name: Build iOS App (Manual Opt-In Only)
+    # Disabled for automatic push/release builds — iOS users install via the exclusive Safari Web App at https://happygenstudio.online/app/
+    if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.build_target == 'ios' }}
     runs-on: macos-latest
     steps:
       - name: Checkout Code
@@ -208,7 +209,7 @@ jobs:
 
   publish-release:
     name: Publish GitHub Release
-    needs: [build-android, build-ios, build-macos, build-windows]
+    needs: [build-android, build-macos, build-windows]
     if: ${{ always() && (startsWith(github.ref, 'refs/tags/v') || github.event.inputs.publish_release == 'true') }}
     runs-on: ubuntu-latest
     steps:
@@ -271,7 +272,7 @@ jobs:
             - 🖥️ **Windows Desktop:** [HappyGen-Studio-Setup-${{ steps.vars.outputs.tag }}.exe](https://github.com/HappyNatsu10/HappyGen_Studio/releases/download/${{ steps.vars.outputs.tag }}/HappyGen-Studio-Setup-${{ steps.vars.outputs.tag }}.exe) *(64-bit Desktop Installer)*
             - 🤖 **Android Mobile:** [HappyGen-Studio-${{ steps.vars.outputs.tag }}.apk](https://github.com/HappyNatsu10/HappyGen_Studio/releases/download/${{ steps.vars.outputs.tag }}/HappyGen-Studio-${{ steps.vars.outputs.tag }}.apk) *(Direct Android APK)*
             - 🍎 **macOS Desktop:** [HappyGen.Studio-${{ steps.vars.outputs.ver }}-arm64.dmg](https://github.com/HappyNatsu10/HappyGen_Studio/releases/download/${{ steps.vars.outputs.tag }}/HappyGen.Studio-${{ steps.vars.outputs.ver }}-arm64.dmg) / [Zip](https://github.com/HappyNatsu10/HappyGen_Studio/releases/download/${{ steps.vars.outputs.tag }}/HappyGen.Studio-${{ steps.vars.outputs.ver }}-arm64-mac.zip) *(Apple Silicon M1/M2/M3/M4)*
-            - 📱 **iOS Mobile:** [HappyGen-Studio-iOS-${{ steps.vars.outputs.tag }}.ipa](https://github.com/HappyNatsu10/HappyGen_Studio/releases/download/${{ steps.vars.outputs.tag }}/HappyGen-Studio-iOS-${{ steps.vars.outputs.tag }}.ipa) / [App.zip](https://github.com/HappyNatsu10/HappyGen_Studio/releases/download/${{ steps.vars.outputs.tag }}/HappyGen-Studio-iOS-${{ steps.vars.outputs.tag }}-App.zip) *(Sideload ready for AltStore / Scarlet / Sideloadly / Xcode)*
+            - 📱 **iOS Mobile (iPhone & iPad):** [Install iOS Web App](https://happygenstudio.online/app/) *(Open in Safari → Share → Add to Home Screen — zero sideloading required)*
 
             **✨ Highlights:**
             - **Full ControlNet Support:** SDXL Union (`xinsir/controlnet-union-sdxl-1.0`), SDXL Tile, and SD 1.5 ControlNet across **Create Image**, **Hires. fix**, **Image-to-Image**, and **Image Variations** with 6 modes (`OpenPose`, `Depth`, `Canny`, `Lineart`, `SoftEdge`, `Tile`), strength/start/end sliders, live **Preprocessor Preview**, and automatic Source Image fallback.

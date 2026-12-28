@@ -10,6 +10,13 @@
       "**/*.exe",
       "**/downloads/**"
     ],
+    "redirects": [
+      {
+        "source": "/app",
+        "destination": "/app/",
+        "type": 301
+      }
+    ],
     "headers": [
       {
         "source": "/version.json",
@@ -23,9 +30,31 @@
             "value": "no-cache, max-age=0"
           }
         ]
+      },
+      {
+        "source": "/app/index.html",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, max-age=0"
+          }
+        ]
+      },
+      {
+        "source": "/app/manifest.webmanifest",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, max-age=0"
+          }
+        ]
       }
     ],
     "rewrites": [
+      {
+        "source": "/app/**",
+        "destination": "/app/index.html"
+      },
       {
         "source": "**",
         "destination": "/index.html"

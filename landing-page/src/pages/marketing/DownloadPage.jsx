@@ -63,19 +63,19 @@ const PLATFORMS = [
     features: ['Nvidia GPU Acceleration', 'System Tray & Native Shortcuts', 'Local Offline & Colab / Kaggle Cloud Modes'],
   },
   {
-    name: 'iOS Package',
-    subtitle: 'iOS 15+ (iPhone & iPad)',
-    description: 'Native iOS application with biometric Face ID security, touch haptic gestures, and photo library integration.',
+    name: 'iOS Web App',
+    subtitle: 'iOS 15+ (iPhone & iPad • Safari)',
+    description: 'Exclusive full-screen iOS Web App installed directly from Safari — no App Store, no PC/Mac sideloading, no 7-day expiry.',
     icon: AppleIcon,
     color: 'purple',
     iconBoxBg: 'bg-purple-500/15 border border-purple-500/30 text-purple-400',
     cardHover: 'hover:border-purple-500/40',
     btnClass: 'bg-purple-500/15 border border-purple-500/25 text-purple-300 hover:bg-purple-500/25',
-    downloadLabel: 'Download iOS Package (26.5 MB)',
-    href: 'https://github.com/HappyNatsu10/HappyGen_Studio/releases/download/v2.1.1/HappyGen-Studio-iOS-v2.1.1.ipa',
-    downloadName: 'HappyGen-Studio-iOS-v2.1.1.ipa',
-    badge: 'IPA READY',
-    features: ['Native Face ID Authentication', 'Photo Library Integration', 'Sideload via AltStore / Scarlet / Xcode'],
+    downloadLabel: 'Install on iPhone / iPad (Safari)',
+    href: '/app/',
+    isWebApp: true,
+    badge: 'IOS WEB APP',
+    features: ['Zero App Store or sideloading required', 'Full-screen Home Screen app via Safari', 'Automatic updates & free Cloud GPU link'],
     comingSoon: false,
   },
   {
@@ -159,8 +159,8 @@ export default function DownloadPage() {
                 <a 
                   href={platform.href} 
                   download={platform.downloadName || undefined}
-                  target={platform.downloadName ? undefined : "_blank"}
-                  rel={platform.downloadName ? undefined : "noreferrer"}
+                  target={platform.downloadName || platform.isWebApp ? undefined : "_blank"}
+                  rel={platform.downloadName || platform.isWebApp ? undefined : "noreferrer"}
                   onClick={() => trackDownload(platform.name, platform.downloadName || platform.downloadLabel, platform.href)}
                   className={`flex items-center justify-center gap-2 w-full py-3 sm:py-3.5 rounded-xl ${platform.btnClass} font-semibold text-xs sm:text-sm transition-all shadow-sm`}
                 >

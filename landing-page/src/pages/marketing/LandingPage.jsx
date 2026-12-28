@@ -50,8 +50,8 @@ export default function LandingPage() {
       const ua = window.navigator.userAgent.toLowerCase();
       if (ua.includes('android')) {
         setDetectedPlatform({ name: 'Android', icon: '🤖', file: 'APK' });
-      } else if (ua.includes('iphone') || ua.includes('ipad') || ua.includes('ipod')) {
-        setDetectedPlatform({ name: 'iOS', icon: '🍎', file: 'IPA' });
+      } else if (ua.includes('iphone') || ua.includes('ipad') || ua.includes('ipod') || (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1)) {
+        setDetectedPlatform({ name: 'iOS', icon: '🍎', file: 'Web App' });
       } else if (ua.includes('mac')) {
         setDetectedPlatform({ name: 'macOS', icon: '💻', file: '.dmg' });
       } else {

@@ -33,7 +33,7 @@ export function DownloadHub() {
       const ua = window.navigator.userAgent.toLowerCase();
       if (ua.includes('android')) {
         setDetectedOS('android');
-      } else if (ua.includes('iphone') || ua.includes('ipad') || ua.includes('ipod')) {
+      } else if (ua.includes('iphone') || ua.includes('ipad') || ua.includes('ipod') || (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1)) {
         setDetectedOS('ios');
       } else if (ua.includes('mac')) {
         setDetectedOS('macos');
@@ -199,7 +199,7 @@ export function DownloadHub() {
           </div>
         </div>
 
-        {/* 3. iOS Package */}
+        {/* 3. iOS Web App (PWA — Exclusive to iPhone & iPad) */}
         <div className={`p-6 rounded-3xl border flex flex-col justify-between transition-all duration-300 relative text-left ${
           detectedOS === 'ios'
             ? 'bg-slate-900 border-indigo-500/60 shadow-2xl shadow-indigo-500/10 scale-[1.02]'
@@ -217,40 +217,40 @@ export function DownloadHub() {
                   </span>
                 )}
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/20 text-purple-400">
-                  IPA Ready
+                  iOS Web App
                 </span>
               </div>
             </div>
 
-            <h3 className="text-lg font-bold text-white mb-1">iOS Package</h3>
-            <p className="text-xs text-slate-400 mb-4">iOS 15.0+ (iPhone & iPad)</p>
+            <h3 className="text-lg font-bold text-white mb-1">iOS Web App</h3>
+            <p className="text-xs text-slate-400 mb-4">iOS 15.0+ (iPhone &amp; iPad • Safari)</p>
             
             <ul className="text-xs text-slate-400 space-y-2 mb-6">
               <li className="flex items-center gap-2">
                 <CheckCircle2 className="w-3.5 h-3.5 text-purple-400 flex-shrink-0" />
-                <span>Native Face ID Authentication</span>
+                <span>Zero App Store or sideloading needed</span>
               </li>
               <li className="flex items-center gap-2">
                 <CheckCircle2 className="w-3.5 h-3.5 text-purple-400 flex-shrink-0" />
-                <span>Photo Library direct saving</span>
+                <span>Full-screen Home Screen app via Safari</span>
               </li>
               <li className="flex items-center gap-2">
                 <CheckCircle2 className="w-3.5 h-3.5 text-purple-400 flex-shrink-0" />
-                <span>Responsive iPad split layout</span>
+                <span>Always up-to-date • Free Cloud GPUs</span>
               </li>
             </ul>
           </div>
 
           <div className="space-y-2">
             <a
-              href="https://github.com/HappyNatsu10/HappyGen_Studio/releases/download/v2.1.1/HappyGen-Studio-iOS-v2.1.1.ipa"
-              onClick={() => trackDownload('iOS Package', 'HappyGen-Studio-iOS-v2.1.1.ipa', 'https://github.com/HappyNatsu10/HappyGen_Studio/releases/download/v2.1.1/HappyGen-Studio-iOS-v2.1.1.ipa')}
+              href="/app/"
+              onClick={() => trackDownload('iOS Web App', 'iOS-PWA-HomeScreen', 'https://happygenstudio.online/app/')}
               className="w-full py-3 px-4 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-purple-500/20 transition-all"
             >
               <ArrowDownToLine className="w-4 h-4" />
-              <span>Download iOS Package (26.5 MB)</span>
+              <span>Install on iPhone / iPad</span>
             </a>
-            <div className="text-[10px] text-center text-slate-500">Sideload via AltStore / Scarlet / Xcode</div>
+            <div className="text-[10px] text-center text-slate-500">Open in Safari → Share → Add to Home Screen</div>
           </div>
         </div>
 
