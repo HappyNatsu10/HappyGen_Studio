@@ -175,6 +175,40 @@ export async function getModelVersionById(versionId) {
 }
 
 /**
+ * Resolve CivitAI Paid / Early Access status for a model version.
+ */
+function resolvePaidAccessInfo(v) {
+  if (!v) return { isPaid: false, isEarlyAccess: false, paidEndsAt: null };
+  const pa = v.paidAccess;
+  if (pa) {
+    if (pa.permanent === true) {
+      return { isPaid: true, isEarlyAccess: false, paidEndsAt: null };
+    }
+    if (pa.endsAt) {
+      const endsMs = new Date(pa.endsAt).getTime();
+      if (!Number.isNaN(endsMs) && endsMs > Date.now()) {
+        return { isPaid: true, isEarlyAccess: true, paidEndsAt: pa.endsAt };
+      }
+      return { isPaid: false, isEarlyAccess: false, paidEndsAt: null };
+    }
+    return { isPaid: true, isEarlyAccess: false, paidEndsAt: null };
+  }
+  if (v.availability === 'EarlyAccess') {
+    return { isPaid: true, isEarlyAccess: true, paidEndsAt: v.earlyAccessEndsAt || null };
+  }
+  if (v.availability === 'Private') {
+    return { isPaid: true, isEarlyAccess: false, paidEndsAt: null };
+  }
+  if (v.earlyAccessEndsAt) {
+    const endsMs = new Date(v.earlyAccessEndsAt).getTime();
+    if (!Number.isNaN(endsMs) && endsMs > Date.now()) {
+      return { isPaid: true, isEarlyAccess: true, paidEndsAt: v.earlyAccessEndsAt };
+    }
+  }
+  return { isPaid: false, isEarlyAccess: false, paidEndsAt: null };
+}
+
+/**
  * Normalize a CivitAI model response into a clean shape.
  */
 function normalizeModel(raw) {
@@ -189,6 +223,7 @@ function normalizeModel(raw) {
       baseModel: latestVersion.baseModel,
       fileName: primaryFile?.name,
     });
+    const paidInfo = resolvePaidAccessInfo(latestVersion);
     return {
       id: latestVersion.id,
       name: latestVersion.name,
@@ -200,8 +235,13 @@ function normalizeModel(raw) {
         : null,
       fileName: primaryFile?.name || null,
       recommendedSettings: rec,
+      ...paidInfo,
     };
   })() : null;
+
+  const hasPaidVersions = Boolean(raw.hasActivePaidAccess || versions.some(v => v.isPaid) || primaryVersion?.isPaid);
+  const hasFreeVersions = versions.length > 0 ? versions.some(v => !v.isPaid) : !primaryVersion?.isPaid;
+  const isAllPaid = versions.length > 0 ? versions.every(v => v.isPaid) : Boolean(primaryVersion?.isPaid);
 
   return {
     id: raw.id,
@@ -209,6 +249,9 @@ function normalizeModel(raw) {
     type: raw.type, // "Checkpoint" | "LORA" | "TextualInversion"
     nsfw: raw.nsfw,
     nsfwLevel: raw.nsfwLevel,
+    hasPaidVersions,
+    hasFreeVersions,
+    isAllPaid,
     creator: raw.creator?.username || 'Unknown',
     creatorAvatar: raw.creator?.image || null,
     tags: raw.tags || [],
@@ -245,6 +288,7 @@ function normalizeVersion(v, modelDescription = '', modelName = '') {
     baseModel: v.baseModel,
     fileName: primaryFile?.name,
   });
+  const paidInfo = resolvePaidAccessInfo(v);
   return {
     id: v.id,
     name: v.name,
@@ -256,6 +300,7 @@ function normalizeVersion(v, modelDescription = '', modelName = '') {
       : null,
     fileName: primaryFile?.name || null,
     recommendedSettings,
+    ...paidInfo,
     images: (v.images || []).slice(0, 6).map(img => ({
       url: getImageUrl(img.url, 512),
       nsfwLevel: img.nsfwLevel || 1,

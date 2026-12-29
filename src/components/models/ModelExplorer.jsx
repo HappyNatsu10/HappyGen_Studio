@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Search, Download, ThumbsUp, Filter, X, Loader2, Heart, Clock, Folder, RefreshCw } from 'lucide-react';
+import { Search, Download, ThumbsUp, Filter, X, Loader2, Heart, Clock, Folder, RefreshCw, Lock } from 'lucide-react';
 import { searchModels, formatCount } from '../../services/civitaiService';
 import ModelDetailDrawer from './ModelDetailDrawer';
 import FolderSelectModal from './FolderSelectModal';
@@ -833,6 +833,10 @@ function ModelCard({ model, onClick, isFav, onToggleFav, showFileSize = false })
   const categoryTag = model.tags?.find(tag => CATEGORY_TAGS.includes(tag.toLowerCase()) && !STYLE_TAGS.includes(tag.toLowerCase()));
   const styleTag = resolveStyleBadge(model);
   const sizeGB = showFileSize ? getModelSizeGB(model) : null;
+  const activeVersionIsPaid = Boolean(model.version?.isPaid);
+  const activeVersionIsEarlyAccess = Boolean(model.version?.isEarlyAccess);
+  const hasFreeAlt = Boolean(model.hasFreeVersions ?? model.versions?.some(v => !v.isPaid));
+  const showPaidBadge = activeVersionIsPaid || Boolean(model.isAllPaid);
 
   return (
     <div
@@ -882,6 +886,28 @@ function ModelCard({ model, onClick, isFav, onToggleFav, showFileSize = false })
         >
           <Heart className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${isFav ? 'fill-pink-500 text-pink-500' : 'text-white'}`} />
         </button>
+
+        {/* Paid / Early Access Badge */}
+        {showPaidBadge && (
+          <span
+            className="absolute bottom-1.5 sm:bottom-2 left-1.5 sm:left-2 inline-flex items-center gap-0.5 sm:gap-1 px-1.5 py-0.5 rounded-md text-[8px] sm:text-[10px] font-semibold pointer-events-none shadow-sm"
+            style={{
+              background: 'rgba(217, 119, 6, 0.92)',
+              backdropFilter: 'blur(4px)',
+              color: '#fffbeb',
+            }}
+            title={
+              hasFreeAlt && !model.isAllPaid
+                ? 'Latest version is Paid on CivitAI — open details to pick a Free version'
+                : 'Paid / Early Access model on CivitAI (requires unlocking + CivitAI API key)'
+            }
+          >
+            <Lock className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
+            {activeVersionIsEarlyAccess
+              ? (hasFreeAlt && !model.isAllPaid ? 'Early Access · Free ver.' : 'Early Access')
+              : (hasFreeAlt && !model.isAllPaid ? 'Paid · Free ver.' : 'Paid')}
+          </span>
+        )}
 
         {/* Checkpoint File Size Badge (Checkpoint selector only) */}
         {sizeGB !== null && (

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Download, ThumbsUp, Copy, Check, ExternalLink, Heart, FolderPlus, Loader2, RefreshCw, AlertTriangle } from 'lucide-react';
+import { X, Download, ThumbsUp, Copy, Check, ExternalLink, Heart, FolderPlus, Loader2, RefreshCw, AlertTriangle, Lock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { formatCount, getModelById } from '../../services/civitaiService';
 import { useFavouriteModels } from '../../hooks/useFavouriteModels';
@@ -9,7 +9,7 @@ function needsFullModelFetch(m) {
   if (!m?.id) return false;
   const v = m.version || m.versions?.[0];
   const hasGalleryImages = Array.isArray(v?.images) && v.images.length > 0;
-  return !m.description || !v?.fileName || !hasGalleryImages;
+  return !m.description || !v?.fileName || !hasGalleryImages || v?.isPaid === undefined;
 }
 
 export default function ModelDetailDrawer({ model: initialModel, onClose, onSelectAsBase, onAddLora, onAddEmbedding, isFav, onToggleFav }) {
@@ -93,6 +93,22 @@ export default function ModelDetailDrawer({ model: initialModel, onClose, onSele
   const triggerWords = version?.trainedWords || [];
   const heroImageUrl = version?.images?.[selectedImageIdx]?.url || version?.imageUrl || model.previewUrl || model.thumbnailUrl || null;
   const downloadCount = model.stats?.downloads ?? model.stats?.downloadCount ?? 0;
+  const isSelectedPaid = Boolean(version?.isPaid);
+  const isSelectedEarlyAccess = Boolean(version?.isEarlyAccess);
+  const hasAnyPaidVersion = Boolean(model.hasPaidVersions || model.versions?.some(v => v.isPaid));
+  const bestFreeVersionIdx = (() => {
+    if (!Array.isArray(model.versions) || model.versions.length === 0) return -1;
+    // Prefer a free version matching the currently viewed baseModel first, then any free version
+    const sameBaseIdx = model.versions.findIndex(v => !v.isPaid && v.baseModel && v.baseModel === version?.baseModel);
+    if (sameBaseIdx !== -1) return sameBaseIdx;
+    return model.versions.findIndex(v => !v.isPaid);
+  })();
+  const formattedPaidEndDate = version?.paidEndsAt
+    ? (() => {
+        const d = new Date(version.paidEndsAt);
+        return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+      })()
+    : null;
 
   const handleCopyWord = (word) => {
     navigator.clipboard.writeText(word);
@@ -211,6 +227,12 @@ export default function ModelDetailDrawer({ model: initialModel, onClose, onSele
               {version?.baseModel && (
                 <span className="badge badge-neutral">{version.baseModel}</span>
               )}
+              {isSelectedPaid && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/20 text-amber-400 border border-amber-500/40">
+                  <Lock className="w-3 h-3" />
+                  {isSelectedEarlyAccess ? 'Early Access (Paid)' : 'Paid Model'}
+                </span>
+              )}
               <span className="flex items-center gap-1 text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
                 <Download className="w-3 h-3" />
                 {formatCount(downloadCount)}
@@ -254,11 +276,47 @@ export default function ModelDetailDrawer({ model: initialModel, onClose, onSele
                   }}
                   size="sm"
                   className="w-full"
-                  options={model.versions.map((v, i) => ({
-                    label: `${v.name} — ${v.baseModel} ${v.fileSize ? `(${v.fileSize} MB)` : ''}`,
-                    value: i
-                  }))}
+                  options={model.versions.map((v, i) => {
+                    const accessPrefix = v.isPaid
+                      ? (v.isEarlyAccess ? '🔒 [Early Access] ' : '🔒 [Paid] ')
+                      : (hasAnyPaidVersion ? '✓ [Free] ' : '');
+                    return {
+                      label: `${accessPrefix}${v.name} — ${v.baseModel} ${v.fileSize ? `(${v.fileSize} MB)` : ''}`,
+                      value: i
+                    };
+                  })}
                 />
+              </div>
+            )}
+
+            {/* Paid / Early Access Warning */}
+            {isSelectedPaid && (
+              <div className="p-3 rounded-xl border border-amber-500/35 bg-amber-500/10 space-y-2">
+                <div className="flex items-start gap-2">
+                  <Lock className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                  <div className="min-w-0">
+                    <p className="text-[12px] font-semibold text-amber-300">
+                      {isSelectedEarlyAccess
+                        ? `Early Access Version${formattedPaidEndDate ? ` (Free on ${formattedPaidEndDate})` : ''}`
+                        : 'Paid / Buzz-Gated Version on CivitAI'}
+                    </p>
+                    <p className="text-[11px] leading-relaxed mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+                      This version requires unlocking on CivitAI and adding your CivitAI API key in Settings. Without paid access, Colab/Kaggle cannot download it.
+                    </p>
+                  </div>
+                </div>
+                {bestFreeVersionIdx !== -1 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedVersionIdx(bestFreeVersionIdx);
+                      setSelectedImageIdx(0);
+                    }}
+                    className="w-full py-1.5 px-3 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-[11px] font-semibold transition-colors cursor-pointer"
+                  >
+                    Switch to Free Version ({model.versions[bestFreeVersionIdx].name} — {model.versions[bestFreeVersionIdx].baseModel})
+                  </button>
+                )}
               </div>
             )}
 
@@ -316,9 +374,9 @@ export default function ModelDetailDrawer({ model: initialModel, onClose, onSele
                 thumbnailUrl: version?.images?.[0]?.url || version?.imageUrl || model.thumbnailUrl || model.previewUrl || null,
                 selectedVersion: version,
               })}
-              className="btn btn-primary flex-1 disabled:opacity-60 disabled:cursor-wait"
+              className={`btn flex-1 disabled:opacity-60 disabled:cursor-wait ${isSelectedPaid ? 'bg-amber-600 hover:bg-amber-500 text-white border-none' : 'btn-primary'}`}
             >
-              {loading ? 'Loading details…' : 'Use as Base Model'}
+              {loading ? 'Loading details…' : (isSelectedPaid ? 'Use Paid Version (API Key Req.)' : 'Use as Base Model')}
             </button>
           ) : model.type === 'TextualInversion' ? (
             <button
@@ -333,9 +391,9 @@ export default function ModelDetailDrawer({ model: initialModel, onClose, onSele
                 downloadUrl: version?.downloadUrl,
                 fileName: version?.fileName,
               })}
-              className="btn btn-primary flex-1 bg-blue-500 hover:bg-blue-600 border-none disabled:opacity-60 disabled:cursor-wait"
+              className={`btn btn-primary flex-1 ${isSelectedPaid ? 'bg-amber-600 hover:bg-amber-500' : 'bg-blue-500 hover:bg-blue-600'} border-none disabled:opacity-60 disabled:cursor-wait`}
             >
-              {loading ? 'Loading details…' : 'Add Embedding'}
+              {loading ? 'Loading details…' : (isSelectedPaid ? 'Add Paid Embedding (API Key Req.)' : 'Add Embedding')}
             </button>
           ) : (
             <button
@@ -351,9 +409,9 @@ export default function ModelDetailDrawer({ model: initialModel, onClose, onSele
                 downloadUrl: version?.downloadUrl,
                 fileName: version?.fileName,
               })}
-              className="btn btn-primary flex-1 disabled:opacity-60 disabled:cursor-wait"
+              className={`btn flex-1 disabled:opacity-60 disabled:cursor-wait ${isSelectedPaid ? 'bg-amber-600 hover:bg-amber-500 text-white border-none' : 'btn-primary'}`}
             >
-              {loading ? 'Loading details…' : 'Add to LoRA Stack'}
+              {loading ? 'Loading details…' : (isSelectedPaid ? 'Add Paid LoRA (API Key Req.)' : 'Add to LoRA Stack')}
             </button>
           )}
           <button onClick={onClose} className="btn btn-secondary">
