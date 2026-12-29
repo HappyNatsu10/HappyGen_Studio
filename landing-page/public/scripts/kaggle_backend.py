@@ -932,6 +932,38 @@ def _offload_controlnets_to_cpu():
             except Exception:
                 pass
 
+def _run_pipe_vram_safe(target_pipe, kwargs):
+    try:
+        if hasattr(target_pipe, "enable_vae_tiling"):
+            target_pipe.enable_vae_tiling()
+        if hasattr(target_pipe, "enable_vae_slicing"):
+            target_pipe.enable_vae_slicing()
+    except Exception:
+        pass
+    try:
+        return target_pipe(**kwargs).images[0]
+    except torch.cuda.OutOfMemoryError:
+        print("CUDA OOM detected during generation — enabling model CPU offload + attention slicing and retrying...")
+        _set_job_progress("Optimizing GPU memory & retrying...")
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+        try:
+            if hasattr(target_pipe, "enable_attention_slicing"):
+                target_pipe.enable_attention_slicing()
+            if hasattr(target_pipe, "enable_vae_tiling"):
+                target_pipe.enable_vae_tiling()
+            if hasattr(target_pipe, "enable_vae_slicing"):
+                target_pipe.enable_vae_slicing()
+            if hasattr(target_pipe, "enable_model_cpu_offload"):
+                target_pipe.enable_model_cpu_offload()
+        except Exception as _off_e:
+            print(f"CPU offload fallback notice: {_off_e}")
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+        return target_pipe(**kwargs).images[0]
+
 def _run_controlnet_pipe_vram_safe(cn_pipe, kwargs):
     total_vram_gb = (
         torch.cuda.get_device_properties(0).total_memory / (1024 ** 3)
@@ -1526,6 +1558,11 @@ def _switch_model_if_needed(req_base_model, civitai_api_key, hf_token=None):
                     text_encoder_2 = CLIPTextModelWithProjection.from_pretrained('stabilityai/stable-diffusion-xl-base-1.0', subfolder='text_encoder_2', torch_dtype=torch.float16)
                     pipe = StableDiffusionXLPipeline.from_single_file(model_path, text_encoder=text_encoder, text_encoder_2=text_encoder_2, torch_dtype=torch.float16, use_safetensors=True, cache_dir=CACHE_DIR if globals().get('CACHE_DIR') else None).to('cuda')
             pipe.scheduler = EulerAncestralDiscreteScheduler.from_config(pipe.scheduler.config)
+            try:
+                if hasattr(pipe, "enable_vae_tiling"): pipe.enable_vae_tiling()
+                if hasattr(pipe, "enable_vae_slicing"): pipe.enable_vae_slicing()
+            except Exception:
+                pass
             pipe_img2img = StableDiffusionXLImg2ImgPipeline(vae=pipe.vae, text_encoder=pipe.text_encoder, text_encoder_2=pipe.text_encoder_2, tokenizer=pipe.tokenizer, tokenizer_2=pipe.tokenizer_2, unet=pipe.unet, scheduler=pipe.scheduler)
             pipe_inpaint = StableDiffusionXLInpaintPipeline(vae=pipe.vae, text_encoder=pipe.text_encoder, text_encoder_2=pipe.text_encoder_2, tokenizer=pipe.tokenizer, tokenizer_2=pipe.tokenizer_2, unet=pipe.unet, scheduler=pipe.scheduler)
 
@@ -1953,17 +1990,20 @@ def _do_txt2img(req: Txt2ImgRequest):
                     image = _run_controlnet_pipe_vram_safe(cn_pipe, kwargs)
                 else:
                     _attach_step_callback_if_supported(pipe, kwargs, req.steps, label="Generating", step_state=regional_step_state)
-                    image = pipe(**kwargs).images[0]
+                    image = _run_pipe_vram_safe(pipe, kwargs)
             finally:
                 _restore_regional_attention(regional_handle)
+                if manual_fused:
+                    for _lp, _lw in manual_fused:
+                        try: _manual_fuse_lora(pipe, _lp, weight=_lw, is_unfuse=True)
+                        except: pass
+                if loaded_adapters:
+                    try: pipe.delete_adapters(loaded_adapters)
+                    except: pass
+                gc.collect()
+                if torch.cuda.is_available():
+                    torch.cuda.empty_cache()
 
-        if manual_fused:
-            for _lp, _lw in manual_fused:
-                try: _manual_fuse_lora(pipe, _lp, weight=_lw, is_unfuse=True)
-                except: pass
-        if loaded_adapters:
-            try: pipe.delete_adapters(loaded_adapters)
-            except: pass
         img_id = _cache_server_image(image)
         return {"images": [_encode_image_to_base64(image)], "image_ids": [img_id] if img_id else [], "source": f"Google Colab Cloud GPU ({torch.cuda.get_device_name(0)})", "warnings": warnings}
 
@@ -2246,12 +2286,15 @@ def _do_img2img(req: Img2ImgRequest):
                         image = _run_controlnet_pipe_vram_safe(cn_pipe, kwargs)
                     else:
                         _attach_step_callback_if_supported(active_pipe, kwargs, req.steps, label="Refining")
-                        image = active_pipe(**kwargs).images[0]
+                        image = _run_pipe_vram_safe(active_pipe, kwargs)
                 finally:
                     _restore_regional_attention(regional_handle)
-        if loaded_adapters:
-            try: active_pipe.delete_adapters(loaded_adapters)
-            except: pass
+                    if loaded_adapters:
+                        try: active_pipe.delete_adapters(loaded_adapters)
+                        except: pass
+                    gc.collect()
+                    if torch.cuda.is_available():
+                        torch.cuda.empty_cache()
         img_id = _cache_server_image(image)
         return {"images": [_encode_image_to_base64(image)], "image_ids": [img_id] if img_id else [], "source": f"Google Colab Cloud GPU ({torch.cuda.get_device_name(0)})", "warnings": warnings}
 @app.post("/sdapi/v1/img2img")
