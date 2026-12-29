@@ -573,7 +573,7 @@ export const generateImageAI = async ({
   return images;
 };
 
-export const interrogateImage = async ({ sourceImage, model = 'clip' }) => {
+export const interrogateImage = async ({ sourceImage, model = 'clip', vlmStyle = 'auto' }) => {
   const resolvedSourceImage = await ensureDataUrl(sourceImage);
   if (model === 'vlm') {
     // This points to your Vercel deployment URL where the secret key is safely stored.
@@ -584,7 +584,7 @@ export const interrogateImage = async ({ sourceImage, model = 'clip' }) => {
       const res = await fetch(`${VERCEL_BASE_URL}/api/gemini`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sourceImage: resolvedSourceImage }),
+        body: JSON.stringify({ sourceImage: resolvedSourceImage, style: vlmStyle }),
         signal: globalAbortController ? globalAbortController.signal : undefined
       });
       

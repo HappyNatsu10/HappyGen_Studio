@@ -10,19 +10,20 @@ export default function ImageToPromptModal({ isOpen, onClose, onUsePrompt }) {
   const [sourceImage, setSourceImage] = useState(null);
   const [generatedPrompt, setGeneratedPrompt] = useState('');
   const [interrogator, setInterrogator] = useState('deepdanbooru');
+  const [vlmStyle, setVlmStyle] = useState('auto'); // 'auto' | 'realistic' | 'anime'
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState('');
 
   const [isCopied, setIsCopied] = useState(false);
 
-  // Re-run if they toggle the model while an image is loaded
+  // Re-run if they toggle the model or VLM output style while an image is loaded
   React.useEffect(() => {
     if (!sourceImage || !isOpen) return;
     const runInterrogate = async () => {
       setIsProcessing(true);
       setError('');
       try {
-        const result = await interrogateImage({ sourceImage, model: interrogator });
+        const result = await interrogateImage({ sourceImage, model: interrogator, vlmStyle });
         if (result) {
           const promptText = typeof result === 'string' ? result : result.caption;
           if (promptText) {
@@ -36,7 +37,7 @@ export default function ImageToPromptModal({ isOpen, onClose, onUsePrompt }) {
       }
     };
     runInterrogate();
-  }, [interrogator, sourceImage, isOpen]);
+  }, [interrogator, vlmStyle, sourceImage, isOpen]);
 
   if (!isOpen) return null;
 
@@ -114,6 +115,28 @@ export default function ImageToPromptModal({ isOpen, onClose, onUsePrompt }) {
                     {t('promptEditor.detailedVlm', 'Detailed (VLM)')}
                   </button>
                 </div>
+                {interrogator === 'vlm' && (
+                  <div className="flex items-center gap-1 bg-[var(--surface-0)] border border-[var(--border-subtle)] p-0.5 rounded-lg">
+                    {[
+                      { key: 'auto', label: 'Auto' },
+                      { key: 'realistic', label: 'Realistic Photo' },
+                      { key: 'anime', label: 'Anime Tags' },
+                    ].map((opt) => (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        onClick={() => setVlmStyle(opt.key)}
+                        className={`px-2 py-0.5 text-[11px] font-medium rounded-md transition-colors cursor-pointer ${
+                          vlmStyle === opt.key
+                            ? 'bg-emerald-500/20 text-emerald-400'
+                            : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
               <button 
                 onClick={onClose}
