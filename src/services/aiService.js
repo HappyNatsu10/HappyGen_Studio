@@ -594,7 +594,17 @@ export const interrogateImage = async ({ sourceImage, model = 'clip', vlmStyle =
       }
       
       if (!data.caption) throw new Error("No caption returned from Vercel proxy.");
-      return data.caption;
+      // Ensure HappyGen Studio Compel weight syntax "(tag)1.2" (no colon) even if the VLM or older proxy returns "(tag:1.2)"
+      const a1111WeightRe = /\(([^():]+?)\s*:\s*((?:0\.\d+|[12](?:\.\d+)?))\)/g;
+      let caption = String(data.caption).trim();
+      if (vlmStyle === 'realistic') {
+        caption = caption
+          .replace(a1111WeightRe, (_, inner) => inner.trim())
+          .replace(/\(([^()]+?)\)(?:[+-]+|(?:0\.\d+|[12](?:\.\d+)?))/g, (_, inner) => inner.trim());
+      } else {
+        caption = caption.replace(a1111WeightRe, (_, inner, weight) => `(${inner.trim()})${weight}`);
+      }
+      return caption;
     } catch (err) {
       throw new Error(`Detailed VLM Error: ${err.message}. Make sure your Vercel proxy is running and GEMINI_API_KEY is set.`);
     }
