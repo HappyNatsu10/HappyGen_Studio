@@ -235,7 +235,7 @@ const asyncFetch = async (url, options) => {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', ...tunnelHeaders },
           body: JSON.stringify({ task: taskName, payload: parsedPayload }),
-          signal: combineAbortSignal(abortSignal, 30000),
+          signal: combineAbortSignal(abortSignal, 60000),
         });
 
         // Older backend without /sdapi/v1/jobs -> fall through to legacy direct POST below
@@ -342,7 +342,7 @@ const flushMemoryIfModelChanged = async (backendUrl, targetModelName) => {
 
 const ensureDataUrl = async (imgInput) => {
   if (!imgInput || typeof imgInput !== 'string') return imgInput;
-  if (imgInput.startsWith('data:')) return imgInput;
+  if (imgInput.startsWith('data:') || imgInput.startsWith('server_img:')) return imgInput;
   if (imgInput.startsWith('blob:') || imgInput.startsWith('http://') || imgInput.startsWith('https://')) {
     try {
       const res = await fetch(imgInput);
@@ -358,6 +358,48 @@ const ensureDataUrl = async (imgInput) => {
     }
   }
   return imgInput;
+};
+
+const isRemoteTunnelUrl = (url = '') =>
+  /trycloudflare\.com|ngrok|loca\.lt|lhr\.life|localhost\.run|pinggy|serveo/i.test(String(url || ''));
+
+/**
+ * Compress oversized uncompressed PNG data URLs to visually lossless WebP/JPEG before uploading
+ * across remote tunnels (Serveo/Cloudflare/Pinggy), cutting 8–12 MB Hires Fix uploads down to ~400–700 KB.
+ */
+const compressImageForTunnel = async (imgInput, backendUrl, thresholdChars = 1100000) => {
+  const resolved = await ensureDataUrl(imgInput);
+  if (!resolved || typeof resolved !== 'string') return resolved;
+  if (resolved.startsWith('server_img:')) return resolved;
+  if (!isRemoteTunnelUrl(backendUrl) || resolved.length <= thresholdChars) return resolved;
+  if (typeof window === 'undefined' || typeof document === 'undefined') return resolved;
+
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = reject;
+      el.src = resolved;
+    });
+    const canvas = document.createElement('canvas');
+    canvas.width = img.naturalWidth || img.width;
+    canvas.height = img.naturalHeight || img.height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return resolved;
+    ctx.drawImage(img, 0, 0);
+
+    let best = resolved;
+    for (const [mime, quality] of [['image/webp', 0.94], ['image/jpeg', 0.93]]) {
+      const candidate = canvas.toDataURL(mime, quality);
+      if (candidate.startsWith(`data:${mime}`) && candidate.length < best.length) {
+        best = candidate;
+      }
+    }
+    return best;
+  } catch (e) {
+    console.warn('[AI Service] Tunnel image compression skipped:', e);
+    return resolved;
+  }
 };
 
 const serializeBaseModel = (baseModel, fallback = '') => {
@@ -485,6 +527,7 @@ export const generateImageAI = async ({
   for (let i = 0; i < batchCount; i++) {
     const currentSeed = seed + i * 42;
     let imageUrl = '';
+    let serverImageId = null;
     let usedEngineName = `GPU (${baseModel?.name || baseModel || 'default'})`;
 
     let hasWarning = false;
@@ -531,6 +574,7 @@ export const generateImageAI = async ({
 
       if (data.images?.length > 0) {
         const rawB64 = data.images[0];
+        serverImageId = data.image_ids?.[0] || null;
         
         // Quality heuristic: If base64 is suspiciously small (< 130KB), it's likely a corrupted flat image
         if (rawB64.length < 130000) {
@@ -552,6 +596,7 @@ export const generateImageAI = async ({
     images.push({
       id: `img-${Date.now()}-${i}-${Math.random().toString(36).substring(2, 7)}`,
       url: imageUrl,
+      serverImageId,
       prompt,
       negativePrompt: activeNegativePrompt,
       modelUsed: usedEngineName,
@@ -633,11 +678,19 @@ export const interrogateImage = async ({ sourceImage, model = 'clip', vlmStyle =
   }
 };
 
-export const upscaleImageAI = async ({ sourceImage, scale = 2, upscalerName = "R-ESRGAN 4x+ Anime6B" }) => {
+export const upscaleImageAI = async ({
+  sourceImage,
+  serverImageId = null,
+  skipImageReturn = false,
+  scale = 2,
+  upscalerName = "R-ESRGAN 4x+ Anime6B",
+}) => {
   const backendUrl = resolveBackendUrl(typeof baseModel !== 'undefined' ? baseModel : null);
 
   try {
-    const resolvedSource = await ensureDataUrl(sourceImage);
+    const resolvedSource = serverImageId
+      ? `server_img:${serverImageId}`
+      : await compressImageForTunnel(sourceImage, backendUrl);
     const data = await asyncFetch(`${backendUrl}/sdapi/v1/extra-single-image`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -645,15 +698,30 @@ export const upscaleImageAI = async ({ sourceImage, scale = 2, upscalerName = "R
         image: resolvedSource,
         upscaling_resize: scale,
         upscaler_name: upscalerName,
+        ...(skipImageReturn && serverImageId ? { skip_image_return: true } : {}),
       }),
     });
 
+    if (data.error) throw new Error(data.error);
+
+    const outServerId = data.image_ids?.[0] || null;
     if (data.images?.length > 0) {
       const rawB64 = data.images[0];
       const imageUrl = rawB64.startsWith('data:') ? rawB64 : `data:image/png;base64,${rawB64}`;
       return [{
         id: `up-${Date.now()}`,
         url: imageUrl,
+        serverImageId: outServerId,
+        prompt: 'Upscaled Image',
+        modelUsed: data.source || 'Real-ESRGAN',
+        createdAt: new Date().toISOString(),
+      }];
+    }
+    if (skipImageReturn && outServerId) {
+      return [{
+        id: `up-${Date.now()}`,
+        url: '',
+        serverImageId: outServerId,
         prompt: 'Upscaled Image',
         modelUsed: data.source || 'Real-ESRGAN',
         createdAt: new Date().toISOString(),
@@ -671,6 +739,7 @@ export const generateImg2Img = async ({
   prompt,
   negativePrompt = '',
   sourceImage,
+  serverImageId = null,
   denoisingStrength = 0.5,
   width = 512,
   height = 768,
@@ -703,7 +772,9 @@ export const generateImg2Img = async ({
   const preparedRegions = await prepareRegionsPayload(regions);
 
   const images = [];
-  const resolvedInitImage = await ensureDataUrl(sourceImage);
+  const resolvedInitImage = serverImageId
+    ? `server_img:${serverImageId}`
+    : await compressImageForTunnel(sourceImage, backendUrl);
 
   for (let i = 0; i < batchCount; i++) {
     const currentSeed = seed + i * 42;
@@ -762,6 +833,7 @@ export const generateImg2Img = async ({
         images.push({
           id: `img2img-${Date.now()}-${i}`,
           url: imageUrl,
+          serverImageId: data.image_ids?.[0] || null,
           prompt,
           negativePrompt: activeNegativePrompt,
           modelUsed: data.source || `GPU (${currentModelName || 'default'})`,
@@ -828,16 +900,26 @@ export const generateHiresFixAI = async (params, { onProgress } = {}) => {
     const batchTag = baseImages.length > 1 ? ` (${idx + 1}/${baseImages.length})` : '';
 
     // Pre-upscale Pass 1 output with selected upscaler (skip extra round-trip if Lanczos since img2img resizes with Lanczos)
+    // When backend supports server-side image caching, pass tiny ~35-byte serverImageId tokens instead of uploading 5-12 MB PNGs over tunnels!
     let upscaledUrl = baseImg.url;
+    let upscaledServerId = baseImg.serverImageId || null;
     if (hiresUpscaler.toLowerCase() !== 'lanczos') {
       try {
         onProgress?.(`Pass 2/2: Upscaling${batchTag} via ${hiresUpscaler} (${targetW}×${targetH})...`);
         const up = await upscaleImageAI({
           sourceImage: baseImg.url,
+          serverImageId: baseImg.serverImageId || null,
+          skipImageReturn: !!baseImg.serverImageId,
           scale: effectiveScale,
           upscalerName: hiresUpscaler,
         });
-        if (up?.[0]?.url) upscaledUrl = up[0].url;
+        if (up?.[0]?.serverImageId) {
+          upscaledServerId = up[0].serverImageId;
+          if (up[0].url) upscaledUrl = up[0].url;
+        } else if (up?.[0]?.url) {
+          upscaledUrl = up[0].url;
+          upscaledServerId = null;
+        }
       } catch (upErr) {
         if (upErr?.name === 'AbortError' || globalAbortController?.signal?.aborted) throw upErr;
         console.warn('[HiresFix] Pre-upscale skipped, falling back to Lanczos resize:', upErr?.message);
@@ -848,6 +930,7 @@ export const generateHiresFixAI = async (params, { onProgress } = {}) => {
     const refined = await generateImg2Img({
       ...params,
       sourceImage: upscaledUrl,
+      serverImageId: upscaledServerId,
       width: targetW,
       height: targetH,
       seed: baseImg.seed || params.seed,
@@ -886,7 +969,7 @@ export const faceFixImage = async ({
   const backendUrl = resolveBackendUrl(typeof baseModel !== 'undefined' ? baseModel : null);
 
   try {
-    const resolvedFaceImg = await ensureDataUrl(sourceImage);
+    const resolvedFaceImg = await compressImageForTunnel(sourceImage, backendUrl);
     const preparedRegions = await prepareRegionsPayload(regions);
     const data = await asyncFetch(`${backendUrl}/sdapi/v1/face-fix`, {
       method: 'POST',

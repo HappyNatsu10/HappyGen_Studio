@@ -243,7 +243,37 @@ def _unload_face_restorer():
         gc.collect()
         torch.cuda.empty_cache()
 
+_SERVER_IMG_CACHE_DIR = "/tmp/happygen_img_cache"
+
+def _cache_server_image(pil_image):
+    try:
+        os.makedirs(_SERVER_IMG_CACHE_DIR, exist_ok=True)
+        img_id = uuid.uuid4().hex[:24]
+        out_path = os.path.join(_SERVER_IMG_CACHE_DIR, f"{img_id}.png")
+        pil_image.save(out_path, format="PNG")
+        files = sorted(
+            (os.path.join(_SERVER_IMG_CACHE_DIR, f) for f in os.listdir(_SERVER_IMG_CACHE_DIR) if f.endswith(".png")),
+            key=lambda p: os.path.getmtime(p),
+            reverse=True,
+        )
+        for stale in files[12:]:
+            try:
+                os.remove(stale)
+            except Exception:
+                pass
+        return img_id
+    except Exception:
+        return None
+
 def _decode_base64_image(b64_string):
+    if isinstance(b64_string, str) and b64_string.startswith("server_img:"):
+        img_id = b64_string.split(":", 1)[1].strip()
+        if not (16 <= len(img_id) <= 32 and all(c in "0123456789abcdef" for c in img_id)):
+            raise ValueError("Invalid server image reference.")
+        cached_path = os.path.join(_SERVER_IMG_CACHE_DIR, f"{img_id}.png")
+        if not os.path.exists(cached_path):
+            raise FileNotFoundError("Cached server image expired; please retry with direct upload.")
+        return PIL.Image.open(cached_path).convert("RGB")
     if "," in b64_string:
         b64_string = b64_string.split(",", 1)[1]
     return PIL.Image.open(io.BytesIO(base64.b64decode(b64_string))).convert("RGB")
@@ -304,6 +334,7 @@ class UpscaleRequest(BaseModel):
     image: str
     upscaling_resize: Optional[float] = 2.0
     upscaler_name: Optional[str] = "R-ESRGAN 4x+"
+    skip_image_return: Optional[bool] = False
 
 class FaceFixRequest(BaseModel):
     image: str
@@ -1933,7 +1964,8 @@ def _do_txt2img(req: Txt2ImgRequest):
         if loaded_adapters:
             try: pipe.delete_adapters(loaded_adapters)
             except: pass
-        return {"images": [_encode_image_to_base64(image)], "source": f"Google Colab Cloud GPU ({torch.cuda.get_device_name(0)})", "warnings": warnings}
+        img_id = _cache_server_image(image)
+        return {"images": [_encode_image_to_base64(image)], "image_ids": [img_id] if img_id else [], "source": f"Google Colab Cloud GPU ({torch.cuda.get_device_name(0)})", "warnings": warnings}
 
 @app.post("/sdapi/v1/txt2img")
 def txt2img(req: Txt2ImgRequest):
@@ -2220,7 +2252,8 @@ def _do_img2img(req: Img2ImgRequest):
         if loaded_adapters:
             try: active_pipe.delete_adapters(loaded_adapters)
             except: pass
-        return {"images": [_encode_image_to_base64(image)], "source": f"Google Colab Cloud GPU ({torch.cuda.get_device_name(0)})", "warnings": warnings}
+        img_id = _cache_server_image(image)
+        return {"images": [_encode_image_to_base64(image)], "image_ids": [img_id] if img_id else [], "source": f"Google Colab Cloud GPU ({torch.cuda.get_device_name(0)})", "warnings": warnings}
 @app.post("/sdapi/v1/img2img")
 def img2img(req: Img2ImgRequest):
     return _do_img2img(req)
@@ -2350,13 +2383,19 @@ def _do_upscale(req: UpscaleRequest):
         tw = max(64, int(round(image.width * scale)))
         th = max(64, int(round(image.height * scale)))
         result_image = image.resize((tw, th), PIL.Image.LANCZOS)
-        return {"images": [_encode_image_to_base64(result_image)], "source": "Lanczos"}
+        img_id = _cache_server_image(result_image)
+        if req.skip_image_return and img_id:
+            return {"images": [], "image_ids": [img_id], "source": "Lanczos"}
+        return {"images": [_encode_image_to_base64(result_image)], "image_ids": [img_id] if img_id else [], "source": "Lanczos"}
     _load_upscaler(chosen)
     img_bgr = np.array(image)[:, :, ::-1]
     output, _ = _upscaler.enhance(img_bgr, outscale=scale)
     result_image = PIL.Image.fromarray(output[:, :, ::-1])
     _unload_upscaler()
-    return {"images": [_encode_image_to_base64(result_image)], "source": chosen}
+    img_id = _cache_server_image(result_image)
+    if req.skip_image_return and img_id:
+        return {"images": [], "image_ids": [img_id], "source": chosen}
+    return {"images": [_encode_image_to_base64(result_image)], "image_ids": [img_id] if img_id else [], "source": chosen}
 
 @app.post("/sdapi/v1/extra-single-image")
 async def upscale(req: UpscaleRequest):
