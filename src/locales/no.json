@@ -88,7 +88,19 @@
     "autoFaceFix": "Auto-oppdag ansiktsfiks",
     "autoFaceFixDesc": "Bruker automatisk ADetailer (for stilisert) eller GFPGAN (for realistisk) hvis et ansikt oppdages i forespørselen din. Returnerer både originale og faste bilder.",
     "scheduleAutomatic": "Automatisk",
-    "scheduleExponential": "Eksponentiell"
+    "scheduleExponential": "Eksponentiell",
+    "savedPreset": "Lagret",
+    "presetSavedBadge": "Lagret",
+    "presetCreatorBadge": "Skaper anbefales",
+    "presetStandardBadge": "Standard",
+    "presetModifiedBadge": "Modifisert",
+    "creatorRecommended": "Skaper anbefales",
+    "standardPreset": "Standard",
+    "modelPresetsHint": "Velg en forhåndsinnstilling nedenfor eller lagre gjeldende innstillinger for denne modellen.",
+    "saveCurrentTooltip": "Lagre gjeldende Sampler, Schedule, Steps og CFG for denne modellen",
+    "updateSaved": "Oppdatering lagret",
+    "saveSettings": "Lagre gjeldende",
+    "deleteSavedPreset": "Fjern lagret forhåndsinnstilling"
   },
   "settings": {
     "title": "Innstillinger",
@@ -131,7 +143,13 @@
     "notifications": "Skrivebordsvarsler og lyd",
     "notificationsActive": "Systemvarsler og lydklokker aktivert for generering",
     "notificationsBlocked": "Blokkert av nettlesertillatelser. Tillat varsler i nettstedinnstillingene.",
-    "notificationsEnableDesc": "Motta varsler på den bærbare datamaskinen når generasjoner er ferdige"
+    "notificationsEnableDesc": "Motta varsler på den bærbare datamaskinen når generasjoner er ferdige",
+    "studioMode": "Studio Experience Mode",
+    "modeBasic": "Grunnleggende",
+    "modePro": "Pro",
+    "modeBasicDesc": "Veiledet modus med utvalgte modeller, 1-klikks stiler og automatisk innstilt HD-kvalitet.",
+    "modeProDesc": "Full kontroll over CivitAI-modeller, LoRA-stabler, ControlNet og avanserte parametere.",
+    "startBasicTour": "Start Basic Mode Tour"
   },
   "updates": {
     "badgeUpdated": "Vellykket oppdatert",
@@ -173,7 +191,12 @@
     "f3": "Advanced Prompt Studio med stilforhåndsinnstillinger og negativt ledeteksthvelv",
     "fix1": "Løst Android-gallerilagringsproblem som skapte tomme svarte filer",
     "fix2": "Optimaliserte varslingstillatelser på Android 13+",
-    "fix3": "Fjernet nettpopups for å sikre sømløs mobil WebView-autentisering"
+    "fix3": "Fjernet nettpopups for å sikre sømløs mobil WebView-autentisering",
+    "badgeLaunched": "Installer lansert",
+    "badgeDownloaded": "Installasjonsprogrammet er lastet ned",
+    "confirmPrompt": "Vil du laste ned og installere denne oppdateringen nå?",
+    "notNow": "Ikke nå",
+    "updateNow": "Oppdater nå"
   },
   "modes": {
     "create": "Lag bilde",
@@ -235,7 +258,54 @@
     },
     "next": "Neste",
     "prev": "Forrige",
-    "done": "Ferdig"
+    "done": "Ferdig",
+    "basic": {
+      "step1": {
+        "title": "1. Koble til GPU",
+        "desc": "Koble til din lokale GPU eller gratis Google Colab / Kaggle sky GPU her før du lager bilder."
+      },
+      "step2": {
+        "title": "2. Velg en kategori og utseende",
+        "desc": "Velg Realistic, Anime, Cartoon eller 3D – hver har 5 håndplukkede, forvrengningsfrie looks klare til bruk."
+      },
+      "step3": {
+        "title": "3. Legg til en valgfri stil",
+        "desc": "Etter å ha valgt et utseende, kan du velge 1 matchende stil – kvalitet og detaljer justeres automatisk."
+      },
+      "step4": {
+        "title": "4. Beskriv bildet ditt",
+        "desc": "Skriv inn det du vil se med enkle ord, pluss valgfrie ting å unngå hvis det er noe du vil utelate."
+      },
+      "step5": {
+        "title": "5. Velg Form og valgfri polering",
+        "desc": "Velg Portrett, Firkantet eller Landskap. Høydefinisjonsskarphet er alltid PÅ automatisk, og Auto Face Fix er valgfritt for helkroppsbilder."
+      },
+      "step6": {
+        "title": "6. Lag ditt bilde!",
+        "desc": "Klikk Generer og HappyGen Studio håndterer alle tekniske innstillinger automatisk. Du kan bytte til Pro Mode når som helst i Innstillinger!"
+      },
+      "step7": {
+        "title": "7. Galleriet ditt",
+        "desc": "Hvert bilde du lager lagres her automatisk. Nyt grunnleggende modus!"
+      }
+    },
+    "pro": {
+      "step2": {
+        "title": "Sjekkpunkter, LoRAs & Innstøpninger",
+        "desc": "Bla gjennom tusenvis av CivitAI-sjekkpunkter, stable tilpassede LoRAs med individuelle vekter, og legg til innebygginger."
+      },
+      "step3": {
+        "title": "Spørre, vekter og omformere",
+        "desc": "Skriv detaljerte spørsmål, bruk Image-to-Prompt, bruk Compel-vekter, eller konverter mellom realistiske og Anime-stiler med ett klikk."
+      },
+      "step4": {
+        "title": "Avansert tuning og lagrede forhåndsinnstillinger",
+        "desc": "Finjuster Sampler, Schedule, Steps, CFG Skalering, egendefinerte oppløsninger og lagre forhåndsinnstillinger per modell her."
+      },
+      "step5": {
+        "desc": "Klikk her for å få liv til fantasien din! Du kan bytte tilbake til grunnleggende modus når som helst i Innstillinger."
+      }
+    }
   },
   "docs": {
     "header": {
@@ -322,7 +392,10 @@
     "cloudUrl": "Colab / Kaggle Tunnel URL",
     "openKaggle": "Åpne Kaggle Notebook (gratis GPU)",
     "civitaiKey": "CivitAI API Nøkkel (påkrevd for noen modeller)",
-    "civitaiDesc": "Få API nøkkelen fra din"
+    "civitaiDesc": "Få API nøkkelen fra din",
+    "hfToken": "HuggingFace Token (valgfritt — for inngjerdede modeller som Krea 2 / Flux)",
+    "hfDesc": "Opprett et lese-token på",
+    "hfDescSuffix": "og godta modelllisensen på HuggingFace."
   },
   "auth": {
     "fillAll": "Vennligst fyll ut alle obligatoriske felter.",
@@ -453,7 +526,15 @@
     "by": "av",
     "chooseFolder": "Velg en mappe:",
     "createNewFolder": "Opprett ny mappe",
-    "checkpointBadge": "Sjekkpunkt"
+    "checkpointBadge": "Sjekkpunkt",
+    "earlyAccessPaid": "Tidlig tilgang (betalt)",
+    "paidModel": "Betalt modell",
+    "earlyAccessVersion": "Tidlig tilgangsversjon",
+    "paidVersionTitle": "Betalt / Buzz-Gated versjon på CivitAI",
+    "paidVersionDesc": "Denne versjonen krever opplåsing på CivitAI og å legge til CivitAI API nøkkel i Innstillinger. Uten betalt tilgang kan ikke Colab/Kaggle laste den ned.",
+    "switchToFreeVersion": "Bytt til gratisversjon",
+    "size": "Størrelse:",
+    "sortRelevance": "Relevans"
   },
   "projects": {
     "deleteAssetTitle": "Slett ressurs",
@@ -520,7 +601,9 @@
     "usePrompt": "Bruk ledetekst",
     "change": "Endre",
     "clearAll": "Fjern alle",
-    "remove": "Fjern"
+    "remove": "Fjern",
+    "undo": "Angre",
+    "close": "Lukk"
   },
   "safety": {
     "consoleTitle": "Revisjonskonsoll for tillit og sikkerhet",
@@ -622,7 +705,9 @@
     "realisticText": "Realistisk tekst",
     "detailedVlm": "Detaljert (VLM)",
     "weightGuideTitle": "Rask vektstylingguide",
-    "weightGuide": "Vektguide"
+    "weightGuide": "Vektguide",
+    "toRealistic": "Til realistisk",
+    "toAnime": "Til Anime"
   },
   "app": {
     "bannerText": "Flere basismodeller og den avanserte Video Suite kommer snart! Følg med."
@@ -661,5 +746,121 @@
     "offlineError": "Koble til Internett én gang for å laste ned dette språket.",
     "popular": "Populært",
     "allLanguages": "Alle språk"
+  },
+  "basicMode": {
+    "modelTagline": {
+      "basic-realvis-xl": "Naturlig ærlig fotografering og lys",
+      "basic-juggernaut-xl": "Rike filmatiske bilder og scener",
+      "basic-epicrealism-xl": "Skarp kameraklarhet og rå teksturer",
+      "basic-cyberrealistic-xl": "Rene portretter og balanserte hudtoner",
+      "basic-helloworld-xl": "Allsidig global og redaksjonell fotografering",
+      "basic-nova-anime": "Lys, skarp moderne animekunst",
+      "basic-wai-illustrious": "All-round ren karakter-anime",
+      "basic-hassaku-xl": "Uttrykksfulle ansikter og myk skyggelegging",
+      "basic-plant-milk": "Drømmende pastell og atmosfærisk anime",
+      "basic-janku": "Rike maleriske detaljer og dybde",
+      "basic-realcartoon-xl": "Ekspressivt moderne 2D tegneserieutseende",
+      "basic-cheyenne": "Fet grafisk roman og tegneseriekunst",
+      "basic-starlight-animated": "Magisk historiebok og animasjonsfilmer",
+      "basic-cute-cartoon": "Klassiske sjarmerende animerte figurer",
+      "basic-cartoon-xl": "Levende, rene klassiske tegneserier",
+      "basic-dynavision-xl": "Levende stiliserte 3D- og Pixar-vibber",
+      "basic-samaritan-3d": "Uttrykksfull 3D-animert filmutseende",
+      "basic-protovision-xl": "Kino CGI-gjengivelser med høy kvalitet",
+      "basic-albedobase-xl": "Rik studiobelysning og skulpturell 3D",
+      "basic-faetastic-3d": "Snodig fantasy 3D og glødende kunst"
+    },
+    "styleLabel": {
+      "real-candid": "Oppriktig bilde",
+      "real-cinematic": "Film Still",
+      "real-analog": "Vintage film",
+      "real-golden": "Golden Hour",
+      "real-skin": "Ultra Skin Detail",
+      "anime-screencap": "TV Anime Frame",
+      "anime-watercolor": "Myk akvarell",
+      "anime-fantasy": "Fargerik fantasi",
+      "anime-semireal": "Semi-ekte Niji",
+      "anime-painterly": "Rik illustrasjon",
+      "cartoon-ghibli": "Håndmalt film",
+      "cartoon-storybook": "Bildebok",
+      "cartoon-comic": "Tegneserie",
+      "cartoon-vector": "Ren vektor",
+      "cartoon-pixel": "Pixel Art",
+      "3d-render": "Polert 3D-gjengivelse",
+      "3d-movie": "3D Animated film",
+      "3d-hyper": "Kinematisk CGI",
+      "3d-diorama": "Miniatyrverden",
+      "3d-retro": "Retro 3D-spill"
+    },
+    "styleTagline": {
+      "real-candid": "Naturlig uredigert kamerautseende",
+      "real-cinematic": "Dramatisk kinolys og innramming",
+      "real-analog": "Varm 35 mm analog filmkorn",
+      "real-golden": "Varm solnedgang sollys og glød",
+      "real-skin": "Naturtro porer og klarhet i nærbilder",
+      "anime-screencap": "Skarpt skjermbilde av anime-episoden",
+      "anime-watercolor": "Delikat pastellblekk og lett vask",
+      "anime-fantasy": "Levende glødende linjer og fantasipalett",
+      "anime-semireal": "Polert 2.5D illustrert anime",
+      "anime-painterly": "Dyp skyggelegging og dramatisk belysning",
+      "cartoon-ghibli": "Varm Ghibli-inspirert animasjonskunst",
+      "cartoon-storybook": "Myk barnehistoriebokillustrasjon",
+      "cartoon-comic": "Fet tegneseriekunst med blekk",
+      "cartoon-vector": "Flat moderne grafisk illustrasjon",
+      "cartoon-pixel": "Skarpe retro-spill sprite-kunstverk",
+      "3d-render": "Glatt studio CGI materialer og belysning",
+      "3d-movie": "Ekspressive animasjonsfilmkarakterer",
+      "3d-hyper": "Ultra-detaljert dramatisk 3D-realisme",
+      "3d-diorama": "Søte isometriske 3D diorama-scener",
+      "3d-retro": "Klassisk nostalgisk low-poly konsolllook"
+    },
+    "cat": {
+      "realistic": "Realistisk",
+      "anime": "Anime",
+      "cartoon": "Tegneserie",
+      "3d": "3D"
+    },
+    "catDesc": {
+      "realistic": "Naturtro bilder og portretter",
+      "anime": "Skarp anime, manga og illustrasjoner",
+      "cartoon": "2D tegneserier, tegneserier og historiebøker",
+      "3d": "3D, CGI og stiliserte gjengivelser i Pixar-stil"
+    },
+    "step1Title": "1. Velg en kategori og utseende",
+    "badge": "Grunnleggende modus",
+    "step2Title": "2. Velg en stil",
+    "step2Subtitle": "Valgfritt – velg 1 matchende stil, eller behold den naturlig.",
+    "clearStyle": "Klart",
+    "styleNatural": "Naturlig",
+    "styleNaturalDesc": "Rent standardutseende uten ekstra stil",
+    "step3Title": "3. Bildeform",
+    "step3Subtitle": "Velg Portrett, Firkantet eller Landskap – skarp HD-skarphet justeres automatisk.",
+    "hdQualityAuto": "HD Quality Boost og anti-forvrengningsinnstillinger låses automatisk.",
+    "autoFaceFixLabel": "Automatisk ansiktsfiks (valgfritt)",
+    "autoFaceFixHint": "Best for helkroppsbilder der ansiktene er små. La stå AV for nærbilder for å unngå forvrengning.",
+    "describeImage": "Beskriv bildet ditt",
+    "fromPhoto": "Fra Foto",
+    "thingsToAvoid": "Ting å unngå (valgfritt)",
+    "thingsToAvoidPlaceholder": "Valgfritt – f.eks. briller, hatter, mørk bakgrunn..."
+  },
+  "modeSelector": {
+    "title": "Velg Studio-modus",
+    "subtitle": "Velg den opplevelsen som passer deg best. Du kan bytte når som helst i Innstillinger.",
+    "recommended": "Anbefalt",
+    "basicTitle": "Grunnleggende modus",
+    "basicDesc": "Enkel, veiledet kreasjon uten teknisk sjargong – bare velg en kategori, stil og beskriv ideen din.",
+    "basicBullet1": "Utvalgte beste modeller for realistisk, anime, tegneserie og 3D",
+    "basicBullet2": "1-klikk-kompatible stiler med automatisk detaljpolering",
+    "basicBullet3": "Forhåndsinnstilt HD-kvalitet og forvrengningsfrie innstillinger innebygd",
+    "fullControl": "Full kontroll",
+    "proTitle": "Pro-modus",
+    "proDesc": "Komplett studiokraft for erfarne skapere som vil ha hver eneste knott, modell og arbeidsflyt.",
+    "proBullet1": "Full CivitAI Model Explorer, tilpassede LoRA stabler og innebygginger",
+    "proBullet2": "ControlNet, Img2Img, tilpassede prøvetakere, CFG, Steps & Hires Fix",
+    "proBullet3": "Egendefinerte lagrede forhåndsinnstillinger per modell og verktøy for hurtigvekt",
+    "nextTourBasic": "Neste opp: en rask interaktiv tur skreddersydd til grunnleggende modus.",
+    "nextTourPro": "Neste opp: en rask interaktiv omvisning skreddersydd for Pro Mode.",
+    "continueBasic": "Fortsett med grunnleggende modus",
+    "continuePro": "Fortsett med Pro Mode"
   }
 }

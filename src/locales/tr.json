@@ -88,7 +88,19 @@
     "autoFaceFix": "Otomatik Yüz Algılama Düzeltme",
     "autoFaceFixDesc": "İsteminizde bir yüz algılanırsa otomatik olarak ADetailer (stilize edilmiş için) veya GFPGAN (gerçekçi için) kullanır. Hem orijinal hem de sabit görüntüleri döndürür.",
     "scheduleAutomatic": "Otomatik",
-    "scheduleExponential": "Üstel"
+    "scheduleExponential": "Üstel",
+    "savedPreset": "Kaydedildi",
+    "presetSavedBadge": "Kaydedildi",
+    "presetCreatorBadge": "Yaratıcı Tavsiye Edildi",
+    "presetStandardBadge": "Standart",
+    "presetModifiedBadge": "Değiştirildi",
+    "creatorRecommended": "Yaratıcı Tavsiye Edildi",
+    "standardPreset": "Standart",
+    "modelPresetsHint": "Aşağıdan bir ön ayar seçin veya bu model için mevcut ayarlarınızı kaydedin.",
+    "saveCurrentTooltip": "Bu model için geçerli Örnekleyici, Program, Adımlar ve CFG değerlerini kaydedin",
+    "updateSaved": "Güncelleme Kaydedildi",
+    "saveSettings": "Geçerliyi Kaydet",
+    "deleteSavedPreset": "Kaydedilen ön ayarı kaldır"
   },
   "settings": {
     "title": "Ayarlar",
@@ -131,7 +143,13 @@
     "notifications": "Masaüstü Bildirimleri ve Ses",
     "notificationsActive": "Üretimin tamamlanması için sistem uyarıları ve sesli uyarılar etkinleştirildi",
     "notificationsBlocked": "Tarayıcı izinleri tarafından engellendi. Site ayarlarında bildirimlere izin verin.",
-    "notificationsEnableDesc": "Nesiller bittiğinde dizüstü bilgisayarınızda uyarı alın"
+    "notificationsEnableDesc": "Nesiller bittiğinde dizüstü bilgisayarınızda uyarı alın",
+    "studioMode": "Stüdyo Deneyimi Modu",
+    "modeBasic": "Temel",
+    "modePro": "Profesyonel",
+    "modeBasicDesc": "Özel olarak seçilmiş modeller, tek tıklamayla stiller ve otomatik olarak ayarlanmış HD kalitesiyle kılavuzlu mod.",
+    "modeProDesc": "CivitAI modelleri, LoRA yığınları, ControlNet ve gelişmiş parametreler üzerinde tam kontrol.",
+    "startBasicTour": "Temel Mod Turunu Başlat"
   },
   "updates": {
     "badgeUpdated": "Başarıyla Güncellendi",
@@ -173,7 +191,12 @@
     "f3": "Stil ön ayarları ve negatif istem kasasıyla Gelişmiş Prompt Studio",
     "fix1": "Boş siyah dosyalar oluşturan Android galeri kaydetme sorunu çözüldü",
     "fix2": "Android 13+ sürümünde optimize edilmiş bildirim izinleri",
-    "fix3": "Sorunsuz mobil Web Görünümü kimlik doğrulamasını sağlamak için web açılır pencereleri kaldırıldı"
+    "fix3": "Sorunsuz mobil Web Görünümü kimlik doğrulamasını sağlamak için web açılır pencereleri kaldırıldı",
+    "badgeLaunched": "Yükleyici Başlatıldı",
+    "badgeDownloaded": "Yükleyici İndirildi",
+    "confirmPrompt": "Bu güncellemeyi şimdi indirip yüklemek ister misiniz?",
+    "notNow": "Şimdi Değil",
+    "updateNow": "Şimdi Güncelle"
   },
   "modes": {
     "create": "Resim Oluştur",
@@ -235,7 +258,54 @@
     },
     "next": "Sonraki",
     "prev": "Önceki",
-    "done": "Bitti"
+    "done": "Bitti",
+    "basic": {
+      "step1": {
+        "title": "1. GPU Cihazınızı Bağlayın",
+        "desc": "Görüntü oluşturmadan önce Yerel GPU veya ücretsiz Google Colab / Kaggle bulut GPU'e buradan bağlanın."
+      },
+      "step2": {
+        "title": "2. Bir Kategori Seçin ve Bakın",
+        "desc": "Gerçekçi, Anime, Çizgi Film veya 3D'yi seçin; her birinde kullanıma hazır, özenle seçilmiş, bozulmasız 5 görünüm bulunur."
+      },
+      "step3": {
+        "title": "3. İsteğe Bağlı Bir Stil Ekleyin",
+        "desc": "Bir görünüm seçtikten sonra isteğe bağlı olarak eşleşen 1 Stili seçin; kalite ve ayrıntı otomatik olarak ayarlanır."
+      },
+      "step4": {
+        "title": "4. İmajınızı Tanımlayın",
+        "desc": "Görmek istediklerinizi sade kelimelerle yazın, ayrıca dışarıda bırakmak istediğiniz bir şey varsa isteğe bağlı Kaçınılması Gereken Şeyler'i yazın."
+      },
+      "step5": {
+        "title": "5. Şekli ve İsteğe Bağlı Cilayı Seçin",
+        "desc": "Dikey, Kare veya Yatay'ı seçin. Yüksek tanımlı keskinlik her zaman otomatik olarak AÇIK durumdadır ve Otomatik Yüz Düzeltme, tam vücut fotoğrafları için isteğe bağlıdır."
+      },
+      "step6": {
+        "title": "6. İmajınızı Oluşturun!",
+        "desc": "Oluştur'a tıkladığınızda HappyGen Studio tüm teknik ayarları otomatik olarak yapar. İstediğiniz zaman Ayarlar'dan Pro Moduna geçebilirsiniz!"
+      },
+      "step7": {
+        "title": "7. Galeriniz",
+        "desc": "Oluşturduğunuz her görüntü otomatik olarak buraya kaydedilir. Temel Modun tadını çıkarın!"
+      }
+    },
+    "pro": {
+      "step2": {
+        "title": "Kontrol Noktaları, LoRAs ve Yerleştirmeler",
+        "desc": "Binlerce CivitAI kontrol noktasına göz atın, özel LoRAs'yi bireysel ağırlıklarla istifleyin ve yerleştirmeler ekleyin."
+      },
+      "step3": {
+        "title": "İstem, Ağırlıklar ve Dönüştürücüler",
+        "desc": "Ayrıntılı bilgi istemleri yazın, Görüntüden İsteme'yi kullanın, Compel ağırlıkları uygulayın veya 1 tıklamayla Gerçekçi ve Anime stilleri arasında dönüşüm yapın."
+      },
+      "step4": {
+        "title": "Gelişmiş Ayarlama ve Kaydedilmiş Ön Ayarlar",
+        "desc": "Örnekleyici, Program, Adımlar, CFG Ölçek, özel çözünürlükler üzerinde ince ayar yapın ve model başına ön ayarları buraya kaydedin."
+      },
+      "step5": {
+        "desc": "Hayal gücünüzü hayata geçirmek için buraya tıklayın! İstediğiniz zaman Ayarlar'dan Temel Moda geri dönebilirsiniz."
+      }
+    }
   },
   "docs": {
     "header": {
@@ -322,7 +392,10 @@
     "cloudUrl": "Colab / Kaggle Tünel URL",
     "openKaggle": "Kaggle Not Defterini Aç (Ücretsiz GPU)",
     "civitaiKey": "CivitAI API Anahtarı (Bazı modeller için gereklidir)",
-    "civitaiDesc": "API anahtarınızı telefonunuzdan alın"
+    "civitaiDesc": "API anahtarınızı telefonunuzdan alın",
+    "hfToken": "HuggingFace Token (İsteğe bağlı — Krea 2 / Flux gibi kapılı modeller için)",
+    "hfDesc": "Şurada bir Okuma jetonu oluşturun:",
+    "hfDescSuffix": "ve HuggingFace'teki model lisansını kabul edin."
   },
   "auth": {
     "fillAll": "Lütfen gerekli tüm alanları doldurun.",
@@ -453,7 +526,15 @@
     "by": "tarafından",
     "chooseFolder": "Bir klasör seçin:",
     "createNewFolder": "Yeni klasör oluştur",
-    "checkpointBadge": "Kontrol noktası"
+    "checkpointBadge": "Kontrol noktası",
+    "earlyAccessPaid": "Erken Erişim (Ücretli)",
+    "paidModel": "Ücretli Model",
+    "earlyAccessVersion": "Erken Erişim Sürümü",
+    "paidVersionTitle": "CivitAI'da Ücretli / Buzz Kapılı Sürüm",
+    "paidVersionDesc": "Bu sürüm, CivitAI üzerinde kilidin açılmasını ve Ayarlar'a CivitAI API anahtarınızın eklenmesini gerektirir. Ücretli erişim olmadan Colab/Kaggle bunu indiremez.",
+    "switchToFreeVersion": "Ücretsiz Sürüme Geç",
+    "size": "Boyut:",
+    "sortRelevance": "Alaka düzeyi"
   },
   "projects": {
     "deleteAssetTitle": "Varlığı Sil",
@@ -520,7 +601,9 @@
     "usePrompt": "İstemi Kullan",
     "change": "Değiştir",
     "clearAll": "Tümünü Temizle",
-    "remove": "Kaldır"
+    "remove": "Kaldır",
+    "undo": "Geri al",
+    "close": "Kapat"
   },
   "safety": {
     "consoleTitle": "Güven ve Emniyet Denetim Konsolu",
@@ -622,7 +705,9 @@
     "realisticText": "Gerçekçi Metin",
     "detailedVlm": "Ayrıntılı (VLM)",
     "weightGuideTitle": "Hızlı Ağırlık Şekillendirme Kılavuzu",
-    "weightGuide": "Ağırlık Kılavuzu"
+    "weightGuide": "Ağırlık Kılavuzu",
+    "toRealistic": "Gerçekçiye",
+    "toAnime": "Anime'ye"
   },
   "app": {
     "bannerText": "Daha fazla temel model ve gelişmiş Video Paketi yakında geliyor! Bizi izlemeye devam edin."
@@ -661,5 +746,121 @@
     "offlineError": "Bu dili indirmek için internete bir kez bağlanın.",
     "popular": "Popüler",
     "allLanguages": "Tüm Diller"
+  },
+  "basicMode": {
+    "modelTagline": {
+      "basic-realvis-xl": "Doğal, samimi fotoğrafçılık ve aydınlatma",
+      "basic-juggernaut-xl": "Zengin sinematik fotoğraflar ve sahneler",
+      "basic-epicrealism-xl": "Net kamera netliği ve ham dokular",
+      "basic-cyberrealistic-xl": "Temiz portreler ve dengeli cilt tonları",
+      "basic-helloworld-xl": "Çok yönlü küresel ve editoryal fotoğrafçılık",
+      "basic-nova-anime": "Parlak, canlı modern anime sanatı",
+      "basic-wai-illustrious": "Her yönüyle temiz karakterli anime",
+      "basic-hassaku-xl": "Etkileyici yüzler ve yumuşak gölgeleme",
+      "basic-plant-milk": "Rüya gibi pastel ve atmosferik anime",
+      "basic-janku": "Zengin ressam ayrıntıları ve derinlik",
+      "basic-realcartoon-xl": "Etkileyici modern 2D çizgi film görünümü",
+      "basic-cheyenne": "Cesur çizgi roman ve çizgi roman sanatı",
+      "basic-starlight-animated": "Büyülü hikaye kitabı ve animasyon filmler",
+      "basic-cute-cartoon": "Klasik büyüleyici animasyonlu karakterler",
+      "basic-cartoon-xl": "Canlı, temiz çizgili klasik çizgi filmler",
+      "basic-dynavision-xl": "Canlı stilize 3D ve Pixar havası",
+      "basic-samaritan-3d": "Etkileyici 3D animasyonlu film görünümü",
+      "basic-protovision-xl": "Yüksek kaliteli sinematik CGI görselleri",
+      "basic-albedobase-xl": "Zengin stüdyo aydınlatması ve heykelsi 3D",
+      "basic-faetastic-3d": "İlginç fantezi 3D ve parlak sanat"
+    },
+    "styleLabel": {
+      "real-candid": "Samimi Fotoğraf",
+      "real-cinematic": "Film Fotoğrafı",
+      "real-analog": "Eski Film",
+      "real-golden": "Altın Saat",
+      "real-skin": "Ultra Cilt Detayı",
+      "anime-screencap": "TV Anime Çerçevesi",
+      "anime-watercolor": "Yumuşak Suluboya",
+      "anime-fantasy": "Renkli Fantezi",
+      "anime-semireal": "Yarı Gerçek Niji",
+      "anime-painterly": "Zengin İllüstrasyon",
+      "cartoon-ghibli": "El-Boyalı Film",
+      "cartoon-storybook": "Resimli Kitap",
+      "cartoon-comic": "Çizgi Roman",
+      "cartoon-vector": "Temiz Vektör",
+      "cartoon-pixel": "Piksel Sanatı",
+      "3d-render": "Cilalı 3D Render",
+      "3d-movie": "3D Animated Film",
+      "3d-hyper": "Sinematik CGI",
+      "3d-diorama": "Minyatür Dünya",
+      "3d-retro": "Retro 3D Oyun"
+    },
+    "styleTagline": {
+      "real-candid": "Düzenlenmemiş doğal kamera görünümü",
+      "real-cinematic": "Dramatik sinema ışıklandırması ve çerçeveleme",
+      "real-analog": "Sıcak 35mm analog film tanesi",
+      "real-golden": "Sıcak gün batımı güneş ışığı ve parıltısı",
+      "real-skin": "Gerçekçi gözenekler ve yakın çekim netliği",
+      "anime-screencap": "Canlı anime bölümü ekran görüntüsü görünümü",
+      "anime-watercolor": "Hassas pastel mürekkep ve hafif yıkama",
+      "anime-fantasy": "Canlı parlayan çizgiler ve fantastik palet",
+      "anime-semireal": "Cilalı 2.5D resimli anime",
+      "anime-painterly": "Derin gölgeleme ve dramatik aydınlatma",
+      "cartoon-ghibli": "Sıcak Ghibli'den ilham alan animasyon sanatı",
+      "cartoon-storybook": "Yumuşak çocuk hikaye kitabı illüstrasyonu",
+      "cartoon-comic": "Kalın mürekkepli çizgi roman çizimi",
+      "cartoon-vector": "Düz modern grafik illüstrasyon",
+      "cartoon-pixel": "Canlı retro oyun sprite çizimleri",
+      "3d-render": "Kusursuz stüdyo CGI malzemeleri ve aydınlatma",
+      "3d-movie": "Etkileyici animasyon film karakterleri",
+      "3d-hyper": "Ultra ayrıntılı dramatik 3D gerçekçilik",
+      "3d-diorama": "Sevimli izometrik 3D diyorama sahneleri",
+      "3d-retro": "Klasik nostaljik düşük poli konsol görünümü"
+    },
+    "cat": {
+      "realistic": "Gerçekçi",
+      "anime": "anime",
+      "cartoon": "Karikatür",
+      "3d": "3 boyutlu"
+    },
+    "catDesc": {
+      "realistic": "Gerçeğe yakın fotoğraflar ve portreler",
+      "anime": "Canlı anime, manga ve illüstrasyonlar",
+      "cartoon": "2D çizgi filmler, çizgi romanlar ve hikaye kitapları",
+      "3d": "Pixar tarzı 3D, CGI ve stilize görseller"
+    },
+    "step1Title": "1. Bir Kategori Seçin ve Bakın",
+    "badge": "Temel Mod",
+    "step2Title": "2. Bir Stil Seçin",
+    "step2Subtitle": "İsteğe bağlı — eşleşen 1 stil seçin veya onu Doğal tutun.",
+    "clearStyle": "Temizle",
+    "styleNatural": "Doğal",
+    "styleNaturalDesc": "Ekstra stil olmadan temiz varsayılan görünüm",
+    "step3Title": "3. Görüntü Şekli",
+    "step3Subtitle": "Dikey, Kare veya Yatay'ı seçin; net HD keskinliği otomatik olarak ayarlanır.",
+    "hdQualityAuto": "HD Kalite Arttırma ve bozulma önleme ayarları otomatik olarak kilitlenir.",
+    "autoFaceFixLabel": "Otomatik Yüz Düzeltme (İsteğe bağlı)",
+    "autoFaceFixHint": "Yüzlerin küçük olduğu tam vücut çekimleri için en iyisi. Bozulmayı önlemek için yakın çekimler için KAPALI bırakın.",
+    "describeImage": "İmajınızı Tanımlayın",
+    "fromPhoto": "Fotoğraftan",
+    "thingsToAvoid": "Kaçınılması Gerekenler (İsteğe bağlı)",
+    "thingsToAvoidPlaceholder": "İsteğe bağlı — ör. gözlükler, şapkalar, koyu arka plan..."
+  },
+  "modeSelector": {
+    "title": "Stüdyo Modunuzu Seçin",
+    "subtitle": "Size en uygun deneyimi seçin. İstediğiniz zaman Ayarlar'dan geçiş yapabilirsiniz.",
+    "recommended": "Önerilen",
+    "basicTitle": "Temel Mod",
+    "basicDesc": "Sıfır teknik jargonla basit, rehberli yaratım — sadece bir kategori, stil seçin ve fikrinizi tanımlayın.",
+    "basicBullet1": "Gerçekçi, Anime, Çizgi Film ve 3D için seçilmiş en iyi modeller",
+    "basicBullet2": "Otomatik detay cilalama özelliğine sahip tek tıklamayla uyumlu Stiller",
+    "basicBullet3": "Önceden ayarlanmış HD kalitesi ve dahili bozulmayan ayarlar",
+    "fullControl": "Tam Kontrol",
+    "proTitle": "Profesyonel Mod",
+    "proDesc": "Her düğmeyi, modeli ve iş akışını isteyen deneyimli yaratıcılar için eksiksiz stüdyo gücü.",
+    "proBullet1": "Tam CivitAI Model Gezgini, özel LoRA yığınları ve Yerleştirmeler",
+    "proBullet2": "ControlNet, Img2Img, özel Örnekleyiciler, CFG, Adımlar ve İşe Alma Düzeltmesi",
+    "proBullet3": "Model başına özel kayıtlı ön ayarlar ve hızlı ağırlık araçları",
+    "nextTourBasic": "Sırada: Temel Mod'a göre uyarlanmış hızlı, etkileşimli bir tur.",
+    "nextTourPro": "Sırada: Pro Moduna göre uyarlanmış hızlı, etkileşimli bir tur.",
+    "continueBasic": "Temel Modla Devam Et",
+    "continuePro": "Pro Moduyla devam edin"
   }
 }

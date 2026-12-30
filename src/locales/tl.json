@@ -88,7 +88,19 @@
     "autoFaceFix": "Auto-Detect Face Fix",
     "autoFaceFixDesc": "Awtomatikong gumagamit ng ADetailer (para sa naka-istilo) o GFPGAN (para sa makatotohanan) kung may nakitang mukha sa iyong prompt. Ibinabalik ang parehong orihinal at naayos na mga larawan.",
     "scheduleAutomatic": "Awtomatiko",
-    "scheduleExponential": "Exponential"
+    "scheduleExponential": "Exponential",
+    "savedPreset": "Nai-save",
+    "presetSavedBadge": "Nai-save",
+    "presetCreatorBadge": "Inirerekomenda ng Tagalikha",
+    "presetStandardBadge": "Pamantayan",
+    "presetModifiedBadge": "Binago",
+    "creatorRecommended": "Inirerekomenda ng Tagalikha",
+    "standardPreset": "Pamantayan",
+    "modelPresetsHint": "Pumili ng preset sa ibaba o i-save ang iyong kasalukuyang mga setting para sa modelong ito.",
+    "saveCurrentTooltip": "I-save ang kasalukuyang Sampler, Iskedyul, Mga Hakbang, at CFG para sa modelong ito",
+    "updateSaved": "Nai-save ang Update",
+    "saveSettings": "I-save ang Kasalukuyan",
+    "deleteSavedPreset": "Alisin ang naka-save na preset"
   },
   "settings": {
     "title": "Mga setting",
@@ -131,7 +143,13 @@
     "notifications": "Mga Notification sa Desktop at Tunog",
     "notificationsActive": "Ang mga alerto ng system at sound chimes ay pinagana para sa pagkumpleto ng henerasyon",
     "notificationsBlocked": "Na-block ng mga pahintulot ng browser. Payagan ang mga notification sa mga setting ng site.",
-    "notificationsEnableDesc": "Makatanggap ng mga alerto sa iyong laptop kapag natapos na ang mga henerasyon"
+    "notificationsEnableDesc": "Makatanggap ng mga alerto sa iyong laptop kapag natapos na ang mga henerasyon",
+    "studioMode": "Studio Experience Mode",
+    "modeBasic": "Basic",
+    "modePro": "Pro",
+    "modeBasicDesc": "Guided mode na may mga na-curate na modelo, 1-click na istilo, at auto-tuned na kalidad ng HD.",
+    "modeProDesc": "Buong kontrol sa CivitAI na mga modelo, LoRA stack, ControlNet, at mga advanced na parameter.",
+    "startBasicTour": "Simulan ang Basic Mode Tour"
   },
   "updates": {
     "badgeUpdated": "Matagumpay na Na-update",
@@ -173,7 +191,12 @@
     "f3": "Advanced na Prompt Studio na may mga preset ng istilo at negatibong prompt vault",
     "fix1": "Nalutas ang isyu sa pag-save ng Android gallery na lumikha ng mga walang laman na itim na file",
     "fix2": "Mga na-optimize na pahintulot sa notification sa Android 13+",
-    "fix3": "Inalis ang mga web popup upang matiyak ang tuluy-tuloy na pagpapatotoo ng WebView sa mobile"
+    "fix3": "Inalis ang mga web popup upang matiyak ang tuluy-tuloy na pagpapatotoo ng WebView sa mobile",
+    "badgeLaunched": "Inilunsad ang Installer",
+    "badgeDownloaded": "Na-download ang Installer",
+    "confirmPrompt": "Gusto mo bang i-download at i-install ang update na ito ngayon?",
+    "notNow": "Hindi Ngayon",
+    "updateNow": "Update Ngayon"
   },
   "modes": {
     "create": "Lumikha ng Larawan",
@@ -235,7 +258,54 @@
     },
     "next": "Susunod",
     "prev": "Nakaraang",
-    "done": "Tapos na"
+    "done": "Tapos na",
+    "basic": {
+      "step1": {
+        "title": "1. Ikonekta ang Iyong GPU",
+        "desc": "Kumonekta sa iyong Lokal na GPU o libreng Google Colab / Kaggle cloud GPU dito bago gumawa ng mga larawan."
+      },
+      "step2": {
+        "title": "2. Pumili ng Kategorya at Hitsura",
+        "desc": "Pumili ng Makatotohanan, Anime, Cartoon, o 3D — bawat isa ay may 5 piniling-kamay, walang distortion na hitsura na handa nang gamitin."
+      },
+      "step3": {
+        "title": "3. Magdagdag ng Opsyonal na Estilo",
+        "desc": "Pagkatapos pumili ng isang hitsura, opsyonal na pumili ng 1 tumutugmang Estilo — kalidad at detalye ay awtomatikong nakatutok."
+      },
+      "step4": {
+        "title": "4. Ilarawan ang Iyong Larawan",
+        "desc": "I-type kung ano ang gusto mong makita sa mga simpleng salita, kasama ang opsyonal na Mga Bagay na Dapat Iwasan kung may isang bagay na gusto mong iwanan."
+      },
+      "step5": {
+        "title": "5. Piliin ang Hugis at Opsyonal na Polish",
+        "desc": "Pumili ng Portrait, Square, o Landscape. Palaging awtomatikong NAKA-ON ang high-definition na sharpness, at ang Auto Face Fix ay opsyonal para sa mga full-body na larawan."
+      },
+      "step6": {
+        "title": "6. Lumikha ng Iyong Larawan!",
+        "desc": "I-click ang Bumuo at awtomatikong pinangangasiwaan ng HappyGen Studio ang lahat ng mga teknikal na setting. Maaari kang lumipat sa Pro Mode anumang oras sa Mga Setting!"
+      },
+      "step7": {
+        "title": "7. Iyong Gallery",
+        "desc": "Ang bawat larawang gagawin mo ay awtomatikong nai-save dito. Tangkilikin ang Basic Mode!"
+      }
+    },
+    "pro": {
+      "step2": {
+        "title": "Mga Checkpoint, LoRAs at Mga Pag-embed",
+        "desc": "Mag-browse ng libu-libong CivitAI checkpoint, mag-stack ng custom na LoRAs na may mga indibidwal na timbang, at magdagdag ng mga pag-embed."
+      },
+      "step3": {
+        "title": "Prompt, Timbang at Mga Converter",
+        "desc": "Sumulat ng mga detalyadong prompt, gumamit ng Image-to-Prompt, maglapat ng Compel weight, o mag-convert sa pagitan ng Realistic at Anime na mga istilo sa 1 click."
+      },
+      "step4": {
+        "title": "Advanced na Pag-tune at Naka-save na Preset",
+        "desc": "Fine-tune Sampler, Iskedyul, Mga Hakbang, CFG Scale, mga custom na resolution, at i-save ang bawat-modelong preset dito."
+      },
+      "step5": {
+        "desc": "Mag-click dito upang buhayin ang iyong imahinasyon! Maaari kang bumalik sa Basic Mode anumang oras sa Mga Setting."
+      }
+    }
   },
   "docs": {
     "header": {
@@ -322,7 +392,10 @@
     "cloudUrl": "Colab / Kaggle Tunnel URL",
     "openKaggle": "Buksan ang Kaggle Notebook (Libre GPU)",
     "civitaiKey": "CivitAI API Key (Kinakailangan para sa ilang modelo)",
-    "civitaiDesc": "Kunin ang iyong API na susi mula sa iyong"
+    "civitaiDesc": "Kunin ang iyong API na susi mula sa iyong",
+    "hfToken": "HuggingFace Token (Opsyonal — para sa mga naka-gate na modelo tulad ng Krea 2 / Flux)",
+    "hfDesc": "Gumawa ng Read token sa",
+    "hfDescSuffix": "at tanggapin ang lisensya ng modelo sa HuggingFace."
   },
   "auth": {
     "fillAll": "Mangyaring punan ang lahat ng kinakailangang mga patlang.",
@@ -453,7 +526,15 @@
     "by": "sa pamamagitan ng",
     "chooseFolder": "Pumili ng folder:",
     "createNewFolder": "Lumikha ng bagong folder",
-    "checkpointBadge": "Checkpoint"
+    "checkpointBadge": "Checkpoint",
+    "earlyAccessPaid": "Maagang Pag-access (Bayad)",
+    "paidModel": "Bayad na Modelo",
+    "earlyAccessVersion": "Bersyon ng Maagang Pag-access",
+    "paidVersionTitle": "Bayad / Buzz-Gated na Bersyon sa CivitAI",
+    "paidVersionDesc": "Ang bersyon na ito ay nangangailangan ng pag-unlock sa CivitAI at pagdaragdag ng iyong CivitAI API key sa Mga Setting. Kung walang bayad na access, hindi ito mada-download ng Colab/Kaggle.",
+    "switchToFreeVersion": "Lumipat sa Libreng Bersyon",
+    "size": "Sukat:",
+    "sortRelevance": "Kaugnayan"
   },
   "projects": {
     "deleteAssetTitle": "Tanggalin ang Asset",
@@ -520,7 +601,9 @@
     "usePrompt": "Gamitin ang Prompt",
     "change": "Baguhin",
     "clearAll": "I-clear ang Lahat",
-    "remove": "Alisin"
+    "remove": "Alisin",
+    "undo": "I-undo",
+    "close": "Isara"
   },
   "safety": {
     "consoleTitle": "Trust & Safety Audit Console",
@@ -622,7 +705,9 @@
     "realisticText": "Makatotohanang Teksto",
     "detailedVlm": "Detalyadong (VLM)",
     "weightGuideTitle": "Mabilis na Gabay sa Pag-istilo ng Timbang",
-    "weightGuide": "Gabay sa Timbang"
+    "weightGuide": "Gabay sa Timbang",
+    "toRealistic": "Para Makatotohanan",
+    "toAnime": "Sa Anime"
   },
   "app": {
     "bannerText": "Higit pang mga batayang modelo at ang advanced na Video Suite ay paparating na! Manatiling nakatutok."
@@ -661,5 +746,121 @@
     "offlineError": "Kumonekta sa internet nang isang beses upang i-download ang wikang ito.",
     "popular": "Sikat",
     "allLanguages": "Lahat ng Wika"
+  },
+  "basicMode": {
+    "modelTagline": {
+      "basic-realvis-xl": "Natural na candid photography at lighting",
+      "basic-juggernaut-xl": "Mga rich cinematic na larawan at eksena",
+      "basic-epicrealism-xl": "Crisp camera clarity at raw texture",
+      "basic-cyberrealistic-xl": "Malinis na portrait at balanseng kulay ng balat",
+      "basic-helloworld-xl": "Maraming nalalaman global at editoryal na photography",
+      "basic-nova-anime": "Maliwanag, presko na modernong sining ng anime",
+      "basic-wai-illustrious": "All-around clean character anime",
+      "basic-hassaku-xl": "Mga ekspresyong mukha at malambot na shade",
+      "basic-plant-milk": "Dreamy pastel at atmospheric anime",
+      "basic-janku": "Mayaman sa mga detalye at lalim ng painter",
+      "basic-realcartoon-xl": "Nagpapahayag ng modernong 2D na hitsura ng cartoon",
+      "basic-cheyenne": "Bold graphic novel at comic art",
+      "basic-starlight-animated": "Magical storybook at mga animated na pelikula",
+      "basic-cute-cartoon": "Klasikong kaakit-akit na mga animated na character",
+      "basic-cartoon-xl": "Masiglang malinis na linyang klasikong mga cartoon",
+      "basic-dynavision-xl": "Vibrant stylized 3D at Pixar vibes",
+      "basic-samaritan-3d": "Nagpapahayag ng 3D animated na hitsura ng pelikula",
+      "basic-protovision-xl": "High-fidelity cinematic CGI render",
+      "basic-albedobase-xl": "Rich studio lighting at sculptural 3D",
+      "basic-faetastic-3d": "Kakaibang fantasy 3D at kumikinang na sining"
+    },
+    "styleLabel": {
+      "real-candid": "Candid Photo",
+      "real-cinematic": "Movie Still",
+      "real-analog": "Vintage na Pelikula",
+      "real-golden": "Gintong Oras",
+      "real-skin": "Detalye ng Ultra Balat",
+      "anime-screencap": "TV Anime Frame",
+      "anime-watercolor": "Malambot na Watercolor",
+      "anime-fantasy": "Makukulay na Pantasya",
+      "anime-semireal": "Semi-Real Niji",
+      "anime-painterly": "Mayaman na Ilustrasyon",
+      "cartoon-ghibli": "Pelikulang Pininturahan ng Kamay",
+      "cartoon-storybook": "Aklat ng Larawan",
+      "cartoon-comic": "Comic Book",
+      "cartoon-vector": "Malinis na Vector",
+      "cartoon-pixel": "Pixel Art",
+      "3d-render": "Pinakintab na 3D Render",
+      "3d-movie": "3D Animated na Pelikula",
+      "3d-hyper": "Cinematic CGI",
+      "3d-diorama": "Miniature na Mundo",
+      "3d-retro": "Retro 3D na Laro"
+    },
+    "styleTagline": {
+      "real-candid": "Natural na hindi na-edit na hitsura ng camera",
+      "real-cinematic": "Dramatic cinema lighting at framing",
+      "real-analog": "Warm 35mm analog film grain",
+      "real-golden": "Mainit na paglubog ng araw at sikat ng araw",
+      "real-skin": "Lifelike pores at close-up na kalinawan",
+      "anime-screencap": "Malutong na hitsura ng screenshot ng episode ng anime",
+      "anime-watercolor": "Pinong pastel ink at light wash",
+      "anime-fantasy": "Masiglang kumikinang na linya at fantasy palette",
+      "anime-semireal": "Pinakintab na 2.5D na may larawang anime",
+      "anime-painterly": "Deep shading at dramatic na liwanag",
+      "cartoon-ghibli": "Warm Ghibli-inspired animation art",
+      "cartoon-storybook": "Malambot na ilustrasyon ng storybook ng mga bata",
+      "cartoon-comic": "Naka-bold na inked comic book artwork",
+      "cartoon-vector": "Flat modernong graphic na paglalarawan",
+      "cartoon-pixel": "Crisp retro game sprite artwork",
+      "3d-render": "Smooth studio CGI na materyales at ilaw",
+      "3d-movie": "Nagpapahayag ng mga animated na karakter ng pelikula",
+      "3d-hyper": "Ultra-detalyadong dramatic 3D realism",
+      "3d-diorama": "Cute isometric 3D diorama scenes",
+      "3d-retro": "Klasikong nostalhik na low-poly console na hitsura"
+    },
+    "cat": {
+      "realistic": "Makatotohanan",
+      "anime": "Anime",
+      "cartoon": "Cartoon",
+      "3d": "3D"
+    },
+    "catDesc": {
+      "realistic": "True-to-life na mga larawan at portrait",
+      "anime": "Malutong na anime, manga, at mga guhit",
+      "cartoon": "Mga 2D na cartoon, komiks at storybook",
+      "3d": "Pixar-style 3D, CGI, at mga naka-istilong render"
+    },
+    "step1Title": "1. Pumili ng Kategorya at Hitsura",
+    "badge": "Pangunahing Mode",
+    "step2Title": "2. Pumili ng Estilo",
+    "step2Subtitle": "Opsyonal — pumili ng 1 istilong tumutugma, o panatilihin itong Natural.",
+    "clearStyle": "Maaliwalas",
+    "styleNatural": "Natural",
+    "styleNaturalDesc": "Malinis na default na hitsura nang walang dagdag na istilo",
+    "step3Title": "3. Hugis ng Larawan",
+    "step3Subtitle": "Pumili ng Portrait, Square, o Landscape — ang prestang HD sharpness ay awtomatikong nakatutok.",
+    "hdQualityAuto": "Awtomatikong naka-lock ang mga setting ng HD Quality Boost at anti-distortion.",
+    "autoFaceFixLabel": "Auto Face Fix (Opsyonal)",
+    "autoFaceFixHint": "Pinakamahusay para sa mga full-body shot kung saan maliit ang mga mukha. Iwanan ang OFF para sa mga close-up upang maiwasan ang pagbaluktot.",
+    "describeImage": "Ilarawan ang Iyong Larawan",
+    "fromPhoto": "Mula sa Larawan",
+    "thingsToAvoid": "Mga Bagay na Dapat Iwasan (Opsyonal)",
+    "thingsToAvoidPlaceholder": "Opsyonal — hal. salamin, sumbrero, madilim na background..."
+  },
+  "modeSelector": {
+    "title": "Piliin ang Iyong Studio Mode",
+    "subtitle": "Piliin ang karanasang pinakaangkop sa iyo. Maaari kang lumipat anumang oras sa Mga Setting.",
+    "recommended": "Inirerekomenda",
+    "basicTitle": "Pangunahing Mode",
+    "basicDesc": "Simple, may gabay na paggawa na walang teknikal na jargon — pumili lang ng kategorya, istilo, at ilarawan ang iyong ideya.",
+    "basicBullet1": "Na-curate ang pinakamahusay na mga modelo para sa Realistic, Anime, Cartoon at 3D",
+    "basicBullet2": "1-click na katugmang Mga Estilo na may awtomatikong polish ng detalye",
+    "basicBullet3": "Naka-built in na ang kalidad ng HD at walang distortion na setting",
+    "fullControl": "Buong Kontrol",
+    "proTitle": "Pro Mode",
+    "proDesc": "Kumpleto ang studio power para sa mga may karanasang creator na gusto ang bawat knob, modelo, at workflow.",
+    "proBullet1": "Buong CivitAI Model Explorer, custom na LoRA stack at Embeddings",
+    "proBullet2": "ControlNet, Img2Img, custom Sampler, CFG, Pag-aayos ng Mga Hakbang at Pag-hire",
+    "proBullet3": "Mga custom na naka-save na preset sa bawat modelo at mga tool sa maagang timbang",
+    "nextTourBasic": "Susunod: isang mabilis na interactive na tour na iniayon sa Basic Mode.",
+    "nextTourPro": "Susunod: isang mabilis na interactive na tour na iniayon sa Pro Mode.",
+    "continueBasic": "Magpatuloy sa Basic Mode",
+    "continuePro": "Magpatuloy sa Pro Mode"
   }
 }

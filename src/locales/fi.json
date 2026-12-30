@@ -88,7 +88,19 @@
     "autoFaceFix": "Auto-Detect Face Fix",
     "autoFaceFixDesc": "Käyttää automaattisesti ADetailer (tyylitelty) tai GFPGAN (realistinen), jos kehotteessa havaitaan kasvot. Palauttaa sekä alkuperäiset että kiinteät kuvat.",
     "scheduleAutomatic": "Automaattinen",
-    "scheduleExponential": "Eksponentiaalinen"
+    "scheduleExponential": "Eksponentiaalinen",
+    "savedPreset": "Tallennettu",
+    "presetSavedBadge": "Tallennettu",
+    "presetCreatorBadge": "Tekijä suosittelee",
+    "presetStandardBadge": "Vakio",
+    "presetModifiedBadge": "Muokattu",
+    "creatorRecommended": "Tekijä suosittelee",
+    "standardPreset": "Vakio",
+    "modelPresetsHint": "Valitse esiasetus alta tai tallenna nykyiset asetukset tälle mallille.",
+    "saveCurrentTooltip": "Tallenna tämän mallin nykyinen Sampler, Schedule, Steps ja CFG",
+    "updateSaved": "Päivitys tallennettu",
+    "saveSettings": "Tallenna nykyinen",
+    "deleteSavedPreset": "Poista tallennettu esiasetus"
   },
   "settings": {
     "title": "Asetukset",
@@ -131,7 +143,13 @@
     "notifications": "Työpöydän ilmoitukset ja äänet",
     "notificationsActive": "Järjestelmän hälytykset ja äänikellot ovat käytössä sukupolven loppuun saattamiseksi",
     "notificationsBlocked": "Estetty selaimen käyttöoikeuksilla. Salli ilmoitukset sivuston asetuksissa.",
-    "notificationsEnableDesc": "Vastaanota ilmoituksia kannettavalle tietokoneellesi, kun sukupolvet ovat päättyneet"
+    "notificationsEnableDesc": "Vastaanota ilmoituksia kannettavalle tietokoneellesi, kun sukupolvet ovat päättyneet",
+    "studioMode": "Studioelämystila",
+    "modeBasic": "Perus",
+    "modePro": "Pro",
+    "modeBasicDesc": "Ohjattu tila, jossa on kuratoituja malleja, yhden napsautuksen tyylejä ja automaattisesti viritetty HD-laatu.",
+    "modeProDesc": "Täysi hallinta CivitAI mallien, LoRA pinojen, ControlNetin ja edistyneiden parametrien yli.",
+    "startBasicTour": "Aloita perustilan esittely"
   },
   "updates": {
     "badgeUpdated": "Päivitetty onnistuneesti",
@@ -173,7 +191,12 @@
     "f3": "Advanced Prompt Studio, jossa on tyyliesiasetukset ja negatiivinen kehoteholvi",
     "fix1": "Ratkaistu Androidin gallerian tallennusongelma, joka loi tyhjiä mustia tiedostoja",
     "fix2": "Optimoidut ilmoitusluvat Android 13+ -käyttöjärjestelmässä",
-    "fix3": "Web-ponnahdusikkunat on poistettu saumattoman mobiili WebView-todennuksen varmistamiseksi"
+    "fix3": "Web-ponnahdusikkunat on poistettu saumattoman mobiili WebView-todennuksen varmistamiseksi",
+    "badgeLaunched": "Asennusohjelma käynnistetty",
+    "badgeDownloaded": "Asennusohjelma ladattu",
+    "confirmPrompt": "Haluatko ladata ja asentaa tämän päivityksen nyt?",
+    "notNow": "Ei nyt",
+    "updateNow": "Päivitä nyt"
   },
   "modes": {
     "create": "Luo kuva",
@@ -235,7 +258,54 @@
     },
     "next": "Seuraavaksi",
     "prev": "Edellinen",
-    "done": "Valmis"
+    "done": "Valmis",
+    "basic": {
+      "step1": {
+        "title": "1. Yhdistä GPU",
+        "desc": "Yhdistä paikalliseen GPU tai ilmaiseen Google Colab / Kaggle-pilveen GPU täällä ennen kuvien luomista."
+      },
+      "step2": {
+        "title": "2. Valitse luokka ja ulkoasu",
+        "desc": "Valitse Realistinen, Anime, Sarjakuva tai 3D – jokaisessa on viisi käsin valittua, vääristymätöntä ulkoasua."
+      },
+      "step3": {
+        "title": "3. Lisää valinnainen tyyli",
+        "desc": "Kun olet valinnut ulkoasun, valitse vaihtoehtoisesti yksi vastaava tyyli – laatu ja yksityiskohdat viritetään automaattisesti."
+      },
+      "step4": {
+        "title": "4. Kuvaile kuvaasi",
+        "desc": "Kirjoita mitä haluat nähdä selkein sanoin sekä valinnaisia ​​asioita, joita kannattaa välttää, jos haluat jättää pois jotain."
+      },
+      "step5": {
+        "title": "5. Valitse muoto ja valinnainen kiillotus",
+        "desc": "Valitse muotokuva, neliö tai vaaka. Teräväpiirtoterävyys on aina PÄÄLLÄ automaattisesti, ja automaattinen kasvojenkorjaus on valinnainen koko kehon kuvissa."
+      },
+      "step6": {
+        "title": "6. Luo kuvasi!",
+        "desc": "Napsauta Luo ja HappyGen Studio käsittelee kaikki tekniset asetukset automaattisesti. Voit vaihtaa Pro-tilaan milloin tahansa asetuksista!"
+      },
+      "step7": {
+        "title": "7. Galleriasi",
+        "desc": "Jokainen luomasi kuva tallennetaan tänne automaattisesti. Nauti perustilasta!"
+      }
+    },
+    "pro": {
+      "step2": {
+        "title": "Tarkistuspisteet, LoRAs ja upotukset",
+        "desc": "Selaa tuhansia CivitAI tarkistuspisteitä, pinoa mukautettuja LoRAs yksittäisillä painoilla ja lisää upotuksia."
+      },
+      "step3": {
+        "title": "Kehotteet, painot ja muuntimet",
+        "desc": "Kirjoita yksityiskohtaisia ​​kehotteita, käytä kuvasta kehotteeseen -toimintoa, käytä Compel-painotuksia tai muunna Realistic- ja Anime-tyylien välillä yhdellä napsautuksella."
+      },
+      "step4": {
+        "title": "Edistynyt viritys ja tallennetut esiasetukset",
+        "desc": "Hienosäädä Sampleria, Aikataulua, Askelia, CFG Skaalaa, mukautettuja resoluutioita ja tallenna mallikohtaisia ​​esiasetuksia täällä."
+      },
+      "step5": {
+        "desc": "Klikkaa tästä herättääksesi mielikuvituksesi henkiin! Voit vaihtaa takaisin perustilaan milloin tahansa asetuksista."
+      }
+    }
   },
   "docs": {
     "header": {
@@ -322,7 +392,10 @@
     "cloudUrl": "Colab / Kaggle Tunneli URL",
     "openKaggle": "Avaa Kaggle Muistikirja (ilmainen GPU)",
     "civitaiKey": "CivitAI API Avain (pakollinen joissakin malleissa)",
-    "civitaiDesc": "Hanki API-avain omasta"
+    "civitaiDesc": "Hanki API-avain omasta",
+    "hfToken": "HuggingFace Token (valinnainen – porteilla oleville malleille, kuten Krea 2 / Flux)",
+    "hfDesc": "Luo lukutunnus osoitteessa",
+    "hfDescSuffix": "ja hyväksy HuggingFacen mallilisenssi."
   },
   "auth": {
     "fillAll": "Täytä kaikki pakolliset kentät.",
@@ -453,7 +526,15 @@
     "by": "kirjoittaja",
     "chooseFolder": "Valitse kansio:",
     "createNewFolder": "Luo uusi kansio",
-    "checkpointBadge": "Tarkistuspiste"
+    "checkpointBadge": "Tarkistuspiste",
+    "earlyAccessPaid": "Early Access (maksullinen)",
+    "paidModel": "Maksullinen malli",
+    "earlyAccessVersion": "Early Access -versio",
+    "paidVersionTitle": "Maksullinen / Buzz-Gated -versio osoitteessa CivitAI",
+    "paidVersionDesc": "Tämä versio edellyttää lukituksen avaamista CivitAI ja avaimen CivitAI API lisäämistä asetuksiin. Ilman maksullista käyttöoikeutta Colab/Kaggle ei voi ladata sitä.",
+    "switchToFreeVersion": "Vaihda ilmaisversioon",
+    "size": "Koko:",
+    "sortRelevance": "Relevanssi"
   },
   "projects": {
     "deleteAssetTitle": "Poista omaisuus",
@@ -520,7 +601,9 @@
     "usePrompt": "Käytä kehotetta",
     "change": "Muuta",
     "clearAll": "Tyhjennä kaikki",
-    "remove": "Poista"
+    "remove": "Poista",
+    "undo": "Kumoa",
+    "close": "Sulje"
   },
   "safety": {
     "consoleTitle": "Luottamuksen ja turvallisuuden auditointikonsoli",
@@ -622,7 +705,9 @@
     "realisticText": "Realistinen teksti",
     "detailedVlm": "Yksityiskohtainen (VLM)",
     "weightGuideTitle": "Nopea painonmuotoiluopas",
-    "weightGuide": "Painon opas"
+    "weightGuide": "Painon opas",
+    "toRealistic": "Realistiseen",
+    "toAnime": "Animelle"
   },
   "app": {
     "bannerText": "Lisää perusmalleja ja edistynyt Video Suite ovat tulossa pian! Pysy kuulolla."
@@ -661,5 +746,121 @@
     "offlineError": "Yhdistä Internetiin kerran ladataksesi tämän kielen.",
     "popular": "Suosittu",
     "allLanguages": "Kaikki kielet"
+  },
+  "basicMode": {
+    "modelTagline": {
+      "basic-realvis-xl": "Luonnollista rehellistä valokuvausta ja valaistusta",
+      "basic-juggernaut-xl": "Rikkaita elokuvallisia kuvia ja kohtauksia",
+      "basic-epicrealism-xl": "Terävä kameran selkeys ja raaka tekstuurit",
+      "basic-cyberrealistic-xl": "Puhtaat muotokuvat ja tasapainoiset ihonsävyt",
+      "basic-helloworld-xl": "Monipuolinen globaali ja toimituksellinen valokuvaus",
+      "basic-nova-anime": "Kirkas, raikas moderni animetaide",
+      "basic-wai-illustrious": "Kaikin puolin puhdas hahmoanime",
+      "basic-hassaku-xl": "Ilmeiset kasvot ja pehmeät varjostukset",
+      "basic-plant-milk": "Unenomainen pastelli ja tunnelmallinen anime",
+      "basic-janku": "Rikkaat maalaukselliset yksityiskohdat ja syvyys",
+      "basic-realcartoon-xl": "Ilmeikäs moderni 2D-sarjakuvan ilme",
+      "basic-cheyenne": "Rohkea graafinen romaani ja sarjakuvataide",
+      "basic-starlight-animated": "Maaginen satukirja ja animaatioelokuvat",
+      "basic-cute-cartoon": "Klassiset viehättävät animaatiohahmot",
+      "basic-cartoon-xl": "Eläviä puhtaita klassisia sarjakuvia",
+      "basic-dynavision-xl": "Eloisa tyylitelty 3D- ja Pixar-tunnelma",
+      "basic-samaritan-3d": "Ilmeikäs 3D-animaatioelokuvan ilme",
+      "basic-protovision-xl": "Korkealaatuiset elokuvamaiset CGI-renderöinnit",
+      "basic-albedobase-xl": "Runsas studiovalaistus ja veistoksellinen 3D",
+      "basic-faetastic-3d": "Hupaisa fantasia 3D ja hehkuva taide"
+    },
+    "styleLabel": {
+      "real-candid": "Rehellinen valokuva",
+      "real-cinematic": "Elokuva Still",
+      "real-analog": "Vintage elokuva",
+      "real-golden": "Kultainen tunti",
+      "real-skin": "Ultra Skin Detail",
+      "anime-screencap": "TV Anime -kehys",
+      "anime-watercolor": "Pehmeä akvarelli",
+      "anime-fantasy": "Värikäs fantasia",
+      "anime-semireal": "Semi-real Niji",
+      "anime-painterly": "Rikas kuvitus",
+      "cartoon-ghibli": "Käsinmaalattu elokuva",
+      "cartoon-storybook": "Kuvakirja",
+      "cartoon-comic": "Sarjakuva",
+      "cartoon-vector": "Puhdas vektori",
+      "cartoon-pixel": "Pixel Art",
+      "3d-render": "Kiillotettu 3D renderöinti",
+      "3d-movie": "3D Animated elokuva",
+      "3d-hyper": "Elokuvamainen CGI",
+      "3d-diorama": "Miniatyyri maailma",
+      "3d-retro": "Retro 3D peli"
+    },
+    "styleTagline": {
+      "real-candid": "Luonnollinen muokkaamaton kameran ulkoasu",
+      "real-cinematic": "Dramaattinen elokuvan valaistus ja kehystys",
+      "real-analog": "Lämmin 35 mm analoginen filmirae",
+      "real-golden": "Lämmin auringonlasku auringonvalo ja hehku",
+      "real-skin": "Todenmukaiset huokoset ja lähikuvan kirkkaus",
+      "anime-screencap": "Terävä anime-jakson kuvakaappaus",
+      "anime-watercolor": "Herkkää pastellimustetta ja kevyttä pesua",
+      "anime-fantasy": "Eloisat hehkuvat linjat ja fantasiapaletti",
+      "anime-semireal": "Kiillotettu 2.5D kuvitettu anime",
+      "anime-painterly": "Syvä varjostus ja dramaattinen valaistus",
+      "cartoon-ghibli": "Lämmin Ghiblin inspiroima animaatiotaide",
+      "cartoon-storybook": "Pehmeä lasten satukirjakuvitus",
+      "cartoon-comic": "Lihavoitu musteellinen sarjakuvataide",
+      "cartoon-vector": "Litteä moderni graafinen kuva",
+      "cartoon-pixel": "Terävää retropelin sprite-taidetta",
+      "3d-render": "Sileät studio CGI materiaalit ja valaistus",
+      "3d-movie": "Ilmaisevia animaatioelokuvahahmoja",
+      "3d-hyper": "Erittäin yksityiskohtainen dramaattinen 3D-realismi",
+      "3d-diorama": "Söpöjä isometrisiä 3D-dioraamakohtauksia",
+      "3d-retro": "Klassinen nostalginen low-poly-konsolin look"
+    },
+    "cat": {
+      "realistic": "Realistinen",
+      "anime": "Anime",
+      "cartoon": "Sarjakuva",
+      "3d": "3D"
+    },
+    "catDesc": {
+      "realistic": "Todellisia kuvia ja muotokuvia",
+      "anime": "Terävää animea, mangaa ja piirroksia",
+      "cartoon": "2D-sarjakuvia, sarjakuvia ja satukirjoja",
+      "3d": "Pixar-tyylinen 3D, CGI ja tyylitelty renderöinti"
+    },
+    "step1Title": "1. Valitse luokka ja ulkoasu",
+    "badge": "Perustila",
+    "step2Title": "2. Valitse tyyli",
+    "step2Subtitle": "Valinnainen – valitse yksi yhteensopiva tyyli tai pidä se luonnollisena.",
+    "clearStyle": "Selkeä",
+    "styleNatural": "Luonnollinen",
+    "styleNaturalDesc": "Puhdas oletusulkoasu ilman ylimääräistä tyyliä",
+    "step3Title": "3. Kuvan muoto",
+    "step3Subtitle": "Valitse muotokuva, neliö tai maisema – terävä HD-terävyys viritetään automaattisesti.",
+    "hdQualityAuto": "HD Quality Boost ja vääristymisen estoasetukset lukitaan automaattisesti.",
+    "autoFaceFixLabel": "Automaattinen kasvojen korjaus (valinnainen)",
+    "autoFaceFixHint": "Paras koko vartalokuviin, joissa kasvot ovat pieniä. Jätä OFF lähikuvia varten vääristymien välttämiseksi.",
+    "describeImage": "Kuvaile kuvasi",
+    "fromPhoto": "Kuvasta",
+    "thingsToAvoid": "Vältettävät asiat (valinnainen)",
+    "thingsToAvoidPlaceholder": "Valinnainen - esim. lasit, hatut, tumma tausta..."
+  },
+  "modeSelector": {
+    "title": "Valitse Studio-tila",
+    "subtitle": "Valitse kokemus, joka sopii sinulle parhaiten. Voit vaihtaa milloin tahansa asetuksista.",
+    "recommended": "Suositeltava",
+    "basicTitle": "Perustila",
+    "basicDesc": "Yksinkertaista, ohjattua luomista ilman teknistä ammattikieltä – valitse vain luokka, tyyli ja kuvaile ideasi.",
+    "basicBullet1": "Parhaat Realistic-, Anime-, sarjakuva- ja 3D-mallit",
+    "basicBullet2": "Yhden napsautuksen yhteensopivat tyylit automaattisella yksityiskohtien kiillotuksella",
+    "basicBullet3": "Valmiiksi viritetty HD-laatu ja sisäänrakennetut häiriöttömät asetukset",
+    "fullControl": "Täysi hallinta",
+    "proTitle": "Pro-tila",
+    "proDesc": "Täydellistä studiotehoa kokeneille sisällöntuottajille, jotka haluavat jokaisen nupin, mallin ja työnkulun.",
+    "proBullet1": "Täysi CivitAI Model Explorer, mukautetut LoRA pinot ja upotukset",
+    "proBullet2": "ControlNet, Img2Img, mukautetut näytteenottimet, CFG, vaiheet ja palkankorjaus",
+    "proBullet3": "Mukautetut tallennetut esiasetukset mallikohtaisesti ja painotyökalut",
+    "nextTourBasic": "Seuraavaksi: nopea interaktiivinen esittely perustilaan räätälöitynä.",
+    "nextTourPro": "Seuraavaksi: nopea interaktiivinen kierros Pro-tilaan räätälöitynä.",
+    "continueBasic": "Jatka perustilassa",
+    "continuePro": "Jatka Pro Modella"
   }
 }

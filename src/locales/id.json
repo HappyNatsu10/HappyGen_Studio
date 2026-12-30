@@ -88,7 +88,19 @@
     "autoFaceFix": "Deteksi Wajah Otomatis",
     "autoFaceFixDesc": "Secara otomatis menggunakan ADetailer (untuk bergaya) atau GFPGAN (untuk realistis) jika wajah terdeteksi di prompt Anda. Mengembalikan gambar asli dan gambar tetap.",
     "scheduleAutomatic": "Otomatis",
-    "scheduleExponential": "Eksponensial"
+    "scheduleExponential": "Eksponensial",
+    "savedPreset": "Disimpan",
+    "presetSavedBadge": "Disimpan",
+    "presetCreatorBadge": "Direkomendasikan Pencipta",
+    "presetStandardBadge": "Standar",
+    "presetModifiedBadge": "Dimodifikasi",
+    "creatorRecommended": "Direkomendasikan Pencipta",
+    "standardPreset": "Standar",
+    "modelPresetsHint": "Pilih preset di bawah atau simpan pengaturan Anda saat ini untuk model ini.",
+    "saveCurrentTooltip": "Simpan Sampler, Jadwal, Langkah, dan CFG saat ini untuk model ini",
+    "updateSaved": "Pembaruan Disimpan",
+    "saveSettings": "Simpan Saat Ini",
+    "deleteSavedPreset": "Hapus preset yang disimpan"
   },
   "settings": {
     "title": "Pengaturan",
@@ -131,7 +143,13 @@
     "notifications": "Notifikasi & Suara Desktop",
     "notificationsActive": "Peringatan sistem dan lonceng suara diaktifkan untuk penyelesaian pembuatan",
     "notificationsBlocked": "Diblokir oleh izin browser. Izinkan pemberitahuan di pengaturan situs.",
-    "notificationsEnableDesc": "Terima peringatan di laptop Anda ketika generasi selesai"
+    "notificationsEnableDesc": "Terima peringatan di laptop Anda ketika generasi selesai",
+    "studioMode": "Mode Pengalaman Studio",
+    "modeBasic": "Dasar",
+    "modePro": "Pro",
+    "modeBasicDesc": "Mode terpandu dengan model yang dikurasi, gaya 1-klik, dan kualitas HD yang disetel otomatis.",
+    "modeProDesc": "Kontrol penuh atas model CivitAI, tumpukan LoRA, ControlNet, dan parameter lanjutan.",
+    "startBasicTour": "Mulai Tur Mode Dasar"
   },
   "updates": {
     "badgeUpdated": "Berhasil Diperbarui",
@@ -173,7 +191,12 @@
     "f3": "Advanced Prompt Studio dengan preset gaya dan brankas prompt negatif",
     "fix1": "Mengatasi masalah penyimpanan galeri Android yang membuat file hitam kosong",
     "fix2": "Izin notifikasi yang dioptimalkan di Android 13+",
-    "fix3": "Menghapus popup web untuk memastikan autentikasi WebView seluler yang lancar"
+    "fix3": "Menghapus popup web untuk memastikan autentikasi WebView seluler yang lancar",
+    "badgeLaunched": "Pemasang Diluncurkan",
+    "badgeDownloaded": "Penginstal Diunduh",
+    "confirmPrompt": "Apakah Anda ingin mengunduh dan menginstal pembaruan ini sekarang?",
+    "notNow": "Tidak Sekarang",
+    "updateNow": "Perbarui Sekarang"
   },
   "modes": {
     "create": "Buat Gambar",
@@ -235,7 +258,54 @@
     },
     "next": "Selanjutnya",
     "prev": "Sebelumnya",
-    "done": "Selesai"
+    "done": "Selesai",
+    "basic": {
+      "step1": {
+        "title": "1. Hubungkan GPU Anda",
+        "desc": "Hubungkan ke GPU Lokal Anda atau Google Colab / Kaggle cloud GPU gratis di sini sebelum membuat gambar."
+      },
+      "step2": {
+        "title": "2. Pilih Kategori & Lihat",
+        "desc": "Pilih Realistis, Anime, Kartun, atau 3D — masing-masing memiliki 5 tampilan pilihan bebas distorsi yang siap digunakan."
+      },
+      "step3": {
+        "title": "3. Tambahkan Gaya Opsional",
+        "desc": "Setelah memilih tampilan, secara opsional pilih 1 Gaya yang cocok — kualitas & detail disetel secara otomatis."
+      },
+      "step4": {
+        "title": "4. Jelaskan Gambar Anda",
+        "desc": "Ketik apa yang ingin Anda lihat dengan kata-kata sederhana, ditambah Hal-hal opsional yang Harus Dihindari jika ada sesuatu yang ingin Anda tinggalkan."
+      },
+      "step5": {
+        "title": "5. Pilih Bentuk & Poles Opsional",
+        "desc": "Pilih Potret, Kotak, atau Lanskap. Ketajaman definisi tinggi selalu AKTIF secara otomatis, dan Perbaikan Wajah Otomatis bersifat opsional untuk foto seluruh tubuh."
+      },
+      "step6": {
+        "title": "6. Buat Gambar Anda!",
+        "desc": "Klik Hasilkan dan HappyGen Studio menangani semua pengaturan teknis secara otomatis. Anda dapat beralih ke Mode Pro kapan saja di Pengaturan!"
+      },
+      "step7": {
+        "title": "7. Galeri Anda",
+        "desc": "Setiap gambar yang Anda buat disimpan di sini secara otomatis. Nikmati Mode Dasar!"
+      }
+    },
+    "pro": {
+      "step2": {
+        "title": "Pos pemeriksaan, LoRAs & Penyematan",
+        "desc": "Jelajahi ribuan pos pemeriksaan CivitAI, susun LoRAs khusus dengan bobot individual, dan tambahkan penyematan."
+      },
+      "step3": {
+        "title": "Prompt, Bobot & Konverter",
+        "desc": "Tulis petunjuk mendetail, gunakan Image-to-Prompt, terapkan bobot Compel, atau konversi antara gaya Realistis dan Anime dalam 1 klik."
+      },
+      "step4": {
+        "title": "Penyetelan Tingkat Lanjut & Preset Tersimpan",
+        "desc": "Sempurnakan Sampler, Jadwal, Langkah, CFG Skala, resolusi khusus, dan simpan preset per model di sini."
+      },
+      "step5": {
+        "desc": "Klik di sini untuk menghidupkan imajinasi Anda! Anda dapat beralih kembali ke Mode Dasar kapan saja di Pengaturan."
+      }
+    }
   },
   "docs": {
     "header": {
@@ -322,7 +392,10 @@
     "cloudUrl": "Colab / Kaggle Terowongan URL",
     "openKaggle": "Buka Buku Catatan Kaggle (Gratis GPU)",
     "civitaiKey": "CivitAI API Kunci (Diperlukan untuk beberapa model)",
-    "civitaiDesc": "Dapatkan kunci API Anda dari Anda"
+    "civitaiDesc": "Dapatkan kunci API Anda dari Anda",
+    "hfToken": "Token HuggingFace (Opsional — untuk model yang terjaga keamanannya seperti Krea 2 / Flux)",
+    "hfDesc": "Buat token Baca di",
+    "hfDescSuffix": "dan terima lisensi model di HuggingFace."
   },
   "auth": {
     "fillAll": "Silakan isi semua bidang yang wajib diisi.",
@@ -453,7 +526,15 @@
     "by": "oleh",
     "chooseFolder": "Pilih folder:",
     "createNewFolder": "Buat folder baru",
-    "checkpointBadge": "Pos pemeriksaan"
+    "checkpointBadge": "Pos pemeriksaan",
+    "earlyAccessPaid": "Akses Awal (Berbayar)",
+    "paidModel": "Model Berbayar",
+    "earlyAccessVersion": "Versi Akses Awal",
+    "paidVersionTitle": "Versi Berbayar / Buzz-Gated di CivitAI",
+    "paidVersionDesc": "Versi ini memerlukan pembukaan kunci di CivitAI dan menambahkan kunci CivitAI API Anda di Pengaturan. Tanpa akses berbayar, Colab/Kaggle tidak dapat mendownloadnya.",
+    "switchToFreeVersion": "Beralih ke Versi Gratis",
+    "size": "Ukuran:",
+    "sortRelevance": "Relevansi"
   },
   "projects": {
     "deleteAssetTitle": "Hapus Aset",
@@ -520,7 +601,9 @@
     "usePrompt": "Gunakan Prompt",
     "change": "Perubahan",
     "clearAll": "Hapus Semua",
-    "remove": "Hapus"
+    "remove": "Hapus",
+    "undo": "Membatalkan",
+    "close": "Tutup"
   },
   "safety": {
     "consoleTitle": "Konsol Audit Kepercayaan & Keamanan",
@@ -622,7 +705,9 @@
     "realisticText": "Teks Realistis",
     "detailedVlm": "Terperinci (VLM)",
     "weightGuideTitle": "Panduan Penataan Berat Badan yang Cepat",
-    "weightGuide": "Panduan Berat"
+    "weightGuide": "Panduan Berat",
+    "toRealistic": "Untuk Realistis",
+    "toAnime": "Untuk Anime"
   },
   "app": {
     "bannerText": "Model dasar lainnya dan Video Suite tingkat lanjut akan segera hadir! Pantau terus."
@@ -661,5 +746,121 @@
     "offlineError": "Hubungkan ke internet sekali untuk mengunduh bahasa ini.",
     "popular": "Populer",
     "allLanguages": "Semua Bahasa"
+  },
+  "basicMode": {
+    "modelTagline": {
+      "basic-realvis-xl": "Fotografi & pencahayaan candid alami",
+      "basic-juggernaut-xl": "Foto & adegan sinematik yang kaya",
+      "basic-epicrealism-xl": "Kejernihan kamera yang tajam & tekstur mentah",
+      "basic-cyberrealistic-xl": "Potret bersih & warna kulit seimbang",
+      "basic-helloworld-xl": "Fotografi global & editorial serbaguna",
+      "basic-nova-anime": "Seni anime modern yang cerah dan tajam",
+      "basic-wai-illustrious": "Anime dengan karakter yang bersih dan menyeluruh",
+      "basic-hassaku-xl": "Wajah ekspresif & bayangan lembut",
+      "basic-plant-milk": "Pastel melamun & anime atmosfer",
+      "basic-janku": "Detail & kedalaman pelukis yang kaya",
+      "basic-realcartoon-xl": "Tampilan kartun 2D modern yang ekspresif",
+      "basic-cheyenne": "Novel grafis & seni komik yang berani",
+      "basic-starlight-animated": "Buku cerita ajaib & film animasi",
+      "basic-cute-cartoon": "Karakter animasi klasik yang menawan",
+      "basic-cartoon-xl": "Kartun klasik yang bersih dan cerah",
+      "basic-dynavision-xl": "Getaran 3D & Pixar bergaya cerah",
+      "basic-samaritan-3d": "Tampilan film animasi 3D yang ekspresif",
+      "basic-protovision-xl": "Render CGI sinematik dengan ketelitian tinggi",
+      "basic-albedobase-xl": "Pencahayaan studio yang kaya & patung 3D",
+      "basic-faetastic-3d": "Fantasi aneh 3D & seni bercahaya"
+    },
+    "styleLabel": {
+      "real-candid": "Foto Jujur",
+      "real-cinematic": "Film Diam",
+      "real-analog": "Film Antik",
+      "real-golden": "Jam Emas",
+      "real-skin": "Detail Kulit Ultra",
+      "anime-screencap": "Bingkai Anime TV",
+      "anime-watercolor": "Cat Air Lembut",
+      "anime-fantasy": "Fantasi Berwarna-warni",
+      "anime-semireal": "Niji Semi-Nyata",
+      "anime-painterly": "Ilustrasi Kaya",
+      "cartoon-ghibli": "Film yang Dilukis dengan Tangan",
+      "cartoon-storybook": "Buku Bergambar",
+      "cartoon-comic": "Buku Komik",
+      "cartoon-vector": "Vektor Bersih",
+      "cartoon-pixel": "Seni Piksel",
+      "3d-render": "Render 3D yang dipoles",
+      "3d-movie": "Film Animated 3D",
+      "3d-hyper": "CGI Sinematik",
+      "3d-diorama": "Dunia Miniatur",
+      "3d-retro": "Permainan 3D Retro"
+    },
+    "styleTagline": {
+      "real-candid": "Tampilan kamera alami tanpa diedit",
+      "real-cinematic": "Pencahayaan & pembingkaian bioskop yang dramatis",
+      "real-analog": "Butiran film analog 35mm yang hangat",
+      "real-golden": "Sinar matahari & cahaya matahari terbenam yang hangat",
+      "real-skin": "Pori-pori seperti aslinya & kejernihan close-up",
+      "anime-screencap": "Tampilan tangkapan layar episode anime yang tajam",
+      "anime-watercolor": "Tinta pastel halus & sapuan ringan",
+      "anime-fantasy": "Garis bercahaya cerah & palet fantasi",
+      "anime-semireal": "Anime bergambar 2.5D yang dipoles",
+      "anime-painterly": "Bayangan mendalam & pencahayaan dramatis",
+      "cartoon-ghibli": "Seni animasi hangat yang terinspirasi Ghibli",
+      "cartoon-storybook": "Ilustrasi buku cerita anak yang lembut",
+      "cartoon-comic": "Karya seni buku komik bertinta tebal",
+      "cartoon-vector": "Ilustrasi grafis modern yang datar",
+      "cartoon-pixel": "Karya seni sprite permainan retro yang tajam",
+      "3d-render": "Bahan & pencahayaan CGI studio yang halus",
+      "3d-movie": "Karakter film animasi ekspresif",
+      "3d-hyper": "Realisme 3D dramatis yang sangat detail",
+      "3d-diorama": "Adegan diorama 3D isometrik yang lucu",
+      "3d-retro": "Tampilan konsol poli rendah nostalgia klasik"
+    },
+    "cat": {
+      "realistic": "Realistis",
+      "anime": "anime",
+      "cartoon": "Kartun",
+      "3d": "3D"
+    },
+    "catDesc": {
+      "realistic": "Foto & potret yang nyata",
+      "anime": "Anime, manga & ilustrasi yang tajam",
+      "cartoon": "Kartun 2D, komik & buku cerita",
+      "3d": "3D bergaya Pixar, CGI & render bergaya"
+    },
+    "step1Title": "1. Pilih Kategori & Lihat",
+    "badge": "Modus Dasar",
+    "step2Title": "2. Pilih Gaya",
+    "step2Subtitle": "Opsional — pilih 1 gaya yang serasi, atau biarkan tetap Natural.",
+    "clearStyle": "Jelas",
+    "styleNatural": "Alami",
+    "styleNaturalDesc": "Tampilan default bersih tanpa gaya tambahan",
+    "step3Title": "3. Bentuk Gambar",
+    "step3Subtitle": "Pilih Potret, Kotak, atau Lansekap — ketajaman HD yang tajam disetel secara otomatis.",
+    "hdQualityAuto": "Pengaturan Peningkatan Kualitas HD & anti-distorsi terkunci secara otomatis.",
+    "autoFaceFixLabel": "Perbaikan Wajah Otomatis (Opsional)",
+    "autoFaceFixHint": "Terbaik untuk bidikan seluruh tubuh dengan wajah kecil. Biarkan OFF untuk close-up untuk menghindari distorsi.",
+    "describeImage": "Jelaskan Gambar Anda",
+    "fromPhoto": "Dari Foto",
+    "thingsToAvoid": "Hal-hal yang Harus Dihindari (Opsional)",
+    "thingsToAvoidPlaceholder": "Opsional — mis. kacamata, topi, latar belakang gelap..."
+  },
+  "modeSelector": {
+    "title": "Pilih Mode Studio Anda",
+    "subtitle": "Pilih pengalaman yang paling cocok untuk Anda. Anda dapat beralih kapan saja di Pengaturan.",
+    "recommended": "Direkomendasikan",
+    "basicTitle": "Modus Dasar",
+    "basicDesc": "Kreasi sederhana dan terpandu tanpa jargon teknis — cukup pilih kategori, gaya, dan jelaskan ide Anda.",
+    "basicBullet1": "Model terbaik yang dikurasi untuk Realistis, Anime, Kartun & 3D",
+    "basicBullet2": "Gaya kompatibel 1-klik dengan pemolesan detail otomatis",
+    "basicBullet3": "Kualitas HD yang telah disetel sebelumnya & pengaturan bebas distorsi bawaan",
+    "fullControl": "Kontrol Penuh",
+    "proTitle": "Modus Pro",
+    "proDesc": "Kekuatan studio yang lengkap untuk kreator berpengalaman yang menginginkan setiap tombol, model, dan alur kerja.",
+    "proBullet1": "Penjelajah Model CivitAI lengkap, tumpukan & Penyematan LoRA khusus",
+    "proBullet2": "ControlNet, Img2Img, Sampler khusus, CFG, Perbaikan Langkah & Perekrutan",
+    "proBullet3": "Preset tersimpan khusus per model & alat angkat beban cepat",
+    "nextTourBasic": "Selanjutnya: tur interaktif singkat yang disesuaikan dengan Mode Dasar.",
+    "nextTourPro": "Selanjutnya: tur interaktif singkat yang disesuaikan dengan Mode Pro.",
+    "continueBasic": "Lanjutkan dengan Mode Dasar",
+    "continuePro": "Lanjutkan dengan Mode Pro"
   }
 }

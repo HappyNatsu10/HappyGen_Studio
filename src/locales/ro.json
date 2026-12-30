@@ -88,7 +88,19 @@
     "autoFaceFix": "Auto-Detect Face Fix",
     "autoFaceFixDesc": "Utilizează automat ADetailer (pentru stilizat) sau GFPGAN (pentru realist) dacă este detectată o față în solicitarea dvs. Returnează atât imaginile originale, cât și cele fixe.",
     "scheduleAutomatic": "automată",
-    "scheduleExponential": "Exponenţial"
+    "scheduleExponential": "Exponenţial",
+    "savedPreset": "Salvat",
+    "presetSavedBadge": "Salvat",
+    "presetCreatorBadge": "Creator recomandat",
+    "presetStandardBadge": "Standard",
+    "presetModifiedBadge": "Modificat",
+    "creatorRecommended": "Creator recomandat",
+    "standardPreset": "Standard",
+    "modelPresetsHint": "Alegeți o presetare de mai jos sau salvați setările curente pentru acest model.",
+    "saveCurrentTooltip": "Salvați Sampler, Programul, Pașii și CFG curent pentru acest model",
+    "updateSaved": "Actualizare salvată",
+    "saveSettings": "Salvați curent",
+    "deleteSavedPreset": "Eliminați presetarea salvată"
   },
   "settings": {
     "title": "Setări",
@@ -131,7 +143,13 @@
     "notifications": "Notificări desktop și sunet",
     "notificationsActive": "Alerte de sistem și semnale sonore activate pentru finalizarea generației",
     "notificationsBlocked": "Blocat de permisiunile browserului. Permite notificări în setările site-ului.",
-    "notificationsEnableDesc": "Primiți alerte pe laptop când se termină generațiile"
+    "notificationsEnableDesc": "Primiți alerte pe laptop când se termină generațiile",
+    "studioMode": "Modul de experiență în studio",
+    "modeBasic": "De bază",
+    "modePro": "Pro",
+    "modeBasicDesc": "Modul ghidat cu modele selectate, stiluri cu un singur clic și calitate HD reglată automat.",
+    "modeProDesc": "Control deplin asupra modelelor CivitAI, stivelor LoRA, ControlNet și parametrilor avansați.",
+    "startBasicTour": "Începeți turul modului de bază"
   },
   "updates": {
     "badgeUpdated": "Actualizat cu succes",
@@ -173,7 +191,12 @@
     "f3": "Advanced Prompt Studio cu presetări de stil și seif cu prompt negativ",
     "fix1": "S-a rezolvat problema de salvare a galeriei Android care a creat fișiere negre goale",
     "fix2": "Permisiuni de notificare optimizate pe Android 13+",
-    "fix3": "S-au eliminat ferestrele pop-up web pentru a asigura o autentificare WebView mobilă perfectă"
+    "fix3": "S-au eliminat ferestrele pop-up web pentru a asigura o autentificare WebView mobilă perfectă",
+    "badgeLaunched": "Programul de instalare a fost lansat",
+    "badgeDownloaded": "Program de instalare descărcat",
+    "confirmPrompt": "Doriți să descărcați și să instalați această actualizare acum?",
+    "notNow": "Nu acum",
+    "updateNow": "Actualizați acum"
   },
   "modes": {
     "create": "Creați imagine",
@@ -235,7 +258,54 @@
     },
     "next": "În continuare",
     "prev": "Anterior",
-    "done": "Gata"
+    "done": "Gata",
+    "basic": {
+      "step1": {
+        "title": "1. Conectați-vă GPU",
+        "desc": "Conectați-vă la GPU local sau la Google Colab / Kaggle cloud GPU aici înainte de a crea imagini."
+      },
+      "step2": {
+        "title": "2. Alegeți o categorie și aspect",
+        "desc": "Alegeți Realist, Anime, Desen animat sau 3D - fiecare are 5 look-uri alese manual, fără distorsiuni, gata de utilizare."
+      },
+      "step3": {
+        "title": "3. Adăugați un stil opțional",
+        "desc": "După ce alegeți un aspect, alegeți opțional 1 Stil potrivit — calitatea și detaliile sunt reglate automat."
+      },
+      "step4": {
+        "title": "4. Descrieți-vă imaginea",
+        "desc": "Introduceți ceea ce doriți să vedeți în cuvinte simple, plus Lucruri opționale de evitat dacă doriți să omiteți ceva."
+      },
+      "step5": {
+        "title": "5. Alegeți Shape & Optional Polish",
+        "desc": "Alegeți Portret, Pătrat sau Peisaj. Claritatea de înaltă definiție este întotdeauna PORNITĂ automat, iar Auto Face Fix este opțională pentru fotografiile întregului corp."
+      },
+      "step6": {
+        "title": "6. Creați-vă imaginea!",
+        "desc": "Faceți clic pe Generare și HappyGen Studio gestionează automat toate setările tehnice. Puteți comuta oricând la Modul Pro din Setări!"
+      },
+      "step7": {
+        "title": "7. Galeria ta",
+        "desc": "Fiecare imagine pe care o creați este salvată aici automat. Bucurați-vă de modul de bază!"
+      }
+    },
+    "pro": {
+      "step2": {
+        "title": "Puncte de control, LoRAs și înglobări",
+        "desc": "Răsfoiți mii de puncte de control CivitAI, stivuiți LoRAs personalizate cu greutăți individuale și adăugați înglobări."
+      },
+      "step3": {
+        "title": "Prompt, greutăți și convertoare",
+        "desc": "Scrieți solicitări detaliate, utilizați Image-to-Prompt, aplicați ponderi Compel sau convertiți între stiluri realiste și anime cu un singur clic."
+      },
+      "step4": {
+        "title": "Reglaj avansat și presetări salvate",
+        "desc": "Reglați fin Sampler, Schedule, Steps, CFG Scale, rezoluții personalizate și salvați presetări pentru fiecare model aici."
+      },
+      "step5": {
+        "desc": "Faceți clic aici pentru a vă da viață imaginației! Puteți reveni oricând la modul de bază din Setări."
+      }
+    }
   },
   "docs": {
     "header": {
@@ -322,7 +392,10 @@
     "cloudUrl": "Colab / Kaggle Tunel URL",
     "openKaggle": "Deschide Kaggle Notebook (gratuit GPU)",
     "civitaiKey": "CivitAI API Cheie (necesară pentru unele modele)",
-    "civitaiDesc": "Obțineți cheia API de la dvs"
+    "civitaiDesc": "Obțineți cheia API de la dvs",
+    "hfToken": "HuggingFace Token (Opțional – pentru modele cu închidere, cum ar fi Krea 2 / Flux)",
+    "hfDesc": "Creați un token de citire la",
+    "hfDescSuffix": "și acceptați licența de model pe HuggingFace."
   },
   "auth": {
     "fillAll": "Vă rugăm să completați toate câmpurile obligatorii.",
@@ -453,7 +526,15 @@
     "by": "de către",
     "chooseFolder": "Alegeți un folder:",
     "createNewFolder": "Creați un folder nou",
-    "checkpointBadge": "Punct de control"
+    "checkpointBadge": "Punct de control",
+    "earlyAccessPaid": "Acces anticipat (plătit)",
+    "paidModel": "Model plătit",
+    "earlyAccessVersion": "Versiune cu acces anticipat",
+    "paidVersionTitle": "Versiune plătită/Buzz-Gated pe CivitAI",
+    "paidVersionDesc": "Această versiune necesită deblocarea pe CivitAI și adăugarea cheii CivitAI API în Setări. Fără acces plătit, Colab/Kaggle nu îl poate descărca.",
+    "switchToFreeVersion": "Comutați la versiunea gratuită",
+    "size": "Dimensiune:",
+    "sortRelevance": "Relevanţă"
   },
   "projects": {
     "deleteAssetTitle": "Ștergeți materialul",
@@ -520,7 +601,9 @@
     "usePrompt": "Utilizați prompt",
     "change": "Schimbare",
     "clearAll": "Ștergeți tot",
-    "remove": "Eliminați"
+    "remove": "Eliminați",
+    "undo": "Anulați",
+    "close": "Închide"
   },
   "safety": {
     "consoleTitle": "Consola de audit de încredere și siguranță",
@@ -622,7 +705,9 @@
     "realisticText": "Text realist",
     "detailedVlm": "Detaliat (VLM)",
     "weightGuideTitle": "Ghid prompt de stil pentru greutate",
-    "weightGuide": "Ghid de greutate"
+    "weightGuide": "Ghid de greutate",
+    "toRealistic": "La realist",
+    "toAnime": "Pentru anime"
   },
   "app": {
     "bannerText": "Mai multe modele de bază și suita video avansată vor veni în curând! Rămâneţi aproape."
@@ -661,5 +746,121 @@
     "offlineError": "Conectați-vă la internet o dată pentru a descărca această limbă.",
     "popular": "Popular",
     "allLanguages": "Toate Limbile"
+  },
+  "basicMode": {
+    "modelTagline": {
+      "basic-realvis-xl": "Fotografie naturală și iluminare",
+      "basic-juggernaut-xl": "Fotografii și scene cinematografice bogate",
+      "basic-epicrealism-xl": "Claritate clară a camerei și texturi brute",
+      "basic-cyberrealistic-xl": "Portrete curate și tonuri echilibrate ale pielii",
+      "basic-helloworld-xl": "Fotografie globală și editorială versatilă",
+      "basic-nova-anime": "Artă anime modernă strălucitoare și clară",
+      "basic-wai-illustrious": "Personaj anime curat complet",
+      "basic-hassaku-xl": "Fețe expresive și umbrire blândă",
+      "basic-plant-milk": "Pastel de vis și anime atmosferice",
+      "basic-janku": "Detalii picturale bogate și profunzime",
+      "basic-realcartoon-xl": "Aspect expresiv și modern de desene animate 2D",
+      "basic-cheyenne": "Roman grafic îndrăzneț și artă comică",
+      "basic-starlight-animated": "Carte de povești magice și filme animate",
+      "basic-cute-cartoon": "Personaje animate clasice fermecătoare",
+      "basic-cartoon-xl": "Desene animate clasice cu linii curate vibrante",
+      "basic-dynavision-xl": "Vibrații 3D și Pixar stilizate vibrante",
+      "basic-samaritan-3d": "Aspect expresiv de film animat 3D",
+      "basic-protovision-xl": "Redări CGI cinematografice de înaltă fidelitate",
+      "basic-albedobase-xl": "Iluminare bogată în studio și 3D sculptural",
+      "basic-faetastic-3d": "Fantezie capricioasă 3D și artă strălucitoare"
+    },
+    "styleLabel": {
+      "real-candid": "Fotografie sinceră",
+      "real-cinematic": "Fotografie de film",
+      "real-analog": "Film de epocă",
+      "real-golden": "Ora de aur",
+      "real-skin": "Detaliu Ultra Skin",
+      "anime-screencap": "Cadru anime TV",
+      "anime-watercolor": "Acuarelă moale",
+      "anime-fantasy": "Fantezie colorată",
+      "anime-semireal": "Niji semi-real",
+      "anime-painterly": "Ilustrație bogată",
+      "cartoon-ghibli": "Film pictat manual",
+      "cartoon-storybook": "Carte cu imagini",
+      "cartoon-comic": "Carte de benzi desenate",
+      "cartoon-vector": "Vector curat",
+      "cartoon-pixel": "Pixel Art",
+      "3d-render": "Randare 3D lustruită",
+      "3d-movie": "Film 3D Animated",
+      "3d-hyper": "CGI cinematografic",
+      "3d-diorama": "Lumea în miniatură",
+      "3d-retro": "Joc retro 3D"
+    },
+    "styleTagline": {
+      "real-candid": "Aspect natural needitat al camerei",
+      "real-cinematic": "Iluminare și încadrare dramatică pentru cinema",
+      "real-analog": "Granulație caldă a filmului analogic de 35 mm",
+      "real-golden": "Lumină și strălucire a soarelui cald la apus",
+      "real-skin": "Pori realiști și claritate în prim-plan",
+      "anime-screencap": "Aspect clar de captură de ecran al episodului anime",
+      "anime-watercolor": "Cerneală pastel delicată și spălare ușoară",
+      "anime-fantasy": "Linii strălucitoare vibrante și paletă fantezie",
+      "anime-semireal": "Anime ilustrat 2.5D lustruit",
+      "anime-painterly": "Umbrire profundă și iluminare dramatică",
+      "cartoon-ghibli": "Artă caldă de animație inspirată de Ghibli",
+      "cartoon-storybook": "Ilustrație moale de carte de povești pentru copii",
+      "cartoon-comic": "Lucrări de benzi desenate cu cerneală îndrăzneață",
+      "cartoon-vector": "Ilustrație grafică modernă plată",
+      "cartoon-pixel": "Opere de artă cu sprite joc retro clar",
+      "3d-render": "Materiale și iluminare CGI de studio netede",
+      "3d-movie": "Personaje expresive de film animat",
+      "3d-hyper": "Realism 3D dramatic ultra-detaliat",
+      "3d-diorama": "Scene drăguțe de dioramă izometrică 3D",
+      "3d-retro": "Aspect clasic nostalgic de consolă low-poli"
+    },
+    "cat": {
+      "realistic": "Realist",
+      "anime": "Anime",
+      "cartoon": "Desen animat",
+      "3d": "3D"
+    },
+    "catDesc": {
+      "realistic": "Fotografii și portrete reale",
+      "anime": "Anime, manga și ilustrații clare",
+      "cartoon": "Desene animate 2D, benzi desenate și cărți de povești",
+      "3d": "Redări 3D, CGI și stilizate în stil Pixar"
+    },
+    "step1Title": "1. Alegeți o categorie și aspect",
+    "badge": "Modul de bază",
+    "step2Title": "2. Alegeți un stil",
+    "step2Subtitle": "Opțional — alegeți un stil potrivit sau păstrați-l Natural.",
+    "clearStyle": "Clar",
+    "styleNatural": "Natural",
+    "styleNaturalDesc": "Aspect curat implicit, fără stil suplimentar",
+    "step3Title": "3. Forma imaginii",
+    "step3Subtitle": "Alegeți Portret, Pătrat sau Peisaj — claritatea HD clară este reglată automat.",
+    "hdQualityAuto": "Setările HD Quality Boost și anti-distorsiuni sunt blocate automat.",
+    "autoFaceFixLabel": "Remediere automată a feței (opțional)",
+    "autoFaceFixHint": "Cel mai bun pentru fotografii pe întregul corp unde fețele sunt mici. Lăsați OFF pentru prim-planuri pentru a evita distorsiunile.",
+    "describeImage": "Descrieți-vă imaginea",
+    "fromPhoto": "Din Foto",
+    "thingsToAvoid": "Lucruri de evitat (opțional)",
+    "thingsToAvoidPlaceholder": "Opțional - de ex. ochelari, pălării, fundal întunecat..."
+  },
+  "modeSelector": {
+    "title": "Alegeți modul Studio",
+    "subtitle": "Alegeți experiența care vi se potrivește cel mai bine. Puteți comuta oricând în Setări.",
+    "recommended": "Recomandat",
+    "basicTitle": "Modul de bază",
+    "basicDesc": "Creație simplă, ghidată, fără jargon tehnic — doar alegeți o categorie, un stil și descrieți-vă ideea.",
+    "basicBullet1": "Cele mai bune modele selectate pentru realiste, anime, desene animate și 3D",
+    "basicBullet2": "Stiluri compatibile cu 1 clic cu lustruire automată a detaliilor",
+    "basicBullet3": "Calitate HD pre-ajustată și setări fără distorsiuni încorporate",
+    "fullControl": "Control total",
+    "proTitle": "Modul Pro",
+    "proDesc": "Putere completă de studio pentru creatorii experimentați care doresc fiecare buton, model și flux de lucru.",
+    "proBullet1": "CivitAI Model Explorer complet, LoRA stive și înglobări personalizate",
+    "proBullet2": "ControlNet, Img2Img, eșantionare personalizate, CFG, soluții pentru pași și angajări",
+    "proBullet3": "Presetări personalizate salvate pentru fiecare model și instrumente de greutate prompte",
+    "nextTourBasic": "Următorul: un tur interactiv rapid, adaptat modului de bază.",
+    "nextTourPro": "Următorul: un tur interactiv rapid, adaptat modului Pro.",
+    "continueBasic": "Continuați cu modul de bază",
+    "continuePro": "Continuați cu modul Pro"
   }
 }

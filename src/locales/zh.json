@@ -88,7 +88,19 @@
     "autoFaceFix": "自动脸部修复",
     "autoFaceFixDesc": "如果在提示词中检测到脸部，将自动使用 ADetailer 或 GFPGAN。",
     "scheduleAutomatic": "自动 (Automatic)",
-    "scheduleExponential": "指数 (Exponential)"
+    "scheduleExponential": "指数 (Exponential)",
+    "savedPreset": "已保存",
+    "presetSavedBadge": "已保存",
+    "presetCreatorBadge": "创作者推荐",
+    "presetStandardBadge": "标准型",
+    "presetModifiedBadge": "修改",
+    "creatorRecommended": "创作者推荐",
+    "standardPreset": "标准型",
+    "modelPresetsHint": "在下面选择一个预设或保存该模型的当前设置。",
+    "saveCurrentTooltip": "保存此模型的当前采样器、时间表、步骤和 CFG",
+    "updateSaved": "更新已保存",
+    "saveSettings": "保存当前",
+    "deleteSavedPreset": "删除已保存的预设"
   },
   "settings": {
     "title": "设置",
@@ -131,7 +143,13 @@
     "notifications": "桌面通知和声音",
     "notificationsActive": "生成完成时启用系统警报和声音提示",
     "notificationsBlocked": "被浏览器权限阻止。在网站设置中允许通知。",
-    "notificationsEnableDesc": "当世代结束时，您的笔记本电脑上会收到提醒"
+    "notificationsEnableDesc": "当世代结束时，您的笔记本电脑上会收到提醒",
+    "studioMode": "工作室体验模式",
+    "modeBasic": "基础",
+    "modePro": "专业版",
+    "modeBasicDesc": "引导模式具有精选模型、一键式样式和自动调整的高清质量。",
+    "modeProDesc": "完全控制 CivitAI 模型、LoRA 堆栈、ControlNet 和高级参数。",
+    "startBasicTour": "开始基本模式之旅"
   },
   "updates": {
     "badgeUpdated": "更新成功",
@@ -173,7 +191,12 @@
     "f3": "集成多种风格预设与负向提示词库的高级提示词工作室",
     "fix1": "修复了 Android 导出保存图片时产生空白黑色文件的问题",
     "fix2": "针对 Android 13+ 系统优化了通知权限授予与唤起体验",
-    "fix3": "移除网页弹窗交互，确保流畅的原生移动端 WebView 认证体验"
+    "fix3": "移除网页弹窗交互，确保流畅的原生移动端 WebView 认证体验",
+    "badgeLaunched": "安装程序已启动",
+    "badgeDownloaded": "安装程序已下载",
+    "confirmPrompt": "您想立即下载并安装此更新吗？",
+    "notNow": "不是现在",
+    "updateNow": "立即更新"
   },
   "modes": {
     "create": "创建图像",
@@ -235,7 +258,54 @@
     },
     "next": "下一步",
     "prev": "上一步",
-    "done": "完成"
+    "done": "完成",
+    "basic": {
+      "step1": {
+        "title": "1. 连接您的 GPU",
+        "desc": "在创建图像之前，请在此处连接到您的本地 GPU 或免费 Google Colab / Kaggle 云 GPU。"
+      },
+      "step2": {
+        "title": "2. 选择类别并查看",
+        "desc": "选择写实、动漫、卡通或 3D——每种都有 5 种精心挑选的无失真外观可供选择。"
+      },
+      "step3": {
+        "title": "3. 添加可选样式",
+        "desc": "选择外观后，可选择 1 种匹配的风格 — 质量和细节会自动调整。"
+      },
+      "step4": {
+        "title": "4.描述你的形象",
+        "desc": "用简单的文字输入您想要看到的内容，如果您想省略某些内容，请加上可选的“要避免的事情”。"
+      },
+      "step5": {
+        "title": "5. 选择形状和可选抛光",
+        "desc": "选择纵向、方形或横向。高清清晰度始终自动开启，并且对于全身照片，自动面部修复是可选的。"
+      },
+      "step6": {
+        "title": "6. 创造你的形象！",
+        "desc": "单击“生成”，HappyGen Studio 将自动处理所有技术设置。您可以随时在“设置”中切换到专业模式！"
+      },
+      "step7": {
+        "title": "7.你的画廊",
+        "desc": "您创建的每张图像都会自动保存在这里。享受基本模式！"
+      }
+    },
+    "pro": {
+      "step2": {
+        "title": "检查点、LoRAs 和嵌入",
+        "desc": "浏览数千个 CivitAI 检查点，使用单独的权重堆叠自定义 LoRAs，并添加嵌入。"
+      },
+      "step3": {
+        "title": "提示、重量和转换器",
+        "desc": "编写详细的提示、使用图像到提示、应用 Compel 权重，或一键在现实和动漫风格之间进行转换。"
+      },
+      "step4": {
+        "title": "高级调整和保存的预设",
+        "desc": "微调采样器、时间表、步骤、CFG 比例、自定义分辨率，并在此处保存每个模型的预设。"
+      },
+      "step5": {
+        "desc": "单击此处将您的想象力变为现实！您可以随时在“设置”中切换回基本模式。"
+      }
+    }
   },
   "docs": {
     "header": {
@@ -322,7 +392,10 @@
     "cloudUrl": "Colab / Kaggle 隧道 URL",
     "openKaggle": "打开 Kaggle 笔记本（免费 GPU）",
     "civitaiKey": "CivitAI API 钥匙（某些型号需要）",
-    "civitaiDesc": "从您的"
+    "civitaiDesc": "从您的",
+    "hfToken": "HuggingFace 令牌（可选 — 适用于 Krea 2 / Flux 等门控模型）",
+    "hfDesc": "创建一个读取令牌",
+    "hfDescSuffix": "并接受 HuggingFace 上的模型许可。"
   },
   "auth": {
     "fillAll": "请填写所有必填字段。",
@@ -453,7 +526,15 @@
     "by": "作者",
     "chooseFolder": "选择文件夹:",
     "createNewFolder": "创建新文件夹",
-    "checkpointBadge": "大模型"
+    "checkpointBadge": "大模型",
+    "earlyAccessPaid": "抢先体验（付费）",
+    "paidModel": "付费模式",
+    "earlyAccessVersion": "抢先体验版",
+    "paidVersionTitle": "CivitAI 上的付费/Buzz-Gated 版本",
+    "paidVersionDesc": "此版本需要解锁 CivitAI 并在“设置”中添加 CivitAI API 密钥。如果没有付费访问，Colab/Kaggle 无法下载。",
+    "switchToFreeVersion": "切换到免费版本",
+    "size": "尺寸：",
+    "sortRelevance": "关联"
   },
   "projects": {
     "title": "项目和资产保险库",
@@ -521,7 +602,9 @@
     "delete": "删除",
     "change": "改变",
     "clearAll": "全部清除",
-    "remove": "删除"
+    "remove": "删除",
+    "undo": "撤消",
+    "close": "关闭"
   },
   "safety": {
     "consoleTitle": "信任与安全审计控制台",
@@ -623,7 +706,9 @@
     "realisticText": "真实文本",
     "detailedVlm": "详细 (VLM)",
     "weightGuideTitle": "快速体重造型指南",
-    "weightGuide": "体重指南"
+    "weightGuide": "体重指南",
+    "toRealistic": "务实",
+    "toAnime": "前往动漫"
   },
   "app": {
     "bannerText": "更多基础模型和高级视频套件即将推出！敬请期待。"
@@ -662,5 +747,121 @@
     "offlineError": "连接到互联网即可下载该语言。",
     "popular": "热门",
     "allLanguages": "所有语言"
+  },
+  "basicMode": {
+    "modelTagline": {
+      "basic-realvis-xl": "自然的偷拍摄影和灯光",
+      "basic-juggernaut-xl": "丰富的电影照片和场景",
+      "basic-epicrealism-xl": "清晰的相机清晰度和原始纹理",
+      "basic-cyberrealistic-xl": "干净的肖像和平衡的肤色",
+      "basic-helloworld-xl": "多功能的全球和编辑摄影",
+      "basic-nova-anime": "明亮、明快的现代动漫艺术",
+      "basic-wai-illustrious": "全方位干净的动漫人物",
+      "basic-hassaku-xl": "富有表现力的面孔和柔和的阴影",
+      "basic-plant-milk": "梦幻柔和、大气的动漫",
+      "basic-janku": "丰富的绘画细节和深度",
+      "basic-realcartoon-xl": "富有表现力的现代 2D 卡通外观",
+      "basic-cheyenne": "大胆的图画小说和漫画艺术",
+      "basic-starlight-animated": "魔法故事书和动画电影",
+      "basic-cute-cartoon": "经典迷人的动画角色",
+      "basic-cartoon-xl": "充满活力的干净线条经典卡通",
+      "basic-dynavision-xl": "充满活力的风格化 3D 和皮克斯氛围",
+      "basic-samaritan-3d": "富有表现力的 3D 动画电影外观",
+      "basic-protovision-xl": "高保真电影 CGI 渲染",
+      "basic-albedobase-xl": "丰富的工作室灯光和雕塑般的 3D",
+      "basic-faetastic-3d": "异想天开的奇幻 3D 和发光艺术"
+    },
+    "styleLabel": {
+      "real-candid": "偷拍照片",
+      "real-cinematic": "电影剧照",
+      "real-analog": "复古电影",
+      "real-golden": "黄金时段",
+      "real-skin": "极致肌肤细节",
+      "anime-screencap": "电视动画框架",
+      "anime-watercolor": "柔和的水彩",
+      "anime-fantasy": "多彩幻想",
+      "anime-semireal": "半真实虹",
+      "anime-painterly": "丰富的插图",
+      "cartoon-ghibli": "手绘膜",
+      "cartoon-storybook": "图画书",
+      "cartoon-comic": "漫画书",
+      "cartoon-vector": "干净的矢量",
+      "cartoon-pixel": "像素艺术",
+      "3d-render": "抛光 3D 渲染",
+      "3d-movie": "3D Animated 电影",
+      "3d-hyper": "电影CGI",
+      "3d-diorama": "微型世界",
+      "3d-retro": "复古3D游戏"
+    },
+    "styleTagline": {
+      "real-candid": "自然的未经编辑的相机外观",
+      "real-cinematic": "戏剧性的电影灯光和取景",
+      "real-analog": "温暖的 35mm 模拟胶片颗粒",
+      "real-golden": "温暖的夕阳阳光和光芒",
+      "real-skin": "逼真的毛孔和特写清晰度",
+      "anime-screencap": "清晰的动画剧集截图外观",
+      "anime-watercolor": "细腻的粉彩墨水和浅色水洗",
+      "anime-fantasy": "充满活力的发光线条和幻想调色板",
+      "anime-semireal": "精美2.5D插画动漫",
+      "anime-painterly": "深层阴影和戏剧性灯光",
+      "cartoon-ghibli": "温暖的吉卜力动画艺术",
+      "cartoon-storybook": "柔软的儿童故事书插画",
+      "cartoon-comic": "大胆的墨水漫画书艺术作品",
+      "cartoon-vector": "平面现代图解说明",
+      "cartoon-pixel": "清晰的复古游戏精灵图稿",
+      "3d-render": "流畅的工作室 CGI 材质和灯光",
+      "3d-movie": "富有表现力的动画电影角色",
+      "3d-hyper": "超详细的戏剧性 3D 现实主义",
+      "3d-diorama": "可爱的等距 3D 立体模型场景",
+      "3d-retro": "经典怀旧低聚控制台外观"
+    },
+    "cat": {
+      "realistic": "现实",
+      "anime": "动漫",
+      "cartoon": "卡通",
+      "3d": "3D"
+    },
+    "catDesc": {
+      "realistic": "逼真的照片和肖像",
+      "anime": "清晰的动漫、漫画和插图",
+      "cartoon": "2D 卡通、漫画和故事书",
+      "3d": "皮克斯风格的 3D、CGI 和风格化渲染"
+    },
+    "step1Title": "1. 选择一个类别并查看",
+    "badge": "基本模式",
+    "step2Title": "2. 选择风格",
+    "step2Subtitle": "可选 — 选择 1 种相配的风格，或保持自然风格。",
+    "clearStyle": "清除",
+    "styleNatural": "自然",
+    "styleNaturalDesc": "干净的默认外观，没有额外的样式",
+    "step3Title": "3. 图像形状",
+    "step3Subtitle": "选择纵向、方形或横向 — 自动调整清晰的高清清晰度。",
+    "hdQualityAuto": "高清质量提升和抗失真设置自动锁定。",
+    "autoFaceFixLabel": "自动面部修复（可选）",
+    "autoFaceFixHint": "最适合脸部较小的全身拍摄。对于特写镜头请关闭以避免失真。",
+    "describeImage": "描述你的形象",
+    "fromPhoto": "从照片",
+    "thingsToAvoid": "应避免的事情（可选）",
+    "thingsToAvoidPlaceholder": "可选 — 例如眼镜、帽子、深色背景..."
+  },
+  "modeSelector": {
+    "title": "选择您的工作室模式",
+    "subtitle": "选择最适合您的体验。您可以随时在“设置”中切换。",
+    "recommended": "推荐",
+    "basicTitle": "基本模式",
+    "basicDesc": "简单、指导性的创作，零技术术语——只需选择一个类别、风格并描述您的想法。",
+    "basicBullet1": "精选现实、动漫、卡通和 3D 的最佳模型",
+    "basicBullet2": "一键兼容样式，具有自动细节抛光功能",
+    "basicBullet3": "内置预调高清质量和无失真设置",
+    "fullControl": "完全控制",
+    "proTitle": "专业模式",
+    "proDesc": "为需要每个旋钮、模型和工作流程的经验丰富的创作者提供完整的工作室功能。",
+    "proBullet1": "完整的 CivitAI 模型浏览器、自定义 LoRA 堆栈和嵌入",
+    "proBullet2": "ControlNet、Img2Img、自定义采样器、CFG、步骤和雇用修复",
+    "proBullet3": "每个模型自定义保存的预设和提示权重工具",
+    "nextTourBasic": "接下来：针对基本模式量身定制的快速互动导览。",
+    "nextTourPro": "接下来：专为专业模式量身定制的快速互动导览。",
+    "continueBasic": "继续基本模式",
+    "continuePro": "继续专业模式"
   }
 }

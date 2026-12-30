@@ -396,24 +396,25 @@ function SettingsPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
           <div>
             <div className="text-[13px] font-medium flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-              <span>Studio Experience Mode</span>
+              <span>{t('settings.studioMode', 'Studio Experience Mode')}</span>
               <span
-                className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                  studioMode === 'basic'
-                    ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                    : 'bg-purple-500/15 text-purple-300 border border-purple-500/30'
-                }`}
+                className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border"
+                style={{
+                  background: 'color-mix(in srgb, var(--accent) 14%, transparent)',
+                  borderColor: 'color-mix(in srgb, var(--accent) 32%, transparent)',
+                  color: 'var(--accent)',
+                }}
               >
-                {studioMode === 'basic' ? 'Basic' : 'Pro'}
+                {studioMode === 'basic' ? t('settings.modeBasic', 'Basic') : t('settings.modePro', 'Pro')}
               </span>
             </div>
             <div className="text-[11px] mt-0.5" style={{ color: 'var(--text-tertiary)' }}>
               {studioMode === 'basic'
-                ? 'Guided mode with curated models, 1-click styles, and auto-tuned HD quality.'
-                : 'Full control over CivitAI models, LoRA stacks, ControlNet, and advanced parameters.'}
+                ? t('settings.modeBasicDesc', 'Guided mode with curated models, 1-click styles, and auto-tuned HD quality.')
+                : t('settings.modeProDesc', 'Full control over CivitAI models, LoRA stacks, ControlNet, and advanced parameters.')}
             </div>
           </div>
-          <div className="inline-flex rounded-xl p-1 border self-start sm:self-auto shrink-0" style={{ background: 'var(--surface-0)', borderColor: 'var(--border-subtle)' }}>
+          <div className="inline-flex rounded-xl p-1 border self-start sm:self-auto shrink-0" style={{ background: 'var(--surface-0)', borderColor: 'var(--border-default)' }}>
             <button
               type="button"
               onClick={() => {
@@ -422,13 +423,14 @@ function SettingsPage() {
                   if (!hasSeenBasicTour) setActiveTab('generate');
                 }
               }}
-              className={`px-3.5 py-1.5 rounded-lg text-[12px] font-semibold transition-all cursor-pointer ${
+              className="px-3.5 py-1.5 rounded-lg text-[12px] font-semibold transition-all cursor-pointer"
+              style={
                 studioMode === 'basic'
-                  ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-              }`}
+                  ? { background: 'var(--accent)', color: '#ffffff' }
+                  : { background: 'transparent', color: 'var(--text-secondary)' }
+              }
             >
-              Basic
+              {t('settings.modeBasic', 'Basic')}
             </button>
             <button
               type="button"
@@ -438,13 +440,14 @@ function SettingsPage() {
                   if (!hasSeenProTour) setActiveTab('generate');
                 }
               }}
-              className={`px-3.5 py-1.5 rounded-lg text-[12px] font-semibold transition-all cursor-pointer ${
+              className="px-3.5 py-1.5 rounded-lg text-[12px] font-semibold transition-all cursor-pointer"
+              style={
                 studioMode === 'pro'
-                  ? 'bg-purple-600 text-white shadow-sm'
-                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-              }`}
+                  ? { background: 'var(--accent)', color: '#ffffff' }
+                  : { background: 'transparent', color: 'var(--text-secondary)' }
+              }
             >
-              Pro
+              {t('settings.modePro', 'Pro')}
             </button>
           </div>
         </div>
@@ -586,7 +589,7 @@ function SettingsPage() {
             className="btn btn-secondary w-full text-[12px] py-2 cursor-pointer transition-colors hover:bg-white/10"
           >
             {studioMode === 'basic'
-              ? 'Start Basic Mode Tour'
+              ? t('settings.startBasicTour', 'Start Basic Mode Tour')
               : t('settings.startTour', 'Start Interactive Tour')}
           </button>
         </div>

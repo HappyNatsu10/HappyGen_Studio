@@ -88,7 +88,19 @@
     "autoFaceFix": "Tự động phát hiện khuôn mặt",
     "autoFaceFixDesc": "Tự động sử dụng ADetailer (đối với cách điệu) hoặc GFPGAN (đối với thực tế) nếu phát hiện thấy một khuôn mặt trong lời nhắc của bạn. Trả về cả ảnh gốc và ảnh cố định.",
     "scheduleAutomatic": "tự động",
-    "scheduleExponential": "hàm mũ"
+    "scheduleExponential": "hàm mũ",
+    "savedPreset": "Đã lưu",
+    "presetSavedBadge": "Đã lưu",
+    "presetCreatorBadge": "Người sáng tạo đề xuất",
+    "presetStandardBadge": "Tiêu chuẩn",
+    "presetModifiedBadge": "Đã sửa đổi",
+    "creatorRecommended": "Người sáng tạo đề xuất",
+    "standardPreset": "Tiêu chuẩn",
+    "modelPresetsHint": "Chọn cài đặt trước bên dưới hoặc lưu cài đặt hiện tại của bạn cho kiểu máy này.",
+    "saveCurrentTooltip": "Lưu Bộ lấy mẫu, Lịch trình, Các bước hiện tại và CFG cho mô hình này",
+    "updateSaved": "Cập nhật đã lưu",
+    "saveSettings": "Lưu hiện tại",
+    "deleteSavedPreset": "Xóa giá trị đặt trước đã lưu"
   },
   "settings": {
     "title": "Cài đặt",
@@ -131,7 +143,13 @@
     "notifications": "Thông báo và âm thanh trên màn hình",
     "notificationsActive": "Cảnh báo hệ thống và chuông âm thanh được bật để hoàn tất quá trình tạo",
     "notificationsBlocked": "Bị chặn bởi quyền của trình duyệt. Cho phép thông báo trong cài đặt trang web.",
-    "notificationsEnableDesc": "Nhận thông báo trên máy tính xách tay của bạn khi các thế hệ kết thúc"
+    "notificationsEnableDesc": "Nhận thông báo trên máy tính xách tay của bạn khi các thế hệ kết thúc",
+    "studioMode": "Chế độ trải nghiệm Studio",
+    "modeBasic": "Cơ bản",
+    "modePro": "chuyên nghiệp",
+    "modeBasicDesc": "Chế độ có hướng dẫn với các mô hình được tuyển chọn, kiểu chỉ bằng 1 cú nhấp chuột và chất lượng HD được tự động điều chỉnh.",
+    "modeProDesc": "Toàn quyền kiểm soát các mô hình CivitAI, ngăn xếp LoRA, ControlNet và các tham số nâng cao.",
+    "startBasicTour": "Bắt đầu tham quan chế độ cơ bản"
   },
   "updates": {
     "badgeUpdated": "Đã cập nhật thành công",
@@ -173,7 +191,12 @@
     "f3": "Studio nhắc nhở nâng cao với các cài đặt trước kiểu và dấu nhắc âm",
     "fix1": "Đã giải quyết vấn đề lưu thư viện Android tạo ra các tệp màu đen trống",
     "fix2": "Quyền thông báo được tối ưu hóa trên Android 13+",
-    "fix3": "Đã xóa cửa sổ bật lên trên web để đảm bảo xác thực WebView trên thiết bị di động liền mạch"
+    "fix3": "Đã xóa cửa sổ bật lên trên web để đảm bảo xác thực WebView trên thiết bị di động liền mạch",
+    "badgeLaunched": "Đã khởi chạy trình cài đặt",
+    "badgeDownloaded": "Đã tải xuống trình cài đặt",
+    "confirmPrompt": "Bạn có muốn tải xuống và cài đặt bản cập nhật này ngay bây giờ không?",
+    "notNow": "Không phải bây giờ",
+    "updateNow": "Cập nhật ngay"
   },
   "modes": {
     "create": "Tạo hình ảnh",
@@ -235,7 +258,54 @@
     },
     "next": "Tiếp theo",
     "prev": "trước đó",
-    "done": "Xong"
+    "done": "Xong",
+    "basic": {
+      "step1": {
+        "title": "1. Kết nối GPU của bạn",
+        "desc": "Kết nối với GPU cục bộ của bạn hoặc đám mây Google Colab / Kaggle miễn phí GPU tại đây trước khi tạo hình ảnh."
+      },
+      "step2": {
+        "title": "2. Chọn danh mục và xem",
+        "desc": "Chọn Thực tế, Anime, Hoạt hình hoặc 3D — mỗi loại có 5 giao diện được chọn lọc kỹ lưỡng, không bị biến dạng, sẵn sàng hoạt động."
+      },
+      "step3": {
+        "title": "3. Thêm kiểu tùy chọn",
+        "desc": "Sau khi chọn kiểu dáng, bạn có thể tùy ý chọn 1 Kiểu phù hợp — chất lượng và chi tiết được điều chỉnh tự động."
+      },
+      "step4": {
+        "title": "4. Mô tả hình ảnh của bạn",
+        "desc": "Nhập những gì bạn muốn thấy bằng những từ đơn giản, cùng với những điều tùy chọn cần tránh nếu có nội dung nào đó bạn muốn bỏ qua."
+      },
+      "step5": {
+        "title": "5. Chọn hình dạng & sơn bóng tùy chọn",
+        "desc": "Chọn Chân dung, Hình vuông hoặc Phong cảnh. Độ sắc nét độ phân giải cao luôn được BẬT tự động và tính năng Tự động sửa khuôn mặt là tùy chọn cho ảnh toàn thân."
+      },
+      "step6": {
+        "title": "6. Tạo hình ảnh của bạn!",
+        "desc": "Nhấp vào Tạo và HappyGen Studio tự động xử lý tất cả các cài đặt kỹ thuật. Bạn có thể chuyển sang Chế độ chuyên nghiệp bất cứ lúc nào trong Cài đặt!"
+      },
+      "step7": {
+        "title": "7. Phòng trưng bày của bạn",
+        "desc": "Mọi hình ảnh bạn tạo sẽ được lưu tự động ở đây. Tận hưởng Chế độ Cơ bản!"
+      }
+    },
+    "pro": {
+      "step2": {
+        "title": "Điểm kiểm tra, LoRAs & Phần nhúng",
+        "desc": "Duyệt qua hàng nghìn điểm kiểm tra CivitAI, xếp chồng LoRAs tùy chỉnh với các trọng số riêng lẻ và thêm các phần nhúng."
+      },
+      "step3": {
+        "title": "Nhắc nhở, Trọng lượng & Bộ chuyển đổi",
+        "desc": "Viết lời nhắc chi tiết, sử dụng Image-to-Prompt, áp dụng trọng số Compel hoặc chuyển đổi giữa phong cách Thực tế và Anime chỉ bằng 1 cú nhấp chuột."
+      },
+      "step4": {
+        "title": "Điều chỉnh nâng cao & cài đặt trước đã lưu",
+        "desc": "Tinh chỉnh Trình lấy mẫu, Lịch trình, Các bước, Tỷ lệ CFG, độ phân giải tùy chỉnh và lưu các cài đặt trước cho mỗi kiểu máy tại đây."
+      },
+      "step5": {
+        "desc": "Nhấn vào đây để mang trí tưởng tượng của bạn vào cuộc sống! Bạn có thể chuyển về Chế độ cơ bản bất cứ lúc nào trong Cài đặt."
+      }
+    }
   },
   "docs": {
     "header": {
@@ -322,7 +392,10 @@
     "cloudUrl": "Colab / Kaggle Đường hầm URL",
     "openKaggle": "Mở sổ ghi chép Kaggle (Miễn phí GPU)",
     "civitaiKey": "CivitAI API Key (Bắt buộc đối với một số kiểu máy)",
-    "civitaiDesc": "Nhận chìa khóa API của bạn từ"
+    "civitaiDesc": "Nhận chìa khóa API của bạn từ",
+    "hfToken": "Mã thông báo HuggingFace (Tùy chọn - dành cho các mẫu có kiểm soát như Krea 2 / Flux)",
+    "hfDesc": "Tạo mã thông báo Đọc tại",
+    "hfDescSuffix": "và chấp nhận giấy phép người mẫu trên HuggingFace."
   },
   "auth": {
     "fillAll": "Vui lòng điền vào tất cả các trường bắt buộc.",
@@ -453,7 +526,15 @@
     "by": "bởi",
     "chooseFolder": "Chọn một thư mục:",
     "createNewFolder": "Tạo thư mục mới",
-    "checkpointBadge": "Điểm kiểm tra"
+    "checkpointBadge": "Điểm kiểm tra",
+    "earlyAccessPaid": "Truy cập sớm (trả phí)",
+    "paidModel": "Mô hình trả phí",
+    "earlyAccessVersion": "Phiên bản truy cập sớm",
+    "paidVersionTitle": "Phiên bản trả phí / Buzz-Gated trên CivitAI",
+    "paidVersionDesc": "Phiên bản này yêu cầu mở khóa trên CivitAI và thêm khóa CivitAI API của bạn trong Cài đặt. Nếu không có quyền truy cập trả phí, Colab/Kaggle không thể tải xuống.",
+    "switchToFreeVersion": "Chuyển sang phiên bản miễn phí",
+    "size": "Kích cỡ:",
+    "sortRelevance": "Mức độ liên quan"
   },
   "projects": {
     "deleteAssetTitle": "Xóa nội dung",
@@ -520,7 +601,9 @@
     "usePrompt": "Sử dụng lời nhắc",
     "change": "Thay đổi",
     "clearAll": "Xóa tất cả",
-    "remove": "Xóa"
+    "remove": "Xóa",
+    "undo": "Hoàn tác",
+    "close": "Đóng"
   },
   "safety": {
     "consoleTitle": "Bảng điều khiển kiểm tra độ tin cậy và an toàn",
@@ -622,7 +705,9 @@
     "realisticText": "văn bản thực tế",
     "detailedVlm": "Chi tiết (VLM)",
     "weightGuideTitle": "Hướng dẫn tạo kiểu tăng cân nhanh chóng",
-    "weightGuide": "Hướng dẫn cân nặng"
+    "weightGuide": "Hướng dẫn cân nặng",
+    "toRealistic": "Để thực tế",
+    "toAnime": "đến phim hoạt hình"
   },
   "app": {
     "bannerText": "Sắp có thêm nhiều mẫu cơ bản và Bộ Video nâng cao! Hãy theo dõi."
@@ -661,5 +746,121 @@
     "offlineError": "Kết nối internet một lần để tải xuống ngôn ngữ này.",
     "popular": "phổ biến",
     "allLanguages": "Tất cả ngôn ngữ"
+  },
+  "basicMode": {
+    "modelTagline": {
+      "basic-realvis-xl": "Chụp ảnh và ánh sáng tự nhiên",
+      "basic-juggernaut-xl": "Hình ảnh và cảnh phim phong phú",
+      "basic-epicrealism-xl": "Độ rõ nét của máy ảnh và kết cấu thô",
+      "basic-cyberrealistic-xl": "Chân dung rõ ràng và tông màu da cân bằng",
+      "basic-helloworld-xl": "Chụp ảnh biên tập và toàn cầu đa năng",
+      "basic-nova-anime": "Nghệ thuật anime hiện đại tươi sáng, sắc nét",
+      "basic-wai-illustrious": "Anime nhân vật sạch sẽ toàn diện",
+      "basic-hassaku-xl": "Khuôn mặt biểu cảm và bóng mềm mại",
+      "basic-plant-milk": "Anime màu phấn mơ màng và không khí",
+      "basic-janku": "Chi tiết và chiều sâu hội họa phong phú",
+      "basic-realcartoon-xl": "Giao diện hoạt hình 2D hiện đại đầy biểu cảm",
+      "basic-cheyenne": "Tiểu thuyết đồ họa táo bạo và nghệ thuật truyện tranh",
+      "basic-starlight-animated": "Truyện cổ tích và phim hoạt hình",
+      "basic-cute-cartoon": "Nhân vật hoạt hình quyến rũ cổ điển",
+      "basic-cartoon-xl": "Phim hoạt hình cổ điển có đường nét rõ ràng sống động",
+      "basic-dynavision-xl": "Cảm giác 3D & Pixar cách điệu sống động",
+      "basic-samaritan-3d": "Giao diện phim hoạt hình 3D biểu cảm",
+      "basic-protovision-xl": "Kết xuất CGI điện ảnh có độ trung thực cao",
+      "basic-albedobase-xl": "Ánh sáng studio phong phú và tác phẩm điêu khắc 3D",
+      "basic-faetastic-3d": "Hình ảnh 3D kỳ ảo và nghệ thuật phát sáng"
+    },
+    "styleLabel": {
+      "real-candid": "Ảnh thẳng thắn",
+      "real-cinematic": "phim tĩnh",
+      "real-analog": "Phim cổ điển",
+      "real-golden": "Giờ vàng",
+      "real-skin": "Chi tiết da siêu",
+      "anime-screencap": "Khung phim hoạt hình truyền hình",
+      "anime-watercolor": "Màu nước mềm",
+      "anime-fantasy": "Ảo mộng đầy màu sắc",
+      "anime-semireal": "Niji bán thực",
+      "anime-painterly": "Minh họa phong phú",
+      "cartoon-ghibli": "phim vẽ tay",
+      "cartoon-storybook": "Sách ảnh",
+      "cartoon-comic": "truyện tranh",
+      "cartoon-vector": "Vector sạch",
+      "cartoon-pixel": "Nghệ thuật điểm ảnh",
+      "3d-render": "Kết xuất 3D được đánh bóng",
+      "3d-movie": "Phim 3D Animated",
+      "3d-hyper": "CGI điện ảnh",
+      "3d-diorama": "Thế giới thu nhỏ",
+      "3d-retro": "Trò chơi 3D cổ điển"
+    },
+    "styleTagline": {
+      "real-candid": "Giao diện máy ảnh tự nhiên chưa chỉnh sửa",
+      "real-cinematic": "Ánh sáng và khung hình rạp chiếu phim ấn tượng",
+      "real-analog": "Hạt phim analog 35mm ấm áp",
+      "real-golden": "Ánh nắng hoàng hôn ấm áp và rực rỡ",
+      "real-skin": "Lỗ chân lông sống động như thật và độ rõ nét cận cảnh",
+      "anime-screencap": "Giao diện ảnh chụp màn hình tập anime sắc nét",
+      "anime-watercolor": "Mực pastel tinh tế & rửa nhẹ",
+      "anime-fantasy": "Đường nét rực rỡ & bảng màu huyền ảo",
+      "anime-semireal": "Anime minh họa 2.5D được đánh bóng",
+      "anime-painterly": "Bóng sâu và ánh sáng ấn tượng",
+      "cartoon-ghibli": "Nghệ thuật hoạt hình ấm áp lấy cảm hứng từ Ghibli",
+      "cartoon-storybook": "Minh họa truyện thiếu nhi nhẹ nhàng",
+      "cartoon-comic": "Tác phẩm truyện tranh in đậm",
+      "cartoon-vector": "Minh họa đồ họa hiện đại phẳng",
+      "cartoon-pixel": "Tác phẩm nghệ thuật sprite trò chơi cổ điển sắc nét",
+      "3d-render": "Chất liệu và ánh sáng CGI trong studio mượt mà",
+      "3d-movie": "Nhân vật phim hoạt hình biểu cảm",
+      "3d-hyper": "Chủ nghĩa hiện thực 3D ấn tượng cực kỳ chi tiết",
+      "3d-diorama": "Cảnh diorama 3D đẳng cự dễ thương",
+      "3d-retro": "Giao diện điều khiển low-poly hoài cổ cổ điển"
+    },
+    "cat": {
+      "realistic": "Thực tế",
+      "anime": "Anime",
+      "cartoon": "phim hoạt hình",
+      "3d": "3D"
+    },
+    "catDesc": {
+      "realistic": "Hình ảnh và chân dung chân thực",
+      "anime": "Anime, manga & minh họa sắc nét",
+      "cartoon": "Phim hoạt hình, truyện tranh và truyện 2D",
+      "3d": "Kết xuất 3D, CGI và cách điệu theo phong cách Pixar"
+    },
+    "step1Title": "1. Chọn danh mục và xem",
+    "badge": "Chế độ cơ bản",
+    "step2Title": "2. Chọn kiểu",
+    "step2Subtitle": "Tùy chọn — chọn 1 kiểu phù hợp hoặc giữ kiểu Tự nhiên.",
+    "clearStyle": "Xóa",
+    "styleNatural": "tự nhiên",
+    "styleNaturalDesc": "Giao diện mặc định sạch sẽ không có kiểu dáng bổ sung",
+    "step3Title": "3. Hình dạng hình ảnh",
+    "step3Subtitle": "Chọn Chân dung, Hình vuông hoặc Phong cảnh — độ sắc nét HD sắc nét được điều chỉnh tự động.",
+    "hdQualityAuto": "Cài đặt tăng cường chất lượng HD và chống biến dạng sẽ tự động bị khóa.",
+    "autoFaceFixLabel": "Tự động sửa khuôn mặt (Tùy chọn)",
+    "autoFaceFixHint": "Tốt nhất để chụp ảnh toàn thân với khuôn mặt nhỏ. Để TẮT cho ảnh cận cảnh để tránh biến dạng.",
+    "describeImage": "Mô tả hình ảnh của bạn",
+    "fromPhoto": "Từ ảnh",
+    "thingsToAvoid": "Những điều cần tránh (Tùy chọn)",
+    "thingsToAvoidPlaceholder": "Tùy chọn - ví dụ: kính, mũ, nền tối..."
+  },
+  "modeSelector": {
+    "title": "Chọn Chế độ Studio của bạn",
+    "subtitle": "Hãy chọn trải nghiệm phù hợp nhất với bạn. Bạn có thể chuyển đổi bất cứ lúc nào trong Cài đặt.",
+    "recommended": "Được đề xuất",
+    "basicTitle": "Chế độ cơ bản",
+    "basicDesc": "Sáng tạo đơn giản, có hướng dẫn, không dùng thuật ngữ kỹ thuật — chỉ cần chọn danh mục, phong cách và mô tả ý tưởng của bạn.",
+    "basicBullet1": "Các mô hình tốt nhất được tuyển chọn cho Thực tế, Anime, Hoạt hình & 3D",
+    "basicBullet2": "Kiểu tương thích với 1 cú nhấp chuột với tính năng đánh bóng chi tiết tự động",
+    "basicBullet3": "Chất lượng HD được điều chỉnh trước và cài đặt không bị biến dạng được tích hợp sẵn",
+    "fullControl": "Kiểm soát hoàn toàn",
+    "proTitle": "Chế độ chuyên nghiệp",
+    "proDesc": "Sức mạnh phòng thu hoàn chỉnh dành cho những người sáng tạo có kinh nghiệm muốn có mọi núm, mô hình và quy trình làm việc.",
+    "proBullet1": "CivitAI Model Explorer đầy đủ, ngăn xếp LoRA tùy chỉnh & phần nhúng",
+    "proBullet2": "ControlNet, Img2Img, Trình lấy mẫu tùy chỉnh, CFG, Sửa lỗi các bước & thuê",
+    "proBullet3": "Các cài đặt trước đã lưu tùy chỉnh cho mỗi kiểu máy và các công cụ đo trọng lượng nhanh chóng",
+    "nextTourBasic": "Tiếp theo: chuyến tham quan tương tác nhanh được điều chỉnh theo Chế độ cơ bản.",
+    "nextTourPro": "Tiếp theo: chuyến tham quan tương tác nhanh được điều chỉnh phù hợp với Chế độ chuyên nghiệp.",
+    "continueBasic": "Tiếp tục với Chế độ cơ bản",
+    "continuePro": "Tiếp tục với Chế độ chuyên nghiệp"
   }
 }

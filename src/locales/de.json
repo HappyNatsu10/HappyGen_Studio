@@ -88,7 +88,19 @@
     "autoFaceFix": "Gesichtskorrektur automatisch erkennen",
     "autoFaceFixDesc": "Verwendet automatisch ADetailer (für stilisiert) oder GFPGAN (für realistisch), wenn in Ihrer Eingabeaufforderung ein Gesicht erkannt wird. Gibt sowohl Original- als auch fixierte Bilder zurück.",
     "scheduleAutomatic": "Automatisch",
-    "scheduleExponential": "Exponentiell"
+    "scheduleExponential": "Exponentiell",
+    "savedPreset": "Gespeichert",
+    "presetSavedBadge": "Gespeichert",
+    "presetCreatorBadge": "Vom Ersteller empfohlen",
+    "presetStandardBadge": "Standard",
+    "presetModifiedBadge": "Geändert",
+    "creatorRecommended": "Vom Ersteller empfohlen",
+    "standardPreset": "Standard",
+    "modelPresetsHint": "Wählen Sie unten eine Voreinstellung aus oder speichern Sie Ihre aktuellen Einstellungen für dieses Modell.",
+    "saveCurrentTooltip": "Speichern Sie den aktuellen Sampler, Zeitplan, Schritte und CFG für dieses Modell",
+    "updateSaved": "Update gespeichert",
+    "saveSettings": "Aktuelles speichern",
+    "deleteSavedPreset": "Gespeicherte Voreinstellung entfernen"
   },
   "settings": {
     "title": "Einstellungen",
@@ -131,7 +143,13 @@
     "notifications": "Desktop-Benachrichtigungen und Sound",
     "notificationsActive": "Systemwarnungen und akustische Signaltöne sind für den Abschluss der Generierung aktiviert",
     "notificationsBlocked": "Durch Browserberechtigungen blockiert. Erlauben Sie Benachrichtigungen in den Site-Einstellungen.",
-    "notificationsEnableDesc": "Erhalten Sie Benachrichtigungen auf Ihrem Laptop, wenn Generationen zu Ende sind"
+    "notificationsEnableDesc": "Erhalten Sie Benachrichtigungen auf Ihrem Laptop, wenn Generationen zu Ende sind",
+    "studioMode": "Studio-Erlebnismodus",
+    "modeBasic": "Einfach",
+    "modePro": "Profi",
+    "modeBasicDesc": "Geführter Modus mit kuratierten Modellen, 1-Klick-Stilen und automatisch abgestimmter HD-Qualität.",
+    "modeProDesc": "Volle Kontrolle über CivitAI-Modelle, LoRA-Stacks, ControlNet und erweiterte Parameter.",
+    "startBasicTour": "Starten Sie die Tour im Basismodus"
   },
   "updates": {
     "badgeUpdated": "Erfolgreich aktualisiert",
@@ -173,7 +191,12 @@
     "f3": "Erweitertes Prompt Studio mit Stilvoreinstellungen und negativem Prompt-Tresor",
     "fix1": "Das Problem beim Speichern der Android-Galerie, das zu leeren schwarzen Dateien führte, wurde behoben",
     "fix2": "Optimierte Benachrichtigungsberechtigungen auf Android 13+",
-    "fix3": "Web-Popups wurden entfernt, um eine nahtlose mobile WebView-Authentifizierung zu gewährleisten"
+    "fix3": "Web-Popups wurden entfernt, um eine nahtlose mobile WebView-Authentifizierung zu gewährleisten",
+    "badgeLaunched": "Installationsprogramm gestartet",
+    "badgeDownloaded": "Installationsprogramm heruntergeladen",
+    "confirmPrompt": "Möchten Sie dieses Update jetzt herunterladen und installieren?",
+    "notNow": "Nicht jetzt",
+    "updateNow": "Jetzt aktualisieren"
   },
   "modes": {
     "create": "Bild erstellen",
@@ -235,7 +258,54 @@
     },
     "next": "Als nächstes",
     "prev": "Zurück",
-    "done": "Fertig"
+    "done": "Fertig",
+    "basic": {
+      "step1": {
+        "title": "1. Verbinden Sie Ihr GPU",
+        "desc": "Stellen Sie hier eine Verbindung zu Ihrer lokalen GPU oder kostenlosen Google Colab / Kaggle Cloud GPU her, bevor Sie Bilder erstellen."
+      },
+      "step2": {
+        "title": "2. Wählen Sie eine Kategorie und schauen Sie nach",
+        "desc": "Wählen Sie „Realistisch“, „Anime“, „Cartoon“ oder „3D“ – jeweils stehen Ihnen 5 handverlesene, verzerrungsfreie Looks zur Verfügung."
+      },
+      "step3": {
+        "title": "3. Fügen Sie einen optionalen Stil hinzu",
+        "desc": "Nachdem Sie einen Look ausgewählt haben, wählen Sie optional einen passenden Stil aus – Qualität und Details werden automatisch angepasst."
+      },
+      "step4": {
+        "title": "4. Beschreiben Sie Ihr Bild",
+        "desc": "Geben Sie in einfachen Worten ein, was Sie sehen möchten, und fügen Sie optional „Zu vermeidende Dinge“ hinzu, wenn Sie etwas auslassen möchten."
+      },
+      "step5": {
+        "title": "5. Wählen Sie Form und optionale Politur",
+        "desc": "Wählen Sie Hochformat, Quadratisch oder Querformat. Die High-Definition-Schärfe ist immer automatisch aktiviert und die automatische Gesichtskorrektur ist für Ganzkörperfotos optional."
+      },
+      "step6": {
+        "title": "6. Erstellen Sie Ihr Bild!",
+        "desc": "Klicken Sie auf „Generieren“ und HappyGen Studio übernimmt alle technischen Einstellungen automatisch. Sie können jederzeit in den Einstellungen in den Pro-Modus wechseln!"
+      },
+      "step7": {
+        "title": "7. Ihre Galerie",
+        "desc": "Jedes von Ihnen erstellte Bild wird hier automatisch gespeichert. Viel Spaß im Basismodus!"
+      }
+    },
+    "pro": {
+      "step2": {
+        "title": "Kontrollpunkte, LoRAs und Einbettungen",
+        "desc": "Durchsuchen Sie Tausende von CivitAI-Prüfpunkten, stapeln Sie benutzerdefinierte LoRAs mit individuellen Gewichtungen und fügen Sie Einbettungen hinzu."
+      },
+      "step3": {
+        "title": "Eingabeaufforderung, Gewichte und Umrechner",
+        "desc": "Schreiben Sie detaillierte Eingabeaufforderungen, verwenden Sie Image-to-Prompt, wenden Sie Compel-Gewichte an oder konvertieren Sie mit einem Klick zwischen realistischen und Anime-Stilen."
+      },
+      "step4": {
+        "title": "Erweiterte Abstimmung und gespeicherte Voreinstellungen",
+        "desc": "Hier können Sie Sampler, Zeitplan, Schritte, CFG-Skalierung und benutzerdefinierte Auflösungen optimieren und modellspezifische Voreinstellungen speichern."
+      },
+      "step5": {
+        "desc": "Klicken Sie hier, um Ihre Fantasie zum Leben zu erwecken! Sie können jederzeit in den Einstellungen zurück zum Basismodus wechseln."
+      }
+    }
   },
   "docs": {
     "header": {
@@ -322,7 +392,10 @@
     "cloudUrl": "Colab / Kaggle Tunnel URL",
     "openKaggle": "Öffnen Sie das Kaggle-Notizbuch (kostenlos GPU)",
     "civitaiKey": "CivitAI API Schlüssel (für einige Modelle erforderlich)",
-    "civitaiDesc": "Holen Sie sich Ihren API-Schlüssel von Ihrem"
+    "civitaiDesc": "Holen Sie sich Ihren API-Schlüssel von Ihrem",
+    "hfToken": "HuggingFace-Token (optional – für geschlossene Modelle wie Krea 2 / Flux)",
+    "hfDesc": "Erstellen Sie ein Lesetoken unter",
+    "hfDescSuffix": "und akzeptieren Sie die Modelllizenz auf HuggingFace."
   },
   "auth": {
     "fillAll": "Bitte füllen Sie alle erforderlichen Felder aus.",
@@ -453,7 +526,15 @@
     "by": "von",
     "chooseFolder": "Wählen Sie einen Ordner:",
     "createNewFolder": "Neuen Ordner erstellen",
-    "checkpointBadge": "Kontrollpunkt"
+    "checkpointBadge": "Kontrollpunkt",
+    "earlyAccessPaid": "Early Access (kostenpflichtig)",
+    "paidModel": "Bezahltes Modell",
+    "earlyAccessVersion": "Early-Access-Version",
+    "paidVersionTitle": "Kostenpflichtige/Buzz-Gated-Version auf CivitAI",
+    "paidVersionDesc": "Diese Version erfordert das Entsperren auf CivitAI und das Hinzufügen Ihres CivitAI API-Schlüssels in den Einstellungen. Ohne kostenpflichtigen Zugang kann Colab/Kaggle es nicht herunterladen.",
+    "switchToFreeVersion": "Wechseln Sie zur kostenlosen Version",
+    "size": "Größe:",
+    "sortRelevance": "Relevanz"
   },
   "projects": {
     "deleteAssetTitle": "Asset löschen",
@@ -520,7 +601,9 @@
     "usePrompt": "Verwenden Sie „Eingabeaufforderung“.",
     "change": "Veränderung",
     "clearAll": "Alles löschen",
-    "remove": "Entfernen"
+    "remove": "Entfernen",
+    "undo": "Rückgängig machen",
+    "close": "Schließen"
   },
   "safety": {
     "consoleTitle": "Trust & Safety-Audit-Konsole",
@@ -622,7 +705,9 @@
     "realisticText": "Realistischer Text",
     "detailedVlm": "Detaillierte (VLM)",
     "weightGuideTitle": "Prompt-Gewichts-Styling-Guide",
-    "weightGuide": "Gewichtsratgeber"
+    "weightGuide": "Gewichtsratgeber",
+    "toRealistic": "Zu realistisch",
+    "toAnime": "Zum Anime"
   },
   "app": {
     "bannerText": "Weitere Basismodelle und die erweiterte Video Suite folgen in Kürze! Bleiben Sie dran."
@@ -661,5 +746,121 @@
     "offlineError": "Stellen Sie einmal eine Verbindung zum Internet her, um diese Sprache herunterzuladen.",
     "popular": "Beliebt",
     "allLanguages": "Alle Sprachen"
+  },
+  "basicMode": {
+    "modelTagline": {
+      "basic-realvis-xl": "Natürliche, ehrliche Fotografie und Beleuchtung",
+      "basic-juggernaut-xl": "Reichhaltige filmische Fotos und Szenen",
+      "basic-epicrealism-xl": "Gestochen scharfe Kameraklarheit und rohe Texturen",
+      "basic-cyberrealistic-xl": "Saubere Porträts und ausgewogene Hauttöne",
+      "basic-helloworld-xl": "Vielseitige globale und redaktionelle Fotografie",
+      "basic-nova-anime": "Helle, klare moderne Anime-Kunst",
+      "basic-wai-illustrious": "Rundum sauberer Charakter-Anime",
+      "basic-hassaku-xl": "Ausdrucksstarke Gesichter und sanfte Schattierungen",
+      "basic-plant-milk": "Verträumter Pastell- und stimmungsvoller Anime",
+      "basic-janku": "Reichhaltige malerische Details und Tiefe",
+      "basic-realcartoon-xl": "Ausdrucksstarker moderner 2D-Cartoon-Look",
+      "basic-cheyenne": "Mutige Graphic Novel und Comic-Kunst",
+      "basic-starlight-animated": "Zauberhaftes Bilderbuch und Animationsfilme",
+      "basic-cute-cartoon": "Klassische, charmante Zeichentrickfiguren",
+      "basic-cartoon-xl": "Lebhafte, klare, klassische Cartoons",
+      "basic-dynavision-xl": "Lebhafte, stilisierte 3D- und Pixar-Vibes",
+      "basic-samaritan-3d": "Ausdrucksstarker 3D-Animationsfilm-Look",
+      "basic-protovision-xl": "High-Fidelity-Kino-CGI-Renderings",
+      "basic-albedobase-xl": "Reichhaltige Studiobeleuchtung und skulpturales 3D",
+      "basic-faetastic-3d": "Skurrile Fantasy-3D- und leuchtende Kunst"
+    },
+    "styleLabel": {
+      "real-candid": "Offenes Foto",
+      "real-cinematic": "Filmstill",
+      "real-analog": "Vintage-Film",
+      "real-golden": "Goldene Stunde",
+      "real-skin": "Ultra-Hautdetails",
+      "anime-screencap": "TV-Anime-Rahmen",
+      "anime-watercolor": "Weiches Aquarell",
+      "anime-fantasy": "Bunte Fantasie",
+      "anime-semireal": "Halbrealer Niji",
+      "anime-painterly": "Reichhaltige Illustration",
+      "cartoon-ghibli": "Handbemalter Film",
+      "cartoon-storybook": "Bilderbuch",
+      "cartoon-comic": "Comic-Buch",
+      "cartoon-vector": "Sauberer Vektor",
+      "cartoon-pixel": "Pixelkunst",
+      "3d-render": "Poliertes 3D-Rendering",
+      "3d-movie": "3D-Animated-Film",
+      "3d-hyper": "Filmisches CGI",
+      "3d-diorama": "Miniaturwelt",
+      "3d-retro": "Retro-3D-Spiel"
+    },
+    "styleTagline": {
+      "real-candid": "Natürlicher, unbearbeiteter Kamera-Look",
+      "real-cinematic": "Dramatische Kinobeleuchtung und Bildausschnitt",
+      "real-analog": "Warme analoge 35-mm-Filmkörnung",
+      "real-golden": "Warmes Sonnenlicht und Glanz bei Sonnenuntergang",
+      "real-skin": "Lebensechte Poren und Klarheit aus nächster Nähe",
+      "anime-screencap": "Gestochen scharfer Screenshot-Look einer Anime-Episode",
+      "anime-watercolor": "Zarte Pastelltinte und leichte Waschung",
+      "anime-fantasy": "Lebendige, leuchtende Linien und Fantasiepalette",
+      "anime-semireal": "Polierter illustrierter 2,5D-Anime",
+      "anime-painterly": "Tiefe Schattierung und dramatische Beleuchtung",
+      "cartoon-ghibli": "Warme, von Ghibli inspirierte Animationskunst",
+      "cartoon-storybook": "Sanfte Bilderbuchillustration für Kinder",
+      "cartoon-comic": "Auffälliges Comic-Kunstwerk mit Tinte",
+      "cartoon-vector": "Flache moderne grafische Illustration",
+      "cartoon-pixel": "Gestochen scharfe Retro-Spiel-Sprite-Grafik",
+      "3d-render": "Glatte Studio-CGI-Materialien und Beleuchtung",
+      "3d-movie": "Ausdrucksstarke Zeichentrickfilmfiguren",
+      "3d-hyper": "Extrem detaillierter, dramatischer 3D-Realismus",
+      "3d-diorama": "Niedliche isometrische 3D-Dioramaszenen",
+      "3d-retro": "Klassischer nostalgischer Low-Poly-Konsolen-Look"
+    },
+    "cat": {
+      "realistic": "Realistisch",
+      "anime": "Anime",
+      "cartoon": "Cartoon",
+      "3d": "3D"
+    },
+    "catDesc": {
+      "realistic": "Lebensechte Fotos und Porträts",
+      "anime": "Knackiger Anime, Manga und Illustrationen",
+      "cartoon": "2D-Cartoons, Comics und Bilderbücher",
+      "3d": "3D, CGI und stilisierte Renderings im Pixar-Stil"
+    },
+    "step1Title": "1. Wählen Sie eine Kategorie und schauen Sie nach",
+    "badge": "Basismodus",
+    "step2Title": "2. Wählen Sie einen Stil",
+    "step2Subtitle": "Optional – wählen Sie einen passenden Stil oder behalten Sie den Stil „Natürlich“.",
+    "clearStyle": "Klar",
+    "styleNatural": "Natürlich",
+    "styleNaturalDesc": "Sauberer Standard-Look ohne zusätzlichen Stil",
+    "step3Title": "3. Bildform",
+    "step3Subtitle": "Wählen Sie Hochformat, Quadratisch oder Querformat – die gestochen scharfe HD-Schärfe wird automatisch angepasst.",
+    "hdQualityAuto": "Die Einstellungen für HD Quality Boost und Anti-Verzerrung werden automatisch aktiviert.",
+    "autoFaceFixLabel": "Automatische Gesichtskorrektur (optional)",
+    "autoFaceFixHint": "Am besten geeignet für Ganzkörperaufnahmen mit kleinen Gesichtern. Lassen Sie die Einstellung bei Nahaufnahmen AUS, um Verzerrungen zu vermeiden.",
+    "describeImage": "Beschreiben Sie Ihr Bild",
+    "fromPhoto": "Vom Foto",
+    "thingsToAvoid": "Zu vermeidende Dinge (optional)",
+    "thingsToAvoidPlaceholder": "Optional – z.B. Brillen, Hüte, dunkler Hintergrund..."
+  },
+  "modeSelector": {
+    "title": "Wählen Sie Ihren Studiomodus",
+    "subtitle": "Wählen Sie das Erlebnis, das am besten zu Ihnen passt. Sie können jederzeit in den Einstellungen wechseln.",
+    "recommended": "Empfohlen",
+    "basicTitle": "Basismodus",
+    "basicDesc": "Einfache, geführte Erstellung ohne Fachjargon – wählen Sie einfach eine Kategorie und einen Stil aus und beschreiben Sie Ihre Idee.",
+    "basicBullet1": "Kuratierte beste Modelle für realistisch, Anime, Cartoon und 3D",
+    "basicBullet2": "1-Klick-kompatible Styles mit automatischer Detailpolitur",
+    "basicBullet3": "Voreingestellte HD-Qualität und verzerrungsfreie Einstellungen integriert",
+    "fullControl": "Volle Kontrolle",
+    "proTitle": "Pro-Modus",
+    "proDesc": "Komplette Studioleistung für erfahrene Entwickler, die jeden Knopf, jedes Modell und jeden Workflow benötigen.",
+    "proBullet1": "Vollständiger CivitAI-Modell-Explorer, benutzerdefinierte LoRA-Stacks und Einbettungen",
+    "proBullet2": "ControlNet, Img2Img, benutzerdefinierte Sampler, CFG, Steps & Hires Fix",
+    "proBullet3": "Benutzerdefinierte gespeicherte Voreinstellungen pro Modell und sofortige Gewichtstools",
+    "nextTourBasic": "Als nächstes: eine kurze interaktive Tour, die auf den Basismodus zugeschnitten ist.",
+    "nextTourPro": "Als nächstes: eine kurze interaktive Tour, die auf den Pro-Modus zugeschnitten ist.",
+    "continueBasic": "Fahren Sie mit dem Basismodus fort",
+    "continuePro": "Fahren Sie mit dem Pro-Modus fort"
   }
 }

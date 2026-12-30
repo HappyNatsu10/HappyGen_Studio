@@ -88,7 +88,19 @@
     "autoFaceFix": "顔の自動修正 (Auto Face Fix)",
     "autoFaceFixDesc": "プロンプトに顔が検出された場合、ADetailerまたはGFPGANを自動的に適用します。",
     "scheduleAutomatic": "自動 (Automatic)",
-    "scheduleExponential": "指数 (Exponential)"
+    "scheduleExponential": "指数 (Exponential)",
+    "savedPreset": "保存されました",
+    "presetSavedBadge": "保存されました",
+    "presetCreatorBadge": "クリエイターのおすすめ",
+    "presetStandardBadge": "標準",
+    "presetModifiedBadge": "修正済み",
+    "creatorRecommended": "クリエイターのおすすめ",
+    "standardPreset": "標準",
+    "modelPresetsHint": "以下のプリセットを選択するか、このモデルの現在の設定を保存します。",
+    "saveCurrentTooltip": "このモデルの現在のサンプラー、スケジュール、ステップ、および CFG を保存します",
+    "updateSaved": "更新が保存されました",
+    "saveSettings": "現在の保存",
+    "deleteSavedPreset": "保存されたプリセットを削除する"
   },
   "settings": {
     "title": "設定",
@@ -131,7 +143,13 @@
     "notifications": "デスクトップ通知とサウンド",
     "notificationsActive": "生成完了時にシステム アラートとサウンド チャイムが有効になりました",
     "notificationsBlocked": "ブラウザの権限によりブロックされています。サイト設定で通知を許可します。",
-    "notificationsEnableDesc": "世代が終了するとラップトップでアラートを受信します"
+    "notificationsEnableDesc": "世代が終了するとラップトップでアラートを受信します",
+    "studioMode": "スタジオエクスペリエンスモード",
+    "modeBasic": "基本",
+    "modePro": "プロ",
+    "modeBasicDesc": "厳選されたモデル、ワンクリック スタイル、自動調整された HD 品質を備えたガイド付きモード。",
+    "modeProDesc": "CivitAI モデル、LoRA スタック、ControlNet、および高度なパラメーターを完全に制御します。",
+    "startBasicTour": "基本モードツアーを開始する"
   },
   "updates": {
     "badgeUpdated": "更新が完了しました",
@@ -173,7 +191,12 @@
     "f3": "スタイルプリセットとネガティブプロンプト保管庫付きの高機能プロンプトスタジオ",
     "fix1": "Android ギャラリー保存時に黒い空ファイルが生成される問題を修正",
     "fix2": "Android 13+ での通知権限の処理を最適化",
-    "fix3": "スムーズなモバイル WebView 認証を維持するためウェブポップアップを排除"
+    "fix3": "スムーズなモバイル WebView 認証を維持するためウェブポップアップを排除",
+    "badgeLaunched": "インストーラーの起動",
+    "badgeDownloaded": "インストーラーがダウンロードされました",
+    "confirmPrompt": "このアップデートを今すぐダウンロードしてインストールしますか?",
+    "notNow": "今ではありません",
+    "updateNow": "今すぐアップデート"
   },
   "modes": {
     "create": "画像を作成",
@@ -235,7 +258,54 @@
     },
     "next": "次へ",
     "prev": "前へ",
-    "done": "完了"
+    "done": "完了",
+    "basic": {
+      "step1": {
+        "title": "1. GPU を接続します",
+        "desc": "イメージを作成する前に、ここでローカル GPU または無料の Google Colab / Kaggle クラウド GPU に接続します。"
+      },
+      "step2": {
+        "title": "2. カテゴリを選択して見てください",
+        "desc": "リアル、アニメ、漫画、または 3D を選択します。それぞれに、厳選された 5 つの歪みのない外観が用意されています。"
+      },
+      "step3": {
+        "title": "3. オプションのスタイルを追加する",
+        "desc": "外観を選択した後、オプションで一致するスタイルを 1 つ選択します。品質と詳細は自動的に調整されます。"
+      },
+      "step4": {
+        "title": "4. 自分のイメージを説明する",
+        "desc": "表示したい内容を平易な言葉で入力し、省略したいものがある場合はオプションの「避けるべきこと」を入力します。"
+      },
+      "step5": {
+        "title": "5. 形状とオプションのポリッシュを選択します",
+        "desc": "ポートレート、スクエア、またはランドスケープを選択します。高解像度のシャープネスは常に自動的にオンになり、自動顔修正は全身写真の場合はオプションになります。"
+      },
+      "step6": {
+        "title": "6. イメージを作成してください!",
+        "desc": "「生成」をクリックすると、HappyGen Studio がすべての技術設定を自動的に処理します。設定でいつでもプロ モードに切り替えることができます。"
+      },
+      "step7": {
+        "title": "7. あなたのギャラリー",
+        "desc": "作成したすべての画像はここに自動的に保存されます。ベーシックモードを楽しんでください！"
+      }
+    },
+    "pro": {
+      "step2": {
+        "title": "チェックポイント、LoRAs、埋め込み",
+        "desc": "数千の CivitAI チェックポイントを参照し、カスタム LoRAs を個別の重みでスタックし、埋め込みを追加します。"
+      },
+      "step3": {
+        "title": "プロンプト、重み、コンバーター",
+        "desc": "詳細なプロンプトを作成し、Image-to-Prompt を使用し、Compel ウェイトを適用したり、リアル スタイルとアニメ スタイルの間で 1 クリックで変換したりできます。"
+      },
+      "step4": {
+        "title": "高度なチューニングと保存されたプリセット",
+        "desc": "ここでサンプラー、スケジュール、ステップ、CFG スケール、カスタム解像度を微調整し、モデルごとのプリセットを保存します。"
+      },
+      "step5": {
+        "desc": "ここをクリックしてあなたの想像力を現実にしましょう！ [設定]でいつでも基本モードに戻すことができます。"
+      }
+    }
   },
   "docs": {
     "header": {
@@ -322,7 +392,10 @@
     "cloudUrl": "Colab / Kaggle トンネル URL",
     "openKaggle": "Kaggle ノートブックを開く (無料 GPU)",
     "civitaiKey": "CivitAI API キー (一部のモデルに必要)",
-    "civitaiDesc": "から API キーを取得します。"
+    "civitaiDesc": "から API キーを取得します。",
+    "hfToken": "HuggingFace トークン (オプション — Krea 2 / Flux などのゲート付きモデルの場合)",
+    "hfDesc": "で読み取りトークンを作成します。",
+    "hfDescSuffix": "そして、HuggingFace でモデル ライセンスに同意します。"
   },
   "auth": {
     "fillAll": "必須項目をすべて入力してください。",
@@ -453,7 +526,15 @@
     "by": "by",
     "chooseFolder": "Choose a folder:",
     "createNewFolder": "Create new folder",
-    "checkpointBadge": "ベースモデル"
+    "checkpointBadge": "ベースモデル",
+    "earlyAccessPaid": "早期アクセス（有料）",
+    "paidModel": "有料モデル",
+    "earlyAccessVersion": "早期アクセス版",
+    "paidVersionTitle": "CivitAI の有料/バズゲート バージョン",
+    "paidVersionDesc": "このバージョンでは、CivitAI でロックを解除し、設定に CivitAI API キーを追加する必要があります。有料アクセスがないと、Colab/Kaggle はダウンロードできません。",
+    "switchToFreeVersion": "無料版に切り替える",
+    "size": "サイズ：",
+    "sortRelevance": "関連性"
   },
   "projects": {
     "title": "プロジェクトとアセット保管庫",
@@ -521,7 +602,9 @@
     "delete": "削除",
     "change": "変更",
     "clearAll": "すべてクリア",
-    "remove": "削除"
+    "remove": "削除",
+    "undo": "元に戻す",
+    "close": "閉じる"
   },
   "safety": {
     "consoleTitle": "Trust & Safety Audit Console",
@@ -623,7 +706,9 @@
     "realisticText": "リアルなテキスト",
     "detailedVlm": "詳細 (VLM)",
     "weightGuideTitle": "プロンプトウェイトスタイリングガイド",
-    "weightGuide": "重量ガイド"
+    "weightGuide": "重量ガイド",
+    "toRealistic": "リアルに",
+    "toAnime": "アニメへ"
   },
   "app": {
     "bannerText": "より多くのベースモデルと高度なビデオスイートがまもなく登場します！ご期待ください。"
@@ -662,5 +747,121 @@
     "offlineError": "この言語をダウンロードするには、一度インターネットに接続してください。",
     "popular": "人気のある",
     "allLanguages": "すべての言語"
+  },
+  "basicMode": {
+    "modelTagline": {
+      "basic-realvis-xl": "自然な率直な写真と照明",
+      "basic-juggernaut-xl": "豊富な映画の写真とシーン",
+      "basic-epicrealism-xl": "鮮明なカメラの鮮明さと生のテクスチャ",
+      "basic-cyberrealistic-xl": "きれいなポートレートとバランスの取れた肌の色合い",
+      "basic-helloworld-xl": "多用途のグローバルおよびエディトリアル写真",
+      "basic-nova-anime": "明るく鮮明な現代アニメアート",
+      "basic-wai-illustrious": "オールラウンドクリーンキャラクターアニメ",
+      "basic-hassaku-xl": "表情豊かな顔とソフトなシェーディング",
+      "basic-plant-milk": "夢のようなパステルと雰囲気のアニメ",
+      "basic-janku": "豊かな絵画のディテールと深み",
+      "basic-realcartoon-xl": "表現力豊かなモダンな 2D 漫画の外観",
+      "basic-cheyenne": "大胆なグラフィック ノベルとコミック アート",
+      "basic-starlight-animated": "魔法の童話とアニメーション映画",
+      "basic-cute-cartoon": "古典的な魅力的なアニメキャラクター",
+      "basic-cartoon-xl": "活気に満ちたすっきりとした古典的な漫画",
+      "basic-dynavision-xl": "活気に満ちた様式化された 3D とピクサーの雰囲気",
+      "basic-samaritan-3d": "表現力豊かな 3D アニメーション映画の外観",
+      "basic-protovision-xl": "高忠実度の映画のような CGI レンダリング",
+      "basic-albedobase-xl": "豊富なスタジオ照明と彫刻の 3D",
+      "basic-faetastic-3d": "風変わりなファンタジー 3D と輝くアート"
+    },
+    "styleLabel": {
+      "real-candid": "率直な写真",
+      "real-cinematic": "動画静止画",
+      "real-analog": "ビンテージフィルム",
+      "real-golden": "ゴールデンアワー",
+      "real-skin": "ウルトラスキンディテール",
+      "anime-screencap": "TVアニメ枠",
+      "anime-watercolor": "柔らかい水彩",
+      "anime-fantasy": "カラフルなファンタジー",
+      "anime-semireal": "セミリアル虹",
+      "anime-painterly": "豊富なイラスト",
+      "cartoon-ghibli": "手描きフィルム",
+      "cartoon-storybook": "絵本",
+      "cartoon-comic": "コミックブック",
+      "cartoon-vector": "きれいなベクトル",
+      "cartoon-pixel": "ピクセルアート",
+      "3d-render": "洗練された 3D レンダリング",
+      "3d-movie": "3D Animated ムービー",
+      "3d-hyper": "映画のような CGI",
+      "3d-diorama": "ミニチュアワールド",
+      "3d-retro": "レトロな 3D ゲーム"
+    },
+    "styleTagline": {
+      "real-candid": "自然な未編集のカメラの外観",
+      "real-cinematic": "ドラマチックな映画の照明とフレーミング",
+      "real-analog": "温かみのある35mmアナログフィルムグレイン",
+      "real-golden": "暖かい夕日の日差しと輝き",
+      "real-skin": "本物のような毛穴とクローズアップの透明感",
+      "anime-screencap": "鮮明なアニメエピソードのスクリーンショットの外観",
+      "anime-watercolor": "繊細なパステルインクとライトウォッシュ",
+      "anime-fantasy": "鮮やかな輝くラインとファンタジーなパレット",
+      "anime-semireal": "磨き抜かれた2.5Dイラストアニメ",
+      "anime-painterly": "深いシェーディングとドラマチックな照明",
+      "cartoon-ghibli": "ジブリ風の温かみのあるアニメーション アート",
+      "cartoon-storybook": "柔らかい童話のイラスト",
+      "cartoon-comic": "太字のコミック アートワーク",
+      "cartoon-vector": "フラットモダンなグラフィックイラスト",
+      "cartoon-pixel": "鮮明なレトロゲームのスプライトアートワーク",
+      "3d-render": "スムーズなスタジオ CGI マテリアルとライティング",
+      "3d-movie": "表情豊かなアニメ映画のキャラクター",
+      "3d-hyper": "超詳細なドラマチックな 3D リアリズム",
+      "3d-diorama": "かわいいアイソメトリック 3D ジオラマ シーン",
+      "3d-retro": "クラシックでノスタルジックなローポリコンソールの外観"
+    },
+    "cat": {
+      "realistic": "現実的な",
+      "anime": "アニメ",
+      "cartoon": "漫画",
+      "3d": "3D"
+    },
+    "catDesc": {
+      "realistic": "実物に近い写真とポートレート",
+      "anime": "鮮明なアニメ、マンガ、イラスト",
+      "cartoon": "2D 漫画、コミック、ストーリーブック",
+      "3d": "ピクサースタイルの 3D、CGI、様式化されたレンダリング"
+    },
+    "step1Title": "1. カテゴリを選択して見てください",
+    "badge": "基本モード",
+    "step2Title": "2. スタイルを選択します",
+    "step2Subtitle": "オプション — 一致するスタイルを 1 つ選択するか、ナチュラルのままにします。",
+    "clearStyle": "クリア",
+    "styleNatural": "ナチュラル",
+    "styleNaturalDesc": "余分なスタイルのないクリーンなデフォルトの外観",
+    "step3Title": "3. 画像の形状",
+    "step3Subtitle": "ポートレート、スクエア、またはランドスケープを選択します。鮮明な HD シャープネスが自動的に調整されます。",
+    "hdQualityAuto": "HD 品質ブーストと歪み防止設定は自動的にロックされます。",
+    "autoFaceFixLabel": "自動顔修正 (オプション)",
+    "autoFaceFixHint": "顔が小さい全身撮影に最適です。歪みを避けるため、クローズアップの場合はオフのままにしてください。",
+    "describeImage": "あなたのイメージを説明してください",
+    "fromPhoto": "写真から",
+    "thingsToAvoid": "避けるべきこと（オプション）",
+    "thingsToAvoidPlaceholder": "オプション — 例:メガネ、帽子、暗い背景..."
+  },
+  "modeSelector": {
+    "title": "スタジオモードを選択してください",
+    "subtitle": "あなたに最適なエクスペリエンスをお選びください。設定でいつでも切り替えることができます。",
+    "recommended": "おすすめ",
+    "basicTitle": "基本モード",
+    "basicDesc": "専門用語を一切使わず、ガイド付きで簡単に作成できます。カテゴリ、スタイルを選択し、アイデアを説明するだけです。",
+    "basicBullet1": "リアル、アニメ、漫画、3D 向けに厳選された最高のモデル",
+    "basicBullet2": "自動ディテールポリッシュを備えた 1 クリック互換性のあるスタイル",
+    "basicBullet3": "事前に調整された HD 品質と歪みのない設定が組み込まれています",
+    "fullControl": "フルコントロール",
+    "proTitle": "プロモード",
+    "proDesc": "あらゆるノブ、モデル、ワークフローを必要とする経験豊富なクリエイター向けの完全なスタジオパワー。",
+    "proBullet1": "完全な CivitAI モデル エクスプローラー、カスタム LoRA スタックと埋め込み",
+    "proBullet2": "ControlNet、Img2Img、カスタム サンプラー、CFG、Steps & Hires 修正",
+    "proBullet3": "モデルごとにカスタム保存されたプリセットとプロンプトウェイトツール",
+    "nextTourBasic": "次は、ベーシック モードに合わせた簡単なインタラクティブ ツアーです。",
+    "nextTourPro": "次は、プロ モードに合わせた簡単なインタラクティブ ツアーです。",
+    "continueBasic": "基本モードを続ける",
+    "continuePro": "プロモードを続ける"
   }
 }

@@ -88,7 +88,19 @@
     "autoFaceFix": "Auto-Detect Face Fix",
     "autoFaceFixDesc": "Automatically uses ADetailer (for stylized) or GFPGAN (for realistic) if a face is detected in your prompt. Returns both original and fixed images.",
     "scheduleAutomatic": "Automatic",
-    "scheduleExponential": "Exponential"
+    "scheduleExponential": "Exponential",
+    "savedPreset": "Saved",
+    "presetSavedBadge": "Saved",
+    "presetCreatorBadge": "Creator Recommended",
+    "presetStandardBadge": "Standard",
+    "presetModifiedBadge": "Modified",
+    "creatorRecommended": "Creator Recommended",
+    "standardPreset": "Standard",
+    "modelPresetsHint": "Pick a preset below or save your current settings for this model.",
+    "saveCurrentTooltip": "Save current Sampler, Schedule, Steps, and CFG for this model",
+    "updateSaved": "Update Saved",
+    "saveSettings": "Save Current",
+    "deleteSavedPreset": "Remove saved preset"
   },
   "settings": {
     "title": "Settings",
@@ -131,7 +143,13 @@
     "notifications": "Desktop Notifications & Sound",
     "notificationsActive": "System alerts and sound chimes enabled for generation completion",
     "notificationsBlocked": "Blocked by browser permissions. Allow notifications in site settings.",
-    "notificationsEnableDesc": "Receive alerts on your laptop when generations finish"
+    "notificationsEnableDesc": "Receive alerts on your laptop when generations finish",
+    "studioMode": "Studio Experience Mode",
+    "modeBasic": "Basic",
+    "modePro": "Pro",
+    "modeBasicDesc": "Guided mode with curated models, 1-click styles, and auto-tuned HD quality.",
+    "modeProDesc": "Full control over CivitAI models, LoRA stacks, ControlNet, and advanced parameters.",
+    "startBasicTour": "Start Basic Mode Tour"
   },
   "updates": {
     "badgeUpdated": "Successfully Updated",
@@ -173,7 +191,12 @@
     "f3": "Advanced Prompt Studio with style presets and negative prompt vault",
     "fix1": "Resolved Android gallery save issue that created empty black files",
     "fix2": "Optimized notification permissions on Android 13+",
-    "fix3": "Removed web popups to ensure seamless mobile WebView authentication"
+    "fix3": "Removed web popups to ensure seamless mobile WebView authentication",
+    "badgeLaunched": "Installer Launched",
+    "badgeDownloaded": "Installer Downloaded",
+    "confirmPrompt": "Would you like to download and install this update now?",
+    "notNow": "Not Now",
+    "updateNow": "Update Now"
   },
   "modes": {
     "create": "Create Image",
@@ -235,7 +258,54 @@
     },
     "next": "Next",
     "prev": "Previous",
-    "done": "Done"
+    "done": "Done",
+    "basic": {
+      "step1": {
+        "title": "1. Connect Your GPU",
+        "desc": "Connect to your Local GPU or free Google Colab / Kaggle cloud GPU here before creating images."
+      },
+      "step2": {
+        "title": "2. Pick a Category & Look",
+        "desc": "Choose Realistic, Anime, Cartoon, or 3D — each has 5 hand-picked, distortion-free looks ready to go."
+      },
+      "step3": {
+        "title": "3. Add an Optional Style",
+        "desc": "After picking a look, optionally choose 1 matching Style — quality & detail are tuned automatically."
+      },
+      "step4": {
+        "title": "4. Describe Your Image",
+        "desc": "Type what you want to see in plain words, plus optional Things to Avoid if there is something you want to leave out."
+      },
+      "step5": {
+        "title": "5. Choose Shape & Optional Polish",
+        "desc": "Pick Portrait, Square, or Landscape. High-definition sharpness is always ON automatically, and Auto Face Fix is optional for full-body photos."
+      },
+      "step6": {
+        "title": "6. Create Your Image!",
+        "desc": "Click Generate and HappyGen Studio handles all technical settings automatically. You can switch to Pro Mode anytime in Settings!"
+      },
+      "step7": {
+        "title": "7. Your Gallery",
+        "desc": "Every image you create is saved here automatically. Enjoy Basic Mode!"
+      }
+    },
+    "pro": {
+      "step2": {
+        "title": "Checkpoints, LoRAs & Embeddings",
+        "desc": "Browse thousands of CivitAI checkpoints, stack custom LoRAs with individual weights, and add embeddings."
+      },
+      "step3": {
+        "title": "Prompt, Weights & Converters",
+        "desc": "Write detailed prompts, use Image-to-Prompt, apply Compel weights, or convert between Realistic and Anime styles in 1 click."
+      },
+      "step4": {
+        "title": "Advanced Tuning & Saved Presets",
+        "desc": "Fine-tune Sampler, Schedule, Steps, CFG Scale, custom resolutions, and save per-model presets here."
+      },
+      "step5": {
+        "desc": "Click here to bring your imagination to life! You can switch back to Basic Mode anytime in Settings."
+      }
+    }
   },
   "docs": {
     "header": {
@@ -322,7 +392,10 @@
     "cloudUrl": "Colab / Kaggle Tunnel URL",
     "openKaggle": "Open Kaggle Notebook (Free GPU)",
     "civitaiKey": "CivitAI API Key (Required for some models)",
-    "civitaiDesc": "Get your API key from your "
+    "civitaiDesc": "Get your API key from your ",
+    "hfToken": "HuggingFace Token (Optional — for gated models like Krea 2 / Flux)",
+    "hfDesc": "Create a Read token at ",
+    "hfDescSuffix": "and accept the model license on HuggingFace."
   },
   "auth": {
     "fillAll": "Please fill in all required fields.",
@@ -453,7 +526,15 @@
     "by": "by",
     "chooseFolder": "Choose a folder:",
     "createNewFolder": "Create new folder",
-    "checkpointBadge": "Checkpoint"
+    "checkpointBadge": "Checkpoint",
+    "earlyAccessPaid": "Early Access (Paid)",
+    "paidModel": "Paid Model",
+    "earlyAccessVersion": "Early Access Version",
+    "paidVersionTitle": "Paid / Buzz-Gated Version on CivitAI",
+    "paidVersionDesc": "This version requires unlocking on CivitAI and adding your CivitAI API key in Settings. Without paid access, Colab/Kaggle cannot download it.",
+    "switchToFreeVersion": "Switch to Free Version",
+    "size": "Size:",
+    "sortRelevance": "Relevance"
   },
   "projects": {
     "deleteAssetTitle": "Delete Asset",
@@ -520,7 +601,9 @@
     "usePrompt": "Use Prompt",
     "change": "Change",
     "clearAll": "Clear All",
-    "remove": "Remove"
+    "remove": "Remove",
+    "undo": "Undo",
+    "close": "Close"
   },
   "safety": {
     "consoleTitle": "Trust & Safety Audit Console",
@@ -622,7 +705,9 @@
     "realisticText": "Realistic Text",
     "detailedVlm": "Detailed (VLM)",
     "weightGuideTitle": "Prompt Weight Styling Guide",
-    "weightGuide": "Weight Guide"
+    "weightGuide": "Weight Guide",
+    "toRealistic": "To Realistic",
+    "toAnime": "To Anime"
   },
   "app": {
     "bannerText": "More base models and the advanced Video Suite are coming soon! Stay tuned."
@@ -661,5 +746,121 @@
     "offlineError": "Connect to the internet once to download this language.",
     "popular": "Popular",
     "allLanguages": "All Languages"
+  },
+  "basicMode": {
+    "modelTagline": {
+      "basic-realvis-xl": "Natural candid photography & lighting",
+      "basic-juggernaut-xl": "Rich cinematic photos & scenes",
+      "basic-epicrealism-xl": "Crisp camera clarity & raw textures",
+      "basic-cyberrealistic-xl": "Clean portraits & balanced skin tones",
+      "basic-helloworld-xl": "Versatile global & editorial photography",
+      "basic-nova-anime": "Bright, crisp modern anime art",
+      "basic-wai-illustrious": "All-around clean character anime",
+      "basic-hassaku-xl": "Expressive faces & soft shading",
+      "basic-plant-milk": "Dreamy pastel & atmospheric anime",
+      "basic-janku": "Rich painterly details & depth",
+      "basic-realcartoon-xl": "Expressive modern 2D cartoon look",
+      "basic-cheyenne": "Bold graphic novel & comic art",
+      "basic-starlight-animated": "Magical storybook & animated films",
+      "basic-cute-cartoon": "Classic charming animated characters",
+      "basic-cartoon-xl": "Vibrant clean-line classic cartoons",
+      "basic-dynavision-xl": "Vibrant stylized 3D & Pixar vibes",
+      "basic-samaritan-3d": "Expressive 3D animated movie look",
+      "basic-protovision-xl": "High-fidelity cinematic CGI renders",
+      "basic-albedobase-xl": "Rich studio lighting & sculptural 3D",
+      "basic-faetastic-3d": "Whimsical fantasy 3D & glowing art"
+    },
+    "styleLabel": {
+      "real-candid": "Candid Photo",
+      "real-cinematic": "Movie Still",
+      "real-analog": "Vintage Film",
+      "real-golden": "Golden Hour",
+      "real-skin": "Ultra Skin Detail",
+      "anime-screencap": "TV Anime Frame",
+      "anime-watercolor": "Soft Watercolor",
+      "anime-fantasy": "Colorful Fantasy",
+      "anime-semireal": "Semi-Real Niji",
+      "anime-painterly": "Rich Illustration",
+      "cartoon-ghibli": "Hand-Painted Film",
+      "cartoon-storybook": "Picture Book",
+      "cartoon-comic": "Comic Book",
+      "cartoon-vector": "Clean Vector",
+      "cartoon-pixel": "Pixel Art",
+      "3d-render": "Polished 3D Render",
+      "3d-movie": "3D Animated Movie",
+      "3d-hyper": "Cinematic CGI",
+      "3d-diorama": "Miniature World",
+      "3d-retro": "Retro 3D Game"
+    },
+    "styleTagline": {
+      "real-candid": "Natural unedited camera look",
+      "real-cinematic": "Dramatic cinema lighting & framing",
+      "real-analog": "Warm 35mm analog film grain",
+      "real-golden": "Warm sunset sunlight & glow",
+      "real-skin": "Lifelike pores & close-up clarity",
+      "anime-screencap": "Crisp anime episode screenshot look",
+      "anime-watercolor": "Delicate pastel ink & light wash",
+      "anime-fantasy": "Vibrant glowing lines & fantasy palette",
+      "anime-semireal": "Polished 2.5D illustrated anime",
+      "anime-painterly": "Deep shading & dramatic lighting",
+      "cartoon-ghibli": "Warm Ghibli-inspired animation art",
+      "cartoon-storybook": "Soft children’s storybook illustration",
+      "cartoon-comic": "Bold inked comic book artwork",
+      "cartoon-vector": "Flat modern graphic illustration",
+      "cartoon-pixel": "Crisp retro game sprite artwork",
+      "3d-render": "Smooth studio CGI materials & lighting",
+      "3d-movie": "Expressive animated film characters",
+      "3d-hyper": "Ultra-detailed dramatic 3D realism",
+      "3d-diorama": "Cute isometric 3D diorama scenes",
+      "3d-retro": "Classic nostalgic low-poly console look"
+    },
+    "cat": {
+      "realistic": "Realistic",
+      "anime": "Anime",
+      "cartoon": "Cartoon",
+      "3d": "3D"
+    },
+    "catDesc": {
+      "realistic": "True-to-life photos & portraits",
+      "anime": "Crisp anime, manga & illustrations",
+      "cartoon": "2D cartoons, comics & storybooks",
+      "3d": "Pixar-style 3D, CGI & stylized renders"
+    },
+    "step1Title": "1. Pick a Category & Look",
+    "badge": "Basic Mode",
+    "step2Title": "2. Choose a Style",
+    "step2Subtitle": "Optional — pick 1 matching style, or keep it Natural.",
+    "clearStyle": "Clear",
+    "styleNatural": "Natural",
+    "styleNaturalDesc": "Clean default look with no extra style",
+    "step3Title": "3. Image Shape",
+    "step3Subtitle": "Choose Portrait, Square, or Landscape — crisp HD sharpness is tuned automatically.",
+    "hdQualityAuto": "HD Quality Boost & anti-distortion settings are locked on automatically.",
+    "autoFaceFixLabel": "Auto Face Fix (Optional)",
+    "autoFaceFixHint": "Best for full-body shots where faces are small. Leave OFF for close-ups to avoid distortion.",
+    "describeImage": "Describe Your Image",
+    "fromPhoto": "From Photo",
+    "thingsToAvoid": "Things to Avoid (Optional)",
+    "thingsToAvoidPlaceholder": "Optional — e.g. glasses, hats, dark background..."
+  },
+  "modeSelector": {
+    "title": "Choose Your Studio Mode",
+    "subtitle": "Pick the experience that fits you best. You can switch anytime in Settings.",
+    "recommended": "Recommended",
+    "basicTitle": "Basic Mode",
+    "basicDesc": "Simple, guided creation with zero technical jargon — just pick a category, style, and describe your idea.",
+    "basicBullet1": "Curated best models for Realistic, Anime, Cartoon & 3D",
+    "basicBullet2": "1-click compatible Styles with automatic detail polish",
+    "basicBullet3": "Pre-tuned HD quality & distortion-free settings built in",
+    "fullControl": "Full Control",
+    "proTitle": "Pro Mode",
+    "proDesc": "Complete studio power for experienced creators who want every knob, model, and workflow.",
+    "proBullet1": "Full CivitAI Model Explorer, custom LoRA stacks & Embeddings",
+    "proBullet2": "ControlNet, Img2Img, custom Samplers, CFG, Steps & Hires Fix",
+    "proBullet3": "Custom saved presets per model & prompt weight tools",
+    "nextTourBasic": "Next up: a quick interactive tour tailored to Basic Mode.",
+    "nextTourPro": "Next up: a quick interactive tour tailored to Pro Mode.",
+    "continueBasic": "Continue with Basic Mode",
+    "continuePro": "Continue with Pro Mode"
   }
 }

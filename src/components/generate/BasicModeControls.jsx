@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Camera,
   Sparkles,
@@ -26,29 +27,6 @@ const CATEGORY_ICONS = {
   '3d': Box,
 };
 
-const CATEGORY_ACCENT = {
-  realistic: {
-    pill: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
-    ring: 'border-emerald-500 ring-2 ring-emerald-500/25',
-    badge: 'bg-emerald-500 text-white',
-  },
-  anime: {
-    pill: 'bg-pink-500/20 text-pink-300 border-pink-500/40',
-    ring: 'border-pink-500 ring-2 ring-pink-500/25',
-    badge: 'bg-pink-500 text-white',
-  },
-  cartoon: {
-    pill: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
-    ring: 'border-amber-500 ring-2 ring-amber-500/25',
-    badge: 'bg-amber-500 text-white',
-  },
-  '3d': {
-    pill: 'bg-sky-500/20 text-sky-300 border-sky-500/40',
-    ring: 'border-sky-500 ring-2 ring-sky-500/25',
-    badge: 'bg-sky-500 text-white',
-  },
-};
-
 const SHAPE_ICONS = {
   portrait: RectangleVertical,
   square: Square,
@@ -67,9 +45,32 @@ export default function BasicModeControls({
   autoFaceFix,
   setAutoFaceFix,
 }) {
+  const { t } = useTranslation();
   const activeCategory = getBasicCategory(categoryId);
   const activeModel = getBasicModel(activeCategory.id, modelId);
-  const accent = CATEGORY_ACCENT[activeCategory.id] || CATEGORY_ACCENT.realistic;
+
+  const getCategoryLabel = (cat) => {
+    if (cat.id === 'realistic') return t('basicMode.cat.realistic', 'Realistic');
+    if (cat.id === 'anime') return t('basicMode.cat.anime', 'Anime');
+    if (cat.id === 'cartoon') return t('basicMode.cat.cartoon', 'Cartoon');
+    if (cat.id === '3d') return t('basicMode.cat.3d', '3D');
+    return cat.label;
+  };
+
+  const getCategorySubtitle = (cat) => {
+    if (cat.id === 'realistic') return t('basicMode.catDesc.realistic', 'True-to-life photos & portraits');
+    if (cat.id === 'anime') return t('basicMode.catDesc.anime', 'Crisp anime, manga & illustrations');
+    if (cat.id === 'cartoon') return t('basicMode.catDesc.cartoon', '2D cartoons, comics & storybooks');
+    if (cat.id === '3d') return t('basicMode.catDesc.3d', 'Pixar-style 3D, CGI & stylized renders');
+    return cat.subtitle;
+  };
+
+  const getShapeLabel = (shape) => {
+    if (shape.id === 'portrait') return t('generate.portrait', 'Portrait');
+    if (shape.id === 'square') return t('generate.square', 'Square');
+    if (shape.id === 'landscape') return t('generate.landscape', 'Landscape');
+    return shape.label;
+  };
 
   const handleCategoryClick = (cat) => {
     onSelectCategory(cat.id);
@@ -83,39 +84,58 @@ export default function BasicModeControls({
     <div className="space-y-5">
       {/* Step 1: Category + 5 Curated Looks */}
       <div id="tour-basic-look-picker" className="space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <div>
             <h3 className="text-[13px] font-semibold" style={{ color: 'var(--text-primary)' }}>
-              1. Pick a Category &amp; Look
+              {t('basicMode.step1Title', '1. Pick a Category & Look')}
             </h3>
             <p className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
-              {activeCategory.subtitle}
+              {getCategorySubtitle(activeCategory)}
             </p>
           </div>
-          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">
-            Basic Mode
+          <span
+            className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full border shrink-0"
+            style={{
+              background: 'color-mix(in srgb, var(--accent) 14%, transparent)',
+              borderColor: 'color-mix(in srgb, var(--accent) 32%, transparent)',
+              color: 'var(--accent)',
+            }}
+          >
+            {t('basicMode.badge', 'Basic Mode')}
           </span>
         </div>
 
         {/* 4 Category Tabs */}
-        <div className="grid grid-cols-4 gap-1.5 p-1 rounded-xl border" style={{ background: 'var(--surface-0)', borderColor: 'var(--border-subtle)' }}>
+        <div
+          className="grid grid-cols-4 gap-1.5 p-1 rounded-xl border"
+          style={{ background: 'var(--surface-0)', borderColor: 'var(--border-subtle)' }}
+        >
           {BASIC_MODE_CATEGORIES.map((cat) => {
             const Icon = CATEGORY_ICONS[cat.id] || Sparkles;
             const isActive = cat.id === activeCategory.id;
-            const catAccent = CATEGORY_ACCENT[cat.id] || CATEGORY_ACCENT.realistic;
             return (
               <button
                 key={cat.id}
                 type="button"
                 onClick={() => handleCategoryClick(cat)}
-                className={`flex items-center justify-center gap-1.5 py-2 px-1.5 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer ${
+                className="flex items-center justify-center gap-1.5 py-2 px-1.5 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer"
+                style={
                   isActive
-                    ? catAccent.pill
-                    : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-2)]'
-                }`}
+                    ? {
+                        background: 'var(--accent)',
+                        borderColor: 'var(--accent)',
+                        color: '#ffffff',
+                        boxShadow: '0 2px 10px -2px color-mix(in srgb, var(--accent) 55%, transparent)',
+                      }
+                    : {
+                        background: 'transparent',
+                        borderColor: 'transparent',
+                        color: 'var(--text-secondary)',
+                      }
+                }
               >
                 <Icon className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">{cat.label}</span>
+                <span className="truncate">{getCategoryLabel(cat)}</span>
               </button>
             );
           })}
@@ -130,11 +150,14 @@ export default function BasicModeControls({
                 key={m.id}
                 type="button"
                 onClick={() => onSelectModel(m.id)}
-                className={`group relative text-left rounded-xl overflow-hidden border transition-all cursor-pointer flex flex-col ${
-                  isSelected
-                    ? `${accent.ring} bg-[var(--surface-2)]`
-                    : 'border-[var(--border-subtle)] bg-[var(--surface-0)] hover:border-[var(--accent)]/40'
-                }`}
+                className="group relative text-left rounded-xl overflow-hidden border-2 transition-all cursor-pointer flex flex-col"
+                style={{
+                  background: isSelected ? 'var(--surface-2)' : 'var(--surface-0)',
+                  borderColor: isSelected ? 'var(--accent)' : 'var(--border-subtle)',
+                  boxShadow: isSelected
+                    ? '0 0 0 2px color-mix(in srgb, var(--accent) 22%, transparent)'
+                    : 'none',
+                }}
               >
                 <div className="relative w-full aspect-[4/3] overflow-hidden" style={{ background: 'var(--surface-2)' }}>
                   <img
@@ -143,9 +166,12 @@ export default function BasicModeControls({
                     loading="lazy"
                     className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
                   {isSelected && (
-                    <span className={`absolute top-1.5 right-1.5 w-5 h-5 rounded-full flex items-center justify-center shadow ${accent.badge}`}>
+                    <span
+                      className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full flex items-center justify-center shadow text-white"
+                      style={{ background: 'var(--accent)' }}
+                    >
                       <Check className="w-3 h-3" />
                     </span>
                   )}
@@ -156,8 +182,8 @@ export default function BasicModeControls({
                   </div>
                 </div>
                 <div className="px-2 py-1.5">
-                  <p className="text-[10px] leading-snug line-clamp-2" style={{ color: 'var(--text-tertiary)' }}>
-                    {m.tagline}
+                  <p className="text-[10px] leading-snug line-clamp-2" style={{ color: 'var(--text-secondary)' }}>
+                    {t(`basicMode.modelTagline.${m.id}`, m.tagline)}
                   </p>
                 </div>
               </button>
@@ -176,20 +202,21 @@ export default function BasicModeControls({
           <div className="flex items-center justify-between gap-2">
             <div>
               <h3 className="text-[13px] font-semibold flex items-center gap-1.5" style={{ color: 'var(--text-primary)' }}>
-                <Wand2 className="w-3.5 h-3.5 text-purple-400" />
-                2. Choose a Style
+                <Wand2 className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
+                {t('basicMode.step2Title', '2. Choose a Style')}
               </h3>
               <p className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
-                Optional — pick 1 style matched to <strong>{activeModel.label}</strong>, or keep it Natural.
+                {t('basicMode.step2Subtitle', 'Optional — pick 1 matching style, or keep it Natural.')}
               </p>
             </div>
             {styleId && (
               <button
                 type="button"
                 onClick={() => onSelectStyle(null)}
-                className="text-[11px] font-medium text-purple-400 hover:text-purple-300 cursor-pointer shrink-0"
+                className="text-[11px] font-semibold cursor-pointer shrink-0 hover:opacity-80 transition-opacity"
+                style={{ color: 'var(--accent)' }}
               >
-                Clear
+                {t('basicMode.clearStyle', 'Clear')}
               </button>
             )}
           </div>
@@ -199,24 +226,29 @@ export default function BasicModeControls({
             <button
               type="button"
               onClick={() => onSelectStyle(null)}
-              className={`text-left p-2.5 rounded-xl border transition-all cursor-pointer flex flex-col justify-between min-h-[76px] ${
-                !styleId
-                  ? 'border-purple-500 bg-purple-500/12 ring-2 ring-purple-500/20'
-                  : 'border-[var(--border-subtle)] bg-[var(--surface-0)] hover:border-purple-500/40'
-              }`}
+              className="text-left p-2.5 rounded-xl border-2 transition-all cursor-pointer flex flex-col justify-between min-h-[76px]"
+              style={{
+                background: !styleId
+                  ? 'color-mix(in srgb, var(--accent) 10%, var(--surface-0))'
+                  : 'var(--surface-0)',
+                borderColor: !styleId ? 'var(--accent)' : 'var(--border-subtle)',
+              }}
             >
               <div className="flex items-center justify-between gap-1">
                 <span className="text-[11px] font-semibold" style={{ color: 'var(--text-primary)' }}>
-                  Natural
+                  {t('basicMode.styleNatural', 'Natural')}
                 </span>
                 {!styleId && (
-                  <span className="w-4 h-4 rounded-full bg-purple-500 text-white flex items-center justify-center">
+                  <span
+                    className="w-4 h-4 rounded-full text-white flex items-center justify-center"
+                    style={{ background: 'var(--accent)' }}
+                  >
                     <Check className="w-2.5 h-2.5" />
                   </span>
                 )}
               </div>
-              <p className="text-[10px] leading-snug mt-1" style={{ color: 'var(--text-tertiary)' }}>
-                Pure {activeModel.label} look with no extra style
+              <p className="text-[10px] leading-snug mt-1" style={{ color: 'var(--text-secondary)' }}>
+                {t('basicMode.styleNaturalDesc', 'Clean default look with no extra style')}
               </p>
             </button>
 
@@ -228,32 +260,38 @@ export default function BasicModeControls({
                   key={st.id}
                   type="button"
                   onClick={() => onSelectStyle(isSelected ? null : st.id)}
-                  className={`group text-left rounded-xl overflow-hidden border transition-all cursor-pointer flex flex-col ${
-                    isSelected
-                      ? 'border-purple-500 bg-purple-500/12 ring-2 ring-purple-500/20'
-                      : 'border-[var(--border-subtle)] bg-[var(--surface-0)] hover:border-purple-500/40'
-                  }`}
+                  className="group text-left rounded-xl overflow-hidden border-2 transition-all cursor-pointer flex flex-col"
+                  style={{
+                    background: isSelected
+                      ? 'color-mix(in srgb, var(--accent) 10%, var(--surface-0))'
+                      : 'var(--surface-0)',
+                    borderColor: isSelected ? 'var(--accent)' : 'var(--border-subtle)',
+                  }}
                 >
                   <div className="flex items-center gap-2 p-2">
                     <img
                       src={st.thumbnailUrl}
                       alt={st.label}
                       loading="lazy"
-                      className="w-9 h-9 rounded-lg object-cover shrink-0 border border-white/10"
+                      className="w-9 h-9 rounded-lg object-cover shrink-0 border"
+                      style={{ borderColor: 'var(--border-default)' }}
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-1">
                         <span className="text-[11px] font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
-                          {st.label}
+                          {t(`basicMode.styleLabel.${st.id}`, st.label)}
                         </span>
                         {isSelected && (
-                          <span className="w-4 h-4 rounded-full bg-purple-500 text-white flex items-center justify-center shrink-0">
+                          <span
+                            className="w-4 h-4 rounded-full text-white flex items-center justify-center shrink-0"
+                            style={{ background: 'var(--accent)' }}
+                          >
                             <Check className="w-2.5 h-2.5" />
                           </span>
                         )}
                       </div>
-                      <p className="text-[9.5px] leading-tight line-clamp-2 mt-0.5" style={{ color: 'var(--text-tertiary)' }}>
-                        {st.tagline}
+                      <p className="text-[9.5px] leading-tight line-clamp-2 mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+                        {t(`basicMode.styleTagline.${st.id}`, st.tagline)}
                       </p>
                     </div>
                   </div>
@@ -272,10 +310,10 @@ export default function BasicModeControls({
       >
         <div>
           <h3 className="text-[13px] font-semibold" style={{ color: 'var(--text-primary)' }}>
-            3. Image Shape
+            {t('basicMode.step3Title', '3. Image Shape')}
           </h3>
           <p className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
-            Choose Portrait, Square, or Landscape — crisp HD sharpness is tuned automatically.
+            {t('basicMode.step3Subtitle', 'Choose Portrait, Square, or Landscape — crisp HD sharpness is tuned automatically.')}
           </p>
         </div>
 
@@ -288,15 +326,18 @@ export default function BasicModeControls({
                 key={shape.id}
                 type="button"
                 onClick={() => onSelectAspect(shape.id)}
-                className={`p-2.5 rounded-xl border text-center transition-all cursor-pointer flex flex-col items-center gap-1 ${
-                  isSelected
-                    ? 'border-[var(--accent)] bg-[var(--accent)]/12 text-[var(--text-primary)]'
-                    : 'border-[var(--border-subtle)] bg-[var(--surface-0)] text-[var(--text-secondary)] hover:border-[var(--accent)]/40'
-                }`}
+                className="p-2.5 rounded-xl border-2 text-center transition-all cursor-pointer flex flex-col items-center gap-1"
+                style={{
+                  background: isSelected
+                    ? 'color-mix(in srgb, var(--accent) 12%, var(--surface-0))'
+                    : 'var(--surface-0)',
+                  borderColor: isSelected ? 'var(--accent)' : 'var(--border-subtle)',
+                  color: isSelected ? 'var(--text-primary)' : 'var(--text-secondary)',
+                }}
               >
-                <Icon className={`w-5 h-5 ${isSelected ? 'text-[var(--accent)]' : 'opacity-70'}`} />
-                <span className="text-[12px] font-semibold leading-none">{shape.label}</span>
-                <span className="text-[10px] font-mono opacity-65">{shape.ratio}</span>
+                <Icon className="w-5 h-5" style={{ color: isSelected ? 'var(--accent)' : 'var(--text-tertiary)' }} />
+                <span className="text-[12px] font-semibold leading-none">{getShapeLabel(shape)}</span>
+                <span className="text-[10px] font-mono" style={{ color: 'var(--text-tertiary)' }}>{shape.ratio}</span>
               </button>
             );
           })}
@@ -311,42 +352,40 @@ export default function BasicModeControls({
             color: 'var(--text-secondary)',
           }}
         >
-          <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+          <ShieldCheck className="w-4 h-4 shrink-0" style={{ color: 'var(--success)' }} />
           <span>
-            <strong>HD Quality Boost</strong> &amp; anti-distortion settings are locked on automatically.
+            {t('basicMode.hdQualityAuto', 'HD Quality Boost & anti-distortion settings are locked on automatically.')}
           </span>
         </div>
 
         {/* Optional Auto Face Fix Toggle */}
         <div
-          className="p-3 rounded-xl border flex items-center justify-between gap-3"
+          className="p-3 rounded-xl border flex items-center justify-between gap-3 transition-colors"
           style={{
             background: 'var(--surface-0)',
-            borderColor: autoFaceFix ? 'rgba(168,85,247,0.45)' : 'var(--border-subtle)',
+            borderColor: autoFaceFix ? 'var(--accent)' : 'var(--border-subtle)',
           }}
         >
           <div className="flex items-start gap-2.5 min-w-0">
-            <ScanFace className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
+            <ScanFace className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--accent)' }} />
             <div className="min-w-0">
               <div className="text-[12px] font-semibold" style={{ color: 'var(--text-primary)' }}>
-                Auto Face Fix <span className="text-[10px] font-normal opacity-60">(Optional)</span>
+                {t('basicMode.autoFaceFixLabel', 'Auto Face Fix (Optional)')}
               </div>
               <p className="text-[10.5px] leading-snug mt-0.5" style={{ color: 'var(--text-tertiary)' }}>
-                Best for full-body shots where faces are small. Leave OFF for close-ups to avoid distortion.
+                {t('basicMode.autoFaceFixHint', 'Best for full-body shots where faces are small. Leave OFF for close-ups to avoid distortion.')}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={() => setAutoFaceFix(!autoFaceFix)}
-            aria-label="Toggle Auto Face Fix"
-            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
-              autoFaceFix ? 'bg-purple-600' : ''
-            }`}
-            style={{ background: autoFaceFix ? undefined : 'var(--surface-4)' }}
+            aria-label={t('basicMode.autoFaceFixLabel', 'Auto Face Fix (Optional)')}
+            className="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer"
+            style={{ background: autoFaceFix ? 'var(--accent)' : 'var(--surface-4)' }}
           >
             <span
-              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform shadow-sm ${
                 autoFaceFix ? 'translate-x-6' : 'translate-x-1'
               }`}
             />

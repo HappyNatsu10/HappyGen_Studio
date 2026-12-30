@@ -57,13 +57,17 @@ export default function OnboardingTutorial() {
   const isLastStep = currentStep === TUTORIAL_STEPS.length - 1;
 
   return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/80 backdrop-blur-sm animate-in fade-in duration-300">
-      <div className="bg-[#1c1c1e] border border-[#2c2c2e] rounded-2xl w-full max-w-md p-8 shadow-2xl relative overflow-hidden">
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 backdrop-blur-sm animate-in fade-in duration-300 p-4">
+      <div
+        className="border rounded-2xl w-full max-w-md p-8 shadow-2xl relative overflow-hidden"
+        style={{ background: 'var(--surface-1)', borderColor: 'var(--border-default)' }}
+      >
         
         {/* Skip button top right */}
         <button 
           onClick={handleSkip}
-          className="absolute top-4 right-4 text-gray-500 hover:text-white transition-colors"
+          className="absolute top-4 right-4 transition-colors cursor-pointer"
+          style={{ color: 'var(--text-tertiary)' }}
         >
           <X className="w-5 h-5" />
         </button>
@@ -71,8 +75,8 @@ export default function OnboardingTutorial() {
         {/* Content */}
         <div className="text-center py-6 animate-in slide-in-from-right-4 duration-300" key={currentStep}>
           {stepInfo.icon}
-          <h2 className="text-2xl font-bold text-white mb-2">{stepInfo.title}</h2>
-          <p className="text-gray-400 text-sm leading-relaxed max-w-sm mx-auto">
+          <h2 className="text-2xl font-bold mb-2" style={{ color: 'var(--text-primary)' }}>{stepInfo.title}</h2>
+          <p className="text-sm leading-relaxed max-w-sm mx-auto" style={{ color: 'var(--text-secondary)' }}>
             {stepInfo.description}
           </p>
         </div>
@@ -82,9 +86,8 @@ export default function OnboardingTutorial() {
           {TUTORIAL_STEPS.map((_, idx) => (
             <div 
               key={idx}
-              className={`h-2 rounded-full transition-all duration-300 ${
-                idx === currentStep ? 'w-6 bg-purple-500' : 'w-2 bg-gray-600'
-              }`}
+              className={`h-2 rounded-full transition-all duration-300 ${idx === currentStep ? 'w-6' : 'w-2'}`}
+              style={{ background: idx === currentStep ? 'var(--accent)' : 'var(--surface-4)' }}
             />
           ))}
         </div>
@@ -95,8 +98,9 @@ export default function OnboardingTutorial() {
             onClick={handlePrev}
             disabled={currentStep === 0}
             className={`p-2 rounded-lg transition-colors flex items-center gap-1 ${
-              currentStep === 0 ? 'text-transparent cursor-default' : 'text-gray-400 hover:bg-white/10 hover:text-white'
+              currentStep === 0 ? 'opacity-0 pointer-events-none' : 'cursor-pointer hover:opacity-80'
             }`}
+            style={{ color: 'var(--text-secondary)' }}
           >
             <ChevronLeft className="w-5 h-5" />
             <span className="text-sm font-medium">{t('tutorial.back', 'Back')}</span>
@@ -104,11 +108,7 @@ export default function OnboardingTutorial() {
 
           <button 
             onClick={handleNext}
-            className={`px-6 py-2.5 rounded-lg font-medium text-sm flex items-center gap-2 transition-all ${
-              isLastStep 
-                ? 'bg-purple-600 hover:bg-purple-500 text-white shadow-[0_0_15px_rgba(147,51,234,0.5)]' 
-                : 'bg-white text-black hover:bg-gray-200'
-            }`}
+            className="btn btn-primary px-6 py-2.5 rounded-lg font-medium text-sm flex items-center gap-2 transition-all cursor-pointer"
           >
             {isLastStep ? t('tutorial.getStarted', 'Get Started') : t('tutorial.next', 'Next')}
             {isLastStep ? <CheckCircle2 className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />}

@@ -88,7 +88,19 @@
     "autoFaceFix": "Gundua Kiotomatiki Urekebishaji wa Uso",
     "autoFaceFixDesc": "Hutumia kiotomatiki ADetailer (kwa mtindo) au GFPGAN (kwa uhalisia) ikiwa uso utatambuliwa katika kidokezo chako. Hurejesha picha asili na zisizobadilika.",
     "scheduleAutomatic": "Otomatiki",
-    "scheduleExponential": "Kielelezo"
+    "scheduleExponential": "Kielelezo",
+    "savedPreset": "Imehifadhiwa",
+    "presetSavedBadge": "Imehifadhiwa",
+    "presetCreatorBadge": "Mtayarishi Anapendekezwa",
+    "presetStandardBadge": "Kawaida",
+    "presetModifiedBadge": "Imebadilishwa",
+    "creatorRecommended": "Mtayarishi Anapendekezwa",
+    "standardPreset": "Kawaida",
+    "modelPresetsHint": "Chagua uwekaji mapema hapa chini au uhifadhi mipangilio yako ya sasa ya modeli hii.",
+    "saveCurrentTooltip": "Hifadhi Kisampuli cha sasa, Ratiba, Hatua, na CFG kwa muundo huu",
+    "updateSaved": "Sasisho Limehifadhiwa",
+    "saveSettings": "Hifadhi Sasa",
+    "deleteSavedPreset": "Ondoa uwekaji awali uliohifadhiwa"
   },
   "settings": {
     "title": "Mipangilio",
@@ -131,7 +143,13 @@
     "notifications": "Arifa na Sauti kwenye Kompyuta ya Mezani",
     "notificationsActive": "Arifa za mfumo na milio ya kengele ya sauti imewezeshwa ili kukamilisha utayarishaji",
     "notificationsBlocked": "Imezuiwa na vibali vya kivinjari. Ruhusu arifa katika mipangilio ya tovuti.",
-    "notificationsEnableDesc": "Pokea arifa kwenye kompyuta yako ndogo vizazi vitakapomaliza"
+    "notificationsEnableDesc": "Pokea arifa kwenye kompyuta yako ndogo vizazi vitakapomaliza",
+    "studioMode": "Hali ya Uzoefu wa Studio",
+    "modeBasic": "Msingi",
+    "modePro": "Pro",
+    "modeBasicDesc": "Hali ya kuongozwa yenye miundo iliyoratibiwa, mitindo ya kubofya 1, na ubora wa HD uliosanifiwa kiotomatiki.",
+    "modeProDesc": "Udhibiti kamili juu ya CivitAI miundo, LoRA rafu, ControlNet, na vigezo vya kina.",
+    "startBasicTour": "Anzisha Ziara ya Hali ya Msingi"
   },
   "updates": {
     "badgeUpdated": "Imesasishwa kwa Mafanikio",
@@ -173,7 +191,12 @@
     "f3": "Studio ya Uhamasishaji wa hali ya juu iliyo na mipangilio ya awali ya mtindo na vault hasi ya haraka",
     "fix1": "Imesuluhishwa suala la hifadhi ya Android ambalo liliunda faili tupu nyeusi",
     "fix2": "Ruhusa za arifa zilizoboreshwa kwenye Android 13+",
-    "fix3": "Imeondoa madirisha ibukizi ya wavuti ili kuhakikisha uthibitishaji usio na mshono wa WebView ya simu ya mkononi"
+    "fix3": "Imeondoa madirisha ibukizi ya wavuti ili kuhakikisha uthibitishaji usio na mshono wa WebView ya simu ya mkononi",
+    "badgeLaunched": "Kisakinishi Kimezinduliwa",
+    "badgeDownloaded": "Kisakinishi Kimepakuliwa",
+    "confirmPrompt": "Je, ungependa kupakua na kusakinisha sasisho hili sasa?",
+    "notNow": "Sio Sasa",
+    "updateNow": "Sasisha Sasa"
   },
   "modes": {
     "create": "Unda Picha",
@@ -235,7 +258,54 @@
     },
     "next": "Inayofuata",
     "prev": "Iliyotangulia",
-    "done": "Imekamilika"
+    "done": "Imekamilika",
+    "basic": {
+      "step1": {
+        "title": "1. Unganisha GPU Yako",
+        "desc": "Unganisha kwenye GPU yako ya Karibu au Google Colab / Kaggle wingu GPU bila malipo hapa kabla ya kuunda picha."
+      },
+      "step2": {
+        "title": "2. Chagua Kitengo & Angalia",
+        "desc": "Chagua Uhalisia, Uhuishaji, Katuni au 3D - kila moja ina sura 5 zilizochaguliwa kwa mkono, zisizo na upotoshaji ambazo ziko tayari kutumika."
+      },
+      "step3": {
+        "title": "3. Ongeza Mtindo wa Chaguo",
+        "desc": "Baada ya kuchagua mwonekano, chagua kwa hiari Mtindo 1 unaolingana — ubora na maelezo hupangwa kiotomatiki."
+      },
+      "step4": {
+        "title": "4. Eleza Taswira Yako",
+        "desc": "Andika unachotaka kuona kwa maneno rahisi, pamoja na Mambo ya hiari ya Kuepuka ikiwa kuna jambo ungependa kuacha."
+      },
+      "step5": {
+        "title": "5. Chagua Shape & Hiari Kipolandi",
+        "desc": "Chagua Picha, Mraba, au Mandhari. Ukali wa hali ya juu huwa UMEWASHWA kiotomatiki kila wakati, na Urekebishaji wa Uso Otomatiki ni wa hiari kwa picha za mwili mzima."
+      },
+      "step6": {
+        "title": "6. Tengeneza Picha Yako!",
+        "desc": "Bofya Tengeneza na HappyGen Studio hushughulikia mipangilio yote ya kiufundi kiotomatiki. Unaweza kubadilisha hadi kwenye Hali ya Pro wakati wowote katika Mipangilio!"
+      },
+      "step7": {
+        "title": "7. Matunzio yako",
+        "desc": "Kila picha unayounda itahifadhiwa hapa kiotomatiki. Furahia Hali ya Msingi!"
+      }
+    },
+    "pro": {
+      "step2": {
+        "title": "Vituo vya ukaguzi, LoRAs na Upachikaji",
+        "desc": "Vinjari maelfu ya CivitAI vituo vya ukaguzi, weka LoRAs uzani maalum, na uongeze upachikaji."
+      },
+      "step3": {
+        "title": "Haraka, Uzito & Vigeuzi",
+        "desc": "Andika vidokezo vya kina, tumia Image-to-Prompt, weka Compel uzani, au ubadilishe kati ya mitindo ya Uhalisia na Uhuishaji katika kubofya mara moja."
+      },
+      "step4": {
+        "title": "Urekebishaji wa Kina na Uwekaji Mapema Uliohifadhiwa",
+        "desc": "Sampuli ya kurekebisha vizuri, Ratiba, Hatua, CFG Mizani, maazimio maalum, na uhifadhi mipangilio ya awali ya kila muundo hapa."
+      },
+      "step5": {
+        "desc": "Bofya hapa ili kuleta mawazo yako maishani! Unaweza kurudi kwenye Hali Msingi wakati wowote katika Mipangilio."
+      }
+    }
   },
   "docs": {
     "header": {
@@ -322,7 +392,10 @@
     "cloudUrl": "Colab / Kaggle Mtaro URL",
     "openKaggle": "Fungua Kaggle Daftari (Bure GPU)",
     "civitaiKey": "CivitAI API Ufunguo (Unahitajika kwa baadhi ya miundo)",
-    "civitaiDesc": "Pata ufunguo wako wa API kutoka kwako"
+    "civitaiDesc": "Pata ufunguo wako wa API kutoka kwako",
+    "hfToken": "Ishara ya HuggingFace (Si lazima - kwa miundo ya lango kama Krea 2 / Flux)",
+    "hfDesc": "Unda tokeni ya Kusoma kwenye",
+    "hfDescSuffix": "na ukubali leseni ya mfano kwenye HuggingFace."
   },
   "auth": {
     "fillAll": "Tafadhali jaza sehemu zote zinazohitajika.",
@@ -453,7 +526,15 @@
     "by": "kwa",
     "chooseFolder": "Chagua folda:",
     "createNewFolder": "Unda folda mpya",
-    "checkpointBadge": "Kituo cha ukaguzi"
+    "checkpointBadge": "Kituo cha ukaguzi",
+    "earlyAccessPaid": "Ufikiaji wa Mapema (Kulipwa)",
+    "paidModel": "Mfano wa Kulipwa",
+    "earlyAccessVersion": "Toleo la Ufikiaji Mapema",
+    "paidVersionTitle": "Toleo Lililolipwa / Buzz-Gated kwenye CivitAI",
+    "paidVersionDesc": "Toleo hili linahitaji kufunguliwa kwenye CivitAI na kuongeza kitufe chako cha CivitAI API katika Mipangilio. Bila ufikiaji unaolipiwa, Colab/Kaggle haiwezi kuipakua.",
+    "switchToFreeVersion": "Badili hadi Toleo Lisilolipishwa",
+    "size": "Ukubwa:",
+    "sortRelevance": "Umuhimu"
   },
   "projects": {
     "deleteAssetTitle": "Futa Kipengee",
@@ -520,7 +601,9 @@
     "usePrompt": "Tumia Prompt",
     "change": "Badilika",
     "clearAll": "Futa Zote",
-    "remove": "Ondoa"
+    "remove": "Ondoa",
+    "undo": "Tendua",
+    "close": "Funga"
   },
   "safety": {
     "consoleTitle": "Dashibodi ya Ukaguzi wa Kuaminika na Usalama",
@@ -622,7 +705,9 @@
     "realisticText": "Maandishi ya Kweli",
     "detailedVlm": "Kina (VLM)",
     "weightGuideTitle": "Mwongozo wa Mitindo ya Uzito wa haraka",
-    "weightGuide": "Mwongozo wa Uzito"
+    "weightGuide": "Mwongozo wa Uzito",
+    "toRealistic": "Kwa Uhalisia",
+    "toAnime": "Kwa Wahusika"
   },
   "app": {
     "bannerText": "Miundo zaidi ya msingi na Suite ya juu ya Video inakuja hivi karibuni! Endelea kufuatilia."
@@ -661,5 +746,121 @@
     "offlineError": "Unganisha kwenye intaneti mara moja ili kupakua lugha hii.",
     "popular": "Maarufu",
     "allLanguages": "Lugha Zote"
+  },
+  "basicMode": {
+    "modelTagline": {
+      "basic-realvis-xl": "Upigaji picha wa asili na taa",
+      "basic-juggernaut-xl": "Picha tajiri za sinema na matukio",
+      "basic-epicrealism-xl": "Uwazi wa kamera na maumbo ghafi",
+      "basic-cyberrealistic-xl": "Safisha picha za wima na tani za ngozi zilizosawazishwa",
+      "basic-helloworld-xl": "Upigaji picha mwingi wa kimataifa na wa uhariri",
+      "basic-nova-anime": "Anime mkali, sanaa ya kisasa ya uhuishaji",
+      "basic-wai-illustrious": "Mhusika safi anime kote",
+      "basic-hassaku-xl": "Nyuso za kujieleza & kivuli laini",
+      "basic-plant-milk": "Pastel yenye ndoto na uhuishaji wa angahewa",
+      "basic-janku": "Maelezo tajiri ya mchoraji & kina",
+      "basic-realcartoon-xl": "Mwonekano wa kisasa wa katuni wa 2D",
+      "basic-cheyenne": "Riwaya ya picha nzito na sanaa ya katuni",
+      "basic-starlight-animated": "Kitabu cha hadithi za kichawi na filamu za uhuishaji",
+      "basic-cute-cartoon": "Wahusika wa uhuishaji wa kuvutia",
+      "basic-cartoon-xl": "Katuni mahiri za mstari safi wa classic",
+      "basic-dynavision-xl": "Mitindo mahiri ya 3D & Pixar",
+      "basic-samaritan-3d": "Muonekano wa uhuishaji wa 3D wa kuvutia",
+      "basic-protovision-xl": "Utoaji wa sinema wa uaminifu wa hali ya juu wa CGI",
+      "basic-albedobase-xl": "Taa tajiri za studio & 3D ya uchongaji",
+      "basic-faetastic-3d": "Ndoto za kichekesho za 3D & sanaa inayong'aa"
+    },
+    "styleLabel": {
+      "real-candid": "Picha ya Uwazi",
+      "real-cinematic": "Sinema bado",
+      "real-analog": "Filamu ya zamani",
+      "real-golden": "Saa ya Dhahabu",
+      "real-skin": "Maelezo ya Juu ya Ngozi",
+      "anime-screencap": "Mfumo wa Uhuishaji wa TV",
+      "anime-watercolor": "Rangi ya maji laini",
+      "anime-fantasy": "Ndoto ya Rangi",
+      "anime-semireal": "Niji ya Nusu Halisi",
+      "anime-painterly": "Tajiri Mchoro",
+      "cartoon-ghibli": "Filamu Iliyopakwa kwa Mikono",
+      "cartoon-storybook": "Kitabu cha Picha",
+      "cartoon-comic": "Kitabu cha Vichekesho",
+      "cartoon-vector": "Vector safi",
+      "cartoon-pixel": "Sanaa ya Pixel",
+      "3d-render": "Utoaji wa 3D ulioboreshwa",
+      "3d-movie": "Filamu ya 3D Animated",
+      "3d-hyper": "CGI ya sinema",
+      "3d-diorama": "Ulimwengu wa Miniature",
+      "3d-retro": "Mchezo wa Retro 3D"
+    },
+    "styleTagline": {
+      "real-candid": "Mwonekano wa kamera asilia ambao haujahaririwa",
+      "real-cinematic": "Mwangaza wa kuigiza wa sinema na uundaji",
+      "real-analog": "Nafaka ya joto ya 35mm ya filamu ya analog",
+      "real-golden": "Mwangaza wa jua na mwangaza wa jua",
+      "real-skin": "Vinyweleo vinavyofanana na maisha na uwazi wa karibu",
+      "anime-screencap": "Muonekano wa picha ya skrini ya kipindi cha uhuishaji",
+      "anime-watercolor": "Wino maridadi wa pastel & safisha nyepesi",
+      "anime-fantasy": "Mistari inayong'aa na rangi ya njozi",
+      "anime-semireal": "Anime iliyoboreshwa ya 2.5D",
+      "anime-painterly": "Kivuli kirefu na mwangaza wa ajabu",
+      "cartoon-ghibli": "Sanaa ya uhuishaji yenye msukumo wa Ghibli",
+      "cartoon-storybook": "Mchoro wa kitabu cha hadithi laini cha watoto",
+      "cartoon-comic": "Mchoro wa kitabu cha vichekesho chenye wino",
+      "cartoon-vector": "Mchoro tambarare wa kisasa wa picha",
+      "cartoon-pixel": "Mchoro mzuri wa mchezo wa retro wa sprite",
+      "3d-render": "Vifaa vya CGI vya studio laini na taa",
+      "3d-movie": "Wahusika wa filamu wanaoonyesha uhuishaji",
+      "3d-hyper": "Uhalisia wa kina wa 3D wa kina",
+      "3d-diorama": "Mandhari nzuri ya isometriki ya diorama ya 3D",
+      "3d-retro": "Mwonekano wa kawaida wa kiweko cha aina nyingi za chini"
+    },
+    "cat": {
+      "realistic": "Uhalisia",
+      "anime": "Wahusika",
+      "cartoon": "Katuni",
+      "3d": "3D"
+    },
+    "catDesc": {
+      "realistic": "Picha na wima za maisha halisi",
+      "anime": "Uhuishaji mkali, manga na vielelezo",
+      "cartoon": "Katuni za P2, katuni na vitabu vya hadithi",
+      "3d": "Mtindo wa 3D wa Pixar, CGI na vionyeshi vilivyo na mitindo"
+    },
+    "step1Title": "1. Chagua Kategoria na Uangalie",
+    "badge": "Hali ya Msingi",
+    "step2Title": "2. Chagua Mtindo",
+    "step2Subtitle": "Hiari - chagua mtindo 1 unaolingana, au uweke Asili.",
+    "clearStyle": "Wazi",
+    "styleNatural": "Asili",
+    "styleNaturalDesc": "Safisha mwonekano chaguomsingi bila mtindo wa ziada",
+    "step3Title": "3. Umbo la Picha",
+    "step3Subtitle": "Chagua Wima, Mraba, au Mandhari - ukali wa HD wa kung'aa hupangwa kiotomatiki.",
+    "hdQualityAuto": "Mipangilio ya Kukuza Ubora wa HD & ya kuzuia upotoshaji huwashwa kiotomatiki.",
+    "autoFaceFixLabel": "Urekebishaji wa Uso wa Kiotomatiki (Si lazima)",
+    "autoFaceFixHint": "Bora zaidi kwa picha za mwili mzima ambapo nyuso ni ndogo. ZIMWA kwa matukio ya karibu ili kuepuka upotoshaji.",
+    "describeImage": "Eleza Picha Yako",
+    "fromPhoto": "Kutoka kwa Picha",
+    "thingsToAvoid": "Mambo ya Kuepuka (Si lazima)",
+    "thingsToAvoidPlaceholder": "Hiari - k.m. glasi, kofia, mandharinyuma meusi..."
+  },
+  "modeSelector": {
+    "title": "Chagua Hali yako ya Studio",
+    "subtitle": "Chagua matumizi ambayo yanakufaa zaidi. Unaweza kubadilisha wakati wowote katika Mipangilio.",
+    "recommended": "Imependekezwa",
+    "basicTitle": "Hali ya Msingi",
+    "basicDesc": "Ubunifu rahisi, unaoongozwa na jargon sufuri ya kiufundi - chagua aina, mtindo na ueleze wazo lako.",
+    "basicBullet1": "Miundo bora iliyoratibiwa kwa Uhalisia, Uhuishaji, Katuni na 3D",
+    "basicBullet2": "Bofya 1 Mitindo inayooana yenye mng'aro wa kina kiotomatiki",
+    "basicBullet3": "Ubora wa HD uliopangwa mapema na mipangilio isiyo na upotoshaji iliyojumuishwa",
+    "fullControl": "Udhibiti Kamili",
+    "proTitle": "Hali ya Pro",
+    "proDesc": "Kamilisha nguvu za studio kwa watayarishi wenye uzoefu ambao wanataka kila kisu, muundo na mtiririko wa kazi.",
+    "proBullet1": "CivitAI Model Explorer kamili, LoRA rafu na Upachikaji maalum",
+    "proBullet2": "ControlNet, Img2Img, Sampuli maalum, CFG, Hatua na Marekebisho ya Kuajiri",
+    "proBullet3": "Mipangilio maalum iliyohifadhiwa kwa kila modeli na zana za uzani za haraka",
+    "nextTourBasic": "Kinachofuata: ziara ya haraka inayoingiliana iliyoundwa kulingana na Njia ya Msingi.",
+    "nextTourPro": "Inayofuata: ziara ya haraka ya maingiliano iliyoundwa kulingana na Njia ya Pro.",
+    "continueBasic": "Endelea na Hali ya Msingi",
+    "continuePro": "Endelea na Pro Mode"
   }
 }

@@ -88,7 +88,19 @@
     "autoFaceFix": "Gezichtscorrectie automatisch detecteren",
     "autoFaceFixDesc": "Gebruikt automatisch ADetailer (voor gestileerd) of GFPGAN (voor realistisch) als er een gezicht wordt gedetecteerd in uw prompt. Retourneert zowel originele als vaste afbeeldingen.",
     "scheduleAutomatic": "Automatisch",
-    "scheduleExponential": "Exponentieel"
+    "scheduleExponential": "Exponentieel",
+    "savedPreset": "Opgeslagen",
+    "presetSavedBadge": "Opgeslagen",
+    "presetCreatorBadge": "Maker aanbevolen",
+    "presetStandardBadge": "Standaard",
+    "presetModifiedBadge": "Gewijzigd",
+    "creatorRecommended": "Maker aanbevolen",
+    "standardPreset": "Standaard",
+    "modelPresetsHint": "Kies hieronder een preset of sla uw huidige instellingen voor dit model op.",
+    "saveCurrentTooltip": "Bewaar de huidige Sampler, Schedule, Steps en CFG voor dit model",
+    "updateSaved": "Bijwerken opgeslagen",
+    "saveSettings": "Bewaar huidige",
+    "deleteSavedPreset": "Verwijder opgeslagen voorinstelling"
   },
   "settings": {
     "title": "Instellingen",
@@ -131,7 +143,13 @@
     "notifications": "Bureaubladmeldingen en geluid",
     "notificationsActive": "Systeemwaarschuwingen en geluidssignalen ingeschakeld voor voltooiing van de generatie",
     "notificationsBlocked": "Geblokkeerd door browserrechten. Sta meldingen toe in site-instellingen.",
-    "notificationsEnableDesc": "Ontvang waarschuwingen op uw laptop wanneer generaties eindigen"
+    "notificationsEnableDesc": "Ontvang waarschuwingen op uw laptop wanneer generaties eindigen",
+    "studioMode": "Studio Experience-modus",
+    "modeBasic": "Basis",
+    "modePro": "Pro",
+    "modeBasicDesc": "Begeleide modus met samengestelde modellen, 1-klik-stijlen en automatisch afgestemde HD-kwaliteit.",
+    "modeProDesc": "Volledige controle over CivitAI-modellen, LoRA-stacks, ControlNet en geavanceerde parameters.",
+    "startBasicTour": "Start de basismodustour"
   },
   "updates": {
     "badgeUpdated": "Succesvol bijgewerkt",
@@ -173,7 +191,12 @@
     "f3": "Geavanceerde Prompt Studio met stijlvoorinstellingen en kluis voor negatieve prompts",
     "fix1": "Probleem met opslaan in Android-galerij opgelost waarbij lege zwarte bestanden ontstonden",
     "fix2": "Geoptimaliseerde meldingsrechten op Android 13+",
-    "fix3": "Webpop-ups verwijderd om naadloze mobiele WebView-authenticatie te garanderen"
+    "fix3": "Webpop-ups verwijderd om naadloze mobiele WebView-authenticatie te garanderen",
+    "badgeLaunched": "Installatieprogramma gestart",
+    "badgeDownloaded": "Installatieprogramma gedownload",
+    "confirmPrompt": "Wilt u deze update nu downloaden en installeren?",
+    "notNow": "Niet nu",
+    "updateNow": "Nu bijwerken"
   },
   "modes": {
     "create": "Afbeelding maken",
@@ -235,7 +258,54 @@
     },
     "next": "Volgende",
     "prev": "Vorige",
-    "done": "Klaar"
+    "done": "Klaar",
+    "basic": {
+      "step1": {
+        "title": "1. Sluit uw GPU aan",
+        "desc": "Maak hier verbinding met uw lokale GPU of gratis Google Colab / Kaggle cloud GPU voordat u afbeeldingen maakt."
+      },
+      "step2": {
+        "title": "2. Kies een categorie en uiterlijk",
+        "desc": "Kies Realistisch, Anime, Cartoon of 3D: elk heeft 5 zorgvuldig geselecteerde, vervormingsvrije looks, klaar voor gebruik."
+      },
+      "step3": {
+        "title": "3. Voeg een optionele stijl toe",
+        "desc": "Nadat je een look hebt gekozen, kun je optioneel 1 bijpassende stijl kiezen; kwaliteit en detail worden automatisch afgestemd."
+      },
+      "step4": {
+        "title": "4. Beschrijf uw afbeelding",
+        "desc": "Typ wat u wilt zien in gewone woorden, plus optionele Dingen die u moet vermijden als u iets wilt weglaten."
+      },
+      "step5": {
+        "title": "5. Kies Vorm en optioneel polijsten",
+        "desc": "Kies Portret, Vierkant of Liggend. High-definition scherpte staat altijd automatisch AAN en Auto Face Fix is ​​optioneel voor foto's van het hele lichaam."
+      },
+      "step6": {
+        "title": "6. Creëer je afbeelding!",
+        "desc": "Klik op Genereren en HappyGen Studio verwerkt alle technische instellingen automatisch. Je kunt op elk gewenst moment overschakelen naar de Pro-modus via Instellingen!"
+      },
+      "step7": {
+        "title": "7. Uw galerij",
+        "desc": "Elke afbeelding die u maakt, wordt hier automatisch opgeslagen. Geniet van de basismodus!"
+      }
+    },
+    "pro": {
+      "step2": {
+        "title": "Controlepunten, LoRAs en insluitingen",
+        "desc": "Blader door duizenden CivitAI-controlepunten, stapel aangepaste LoRAs met individuele gewichten en voeg insluitingen toe."
+      },
+      "step3": {
+        "title": "Prompt, gewichten en converters",
+        "desc": "Schrijf gedetailleerde aanwijzingen, gebruik Image-to-Prompt, pas Compel-gewichten toe of converteer met één klik tussen realistische en anime-stijlen."
+      },
+      "step4": {
+        "title": "Geavanceerde afstemming en opgeslagen voorinstellingen",
+        "desc": "Verfijn hier Sampler, Schema, Stappen, CFG Schaal, aangepaste resoluties en sla voorinstellingen per model op."
+      },
+      "step5": {
+        "desc": "Klik hier om uw fantasie tot leven te brengen! U kunt op elk gewenst moment terugschakelen naar de Basismodus via Instellingen."
+      }
+    }
   },
   "docs": {
     "header": {
@@ -322,7 +392,10 @@
     "cloudUrl": "Colab / Kaggle Tunnel URL",
     "openKaggle": "Open Kaggle Notitieboekje (gratis GPU)",
     "civitaiKey": "CivitAI API Sleutel (vereist voor sommige modellen)",
-    "civitaiDesc": "Haal uw API sleutel op bij uw"
+    "civitaiDesc": "Haal uw API sleutel op bij uw",
+    "hfToken": "HuggingFace Token (optioneel — voor gesloten modellen zoals Krea 2 / Flux)",
+    "hfDesc": "Maak een leestoken op",
+    "hfDescSuffix": "en accepteer de modellicentie op HuggingFace."
   },
   "auth": {
     "fillAll": "Vul alle verplichte velden in.",
@@ -453,7 +526,15 @@
     "by": "door",
     "chooseFolder": "Kies een map:",
     "createNewFolder": "Maak een nieuwe map",
-    "checkpointBadge": "Controlepunt"
+    "checkpointBadge": "Controlepunt",
+    "earlyAccessPaid": "Vroege toegang (betaald)",
+    "paidModel": "Betaald model",
+    "earlyAccessVersion": "Early Access-versie",
+    "paidVersionTitle": "Betaalde/Buzz-Gated-versie op CivitAI",
+    "paidVersionDesc": "Deze versie vereist ontgrendeling op CivitAI en het toevoegen van uw CivitAI API sleutel in Instellingen. Zonder betaalde toegang kan Colab/Kaggle het niet downloaden.",
+    "switchToFreeVersion": "Schakel over naar de gratis versie",
+    "size": "Maat:",
+    "sortRelevance": "Relevantie"
   },
   "projects": {
     "deleteAssetTitle": "Activa verwijderen",
@@ -520,7 +601,9 @@
     "usePrompt": "Gebruik Prompt",
     "change": "Verandering",
     "clearAll": "Alles wissen",
-    "remove": "Verwijderen"
+    "remove": "Verwijderen",
+    "undo": "Ongedaan maken",
+    "close": "Sluiten"
   },
   "safety": {
     "consoleTitle": "Vertrouwens- en veiligheidsauditconsole",
@@ -622,7 +705,9 @@
     "realisticText": "Realistische tekst",
     "detailedVlm": "Gedetailleerd (VLM)",
     "weightGuideTitle": "Snelle gids voor gewichtstyling",
-    "weightGuide": "Gewicht gids"
+    "weightGuide": "Gewicht gids",
+    "toRealistic": "Naar Realistisch",
+    "toAnime": "Naar Anime"
   },
   "app": {
     "bannerText": "Binnenkort komen er meer basismodellen en de geavanceerde Video Suite! Blijf op de hoogte."
@@ -661,5 +746,121 @@
     "offlineError": "Maak één keer verbinding met internet om deze taal te downloaden.",
     "popular": "Populair",
     "allLanguages": "Alle talen"
+  },
+  "basicMode": {
+    "modelTagline": {
+      "basic-realvis-xl": "Natuurlijke openhartige fotografie en verlichting",
+      "basic-juggernaut-xl": "Rijke filmische foto's en scènes",
+      "basic-epicrealism-xl": "Haarscherpe camerahelderheid en ruwe texturen",
+      "basic-cyberrealistic-xl": "Strakke portretten en evenwichtige huidtinten",
+      "basic-helloworld-xl": "Veelzijdige mondiale en redactionele fotografie",
+      "basic-nova-anime": "Heldere, heldere moderne anime-kunst",
+      "basic-wai-illustrious": "Allround zuivere karakteranime",
+      "basic-hassaku-xl": "Expressieve gezichten en zachte schaduwen",
+      "basic-plant-milk": "Dromerige pastelkleurige en sfeervolle anime",
+      "basic-janku": "Rijke schilderkunstige details en diepte",
+      "basic-realcartoon-xl": "Expressieve moderne 2D-cartoonlook",
+      "basic-cheyenne": "Gedurfde graphic novel en stripkunst",
+      "basic-starlight-animated": "Magisch verhalenboek en animatiefilms",
+      "basic-cute-cartoon": "Klassieke charmante geanimeerde karakters",
+      "basic-cartoon-xl": "Levendige strakke klassieke tekenfilms",
+      "basic-dynavision-xl": "Levendige gestileerde 3D- en Pixar-vibes",
+      "basic-samaritan-3d": "Expressieve 3D-animatiefilmlook",
+      "basic-protovision-xl": "High-fidelity filmische CGI-weergaven",
+      "basic-albedobase-xl": "Rijke studioverlichting en sculpturaal 3D",
+      "basic-faetastic-3d": "Grillige fantasie 3D en gloeiende kunst"
+    },
+    "styleLabel": {
+      "real-candid": "Openhartige foto",
+      "real-cinematic": "Film still",
+      "real-analog": "Vintage film",
+      "real-golden": "Gouden Uur",
+      "real-skin": "Ultra huiddetail",
+      "anime-screencap": "TV-animeframe",
+      "anime-watercolor": "Zachte aquarel",
+      "anime-fantasy": "Kleurrijke fantasie",
+      "anime-semireal": "Semi-echte Niji",
+      "anime-painterly": "Rijke illustratie",
+      "cartoon-ghibli": "Handgeschilderde film",
+      "cartoon-storybook": "Prentenboek",
+      "cartoon-comic": "Stripboek",
+      "cartoon-vector": "Schone Vector",
+      "cartoon-pixel": "Pixelkunst",
+      "3d-render": "Gepolijste 3D-weergave",
+      "3d-movie": "3D Animated-film",
+      "3d-hyper": "Filmische CGI",
+      "3d-diorama": "Miniatuurwereld",
+      "3d-retro": "Retro 3D-spel"
+    },
+    "styleTagline": {
+      "real-candid": "Natuurlijke, onbewerkte camera-uitstraling",
+      "real-cinematic": "Dramatische bioscoopverlichting en kadrering",
+      "real-analog": "Warme 35 mm analoge filmkorrel",
+      "real-golden": "Warm zonsondergangzonlicht en gloed",
+      "real-skin": "Levensechte poriën en close-uphelderheid",
+      "anime-screencap": "Heldere anime-aflevering screenshot-look",
+      "anime-watercolor": "Fijne pastelinkt en lichte wassing",
+      "anime-fantasy": "Levendige gloeiende lijnen en fantasiepalet",
+      "anime-semireal": "Gepolijste 2.5D geïllustreerde anime",
+      "anime-painterly": "Diepe schaduw en dramatische verlichting",
+      "cartoon-ghibli": "Warme, op Ghibli geïnspireerde animatiekunst",
+      "cartoon-storybook": "Zachte kinderverhalenboekillustratie",
+      "cartoon-comic": "Vetgedrukt stripboekkunstwerk",
+      "cartoon-vector": "Plat moderne grafische afbeelding",
+      "cartoon-pixel": "Helder retro game-sprite-artwork",
+      "3d-render": "Soepele studio CGI-materialen en verlichting",
+      "3d-movie": "Expressieve animatiefilmkarakters",
+      "3d-hyper": "Ultragedetailleerd dramatisch 3D-realisme",
+      "3d-diorama": "Leuke isometrische 3D-dioramascènes",
+      "3d-retro": "Klassieke nostalgische low-poly console-look"
+    },
+    "cat": {
+      "realistic": "Realistisch",
+      "anime": "Anime",
+      "cartoon": "Tekenfilm",
+      "3d": "3D"
+    },
+    "catDesc": {
+      "realistic": "Levensechte foto's en portretten",
+      "anime": "Heldere anime, manga en illustraties",
+      "cartoon": "2D-tekenfilms, strips en verhalenboeken",
+      "3d": "3D, CGI en gestileerde weergaven in Pixar-stijl"
+    },
+    "step1Title": "1. Kies een categorie en uiterlijk",
+    "badge": "Basismodus",
+    "step2Title": "2. Kies een stijl",
+    "step2Subtitle": "Optioneel: kies 1 bijpassende stijl, of houd het naturel.",
+    "clearStyle": "Duidelijk",
+    "styleNatural": "Natuurlijk",
+    "styleNaturalDesc": "Strakke standaardlook zonder extra stijl",
+    "step3Title": "3. Beeldvorm",
+    "step3Subtitle": "Kies Portret, Vierkant of Landschap: de scherpe HD-scherpte wordt automatisch afgestemd.",
+    "hdQualityAuto": "Instellingen voor HD-kwaliteitsverbetering en anti-vervorming worden automatisch vergrendeld.",
+    "autoFaceFixLabel": "Automatische gezichtscorrectie (optioneel)",
+    "autoFaceFixHint": "Het beste voor opnamen van het hele lichaam waarbij de gezichten klein zijn. Laat UIT staan ​​voor close-ups om vervorming te voorkomen.",
+    "describeImage": "Beschrijf uw afbeelding",
+    "fromPhoto": "Van foto",
+    "thingsToAvoid": "Dingen om te vermijden (optioneel)",
+    "thingsToAvoidPlaceholder": "Optioneel — b.v. brillen, hoeden, donkere achtergrond..."
+  },
+  "modeSelector": {
+    "title": "Kies uw studiomodus",
+    "subtitle": "Kies de ervaring die het beste bij u past. Je kunt op elk moment overstappen via Instellingen.",
+    "recommended": "Aanbevolen",
+    "basicTitle": "Basismodus",
+    "basicDesc": "Eenvoudige, begeleide creatie zonder technisch jargon: kies gewoon een categorie en stijl en beschrijf uw idee.",
+    "basicBullet1": "Samengestelde beste modellen voor realistisch, anime, cartoon en 3D",
+    "basicBullet2": "1-klik-compatibele stijlen met automatisch detailpolijsten",
+    "basicBullet3": "Vooraf afgestemde HD-kwaliteit en ingebouwde vervormingsvrije instellingen",
+    "fullControl": "Volledige controle",
+    "proTitle": "Pro-modus",
+    "proDesc": "Volledige studiokracht voor ervaren makers die elke knop, model en workflow willen.",
+    "proBullet1": "Volledige CivitAI Modelverkenner, aangepaste LoRA stapels en insluitingen",
+    "proBullet2": "ControlNet, Img2Img, aangepaste Samplers, CFG, Steps & Hires Fix",
+    "proBullet3": "Op maat opgeslagen presets per model en snelle gewichtstools",
+    "nextTourBasic": "Volgende: een snelle interactieve rondleiding afgestemd op de Basismodus.",
+    "nextTourPro": "Het volgende: een snelle interactieve rondleiding afgestemd op de Pro-modus.",
+    "continueBasic": "Ga verder met de basismodus",
+    "continuePro": "Ga verder met de Pro-modus"
   }
 }

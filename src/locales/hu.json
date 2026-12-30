@@ -88,7 +88,19 @@
     "autoFaceFix": "Automatikus arcfelismerés",
     "autoFaceFixDesc": "Automatikusan használja a ADetailer (stilizált) vagy GFPGAN (valósághű) értéket, ha arcot észlel a promptban. Eredeti és rögzített képeket is visszaadja.",
     "scheduleAutomatic": "Automatikus",
-    "scheduleExponential": "Exponenciális"
+    "scheduleExponential": "Exponenciális",
+    "savedPreset": "Mentve",
+    "presetSavedBadge": "Mentve",
+    "presetCreatorBadge": "Alkotó ajánlott",
+    "presetStandardBadge": "Szabványos",
+    "presetModifiedBadge": "Módosítva",
+    "creatorRecommended": "Alkotó ajánlott",
+    "standardPreset": "Szabványos",
+    "modelPresetsHint": "Válasszon alább egy előre beállított értéket, vagy mentse el a modell jelenlegi beállításait.",
+    "saveCurrentTooltip": "Mentse az aktuális mintavevőt, ütemezést, lépéseket és CFG ehhez a modellhez",
+    "updateSaved": "Frissítés mentve",
+    "saveSettings": "Aktuális mentése",
+    "deleteSavedPreset": "Elmentett előbeállítás eltávolítása"
   },
   "settings": {
     "title": "Beállítások elemre",
@@ -131,7 +143,13 @@
     "notifications": "Asztali értesítések és hangok",
     "notificationsActive": "Rendszerriasztások és hangjelzések engedélyezve a generálás befejezéséhez",
     "notificationsBlocked": "A böngésző engedélyei blokkolják. Az értesítések engedélyezése a webhely beállításaiban.",
-    "notificationsEnableDesc": "Értesítéseket kaphat laptopján, amikor a generációk végeznek"
+    "notificationsEnableDesc": "Értesítéseket kaphat laptopján, amikor a generációk végeznek",
+    "studioMode": "Stúdió élmény mód",
+    "modeBasic": "Alapvető",
+    "modePro": "Pro",
+    "modeBasicDesc": "Irányított mód válogatott modellekkel, 1-kattintásos stílusokkal és automatikusan hangolt HD minőséggel.",
+    "modeProDesc": "Teljes vezérlés CivitAI modellek, LoRA verem, ControlNet és speciális paraméterek felett.",
+    "startBasicTour": "Indítsa el az Alap mód bemutatóját"
   },
   "updates": {
     "badgeUpdated": "Sikeresen frissítve",
@@ -173,7 +191,12 @@
     "f3": "Advanced Prompt Studio stílus-előbeállításokkal és negatív prompt-tárolóval",
     "fix1": "Megoldott az Android galéria mentési problémája, amely üres fekete fájlokat hozott létre",
     "fix2": "Optimalizált értesítési engedélyek Android 13+-on",
-    "fix3": "A webes előugró ablakok eltávolítva a zökkenőmentes mobil WebView hitelesítés érdekében"
+    "fix3": "A webes előugró ablakok eltávolítva a zökkenőmentes mobil WebView hitelesítés érdekében",
+    "badgeLaunched": "Telepítő elindítva",
+    "badgeDownloaded": "Telepítő letöltve",
+    "confirmPrompt": "Szeretné most letölteni és telepíteni ezt a frissítést?",
+    "notNow": "Most nem",
+    "updateNow": "Frissítés most"
   },
   "modes": {
     "create": "Kép létrehozása",
@@ -235,7 +258,54 @@
     },
     "next": "Következő",
     "prev": "Előző",
-    "done": "Kész"
+    "done": "Kész",
+    "basic": {
+      "step1": {
+        "title": "1. Csatlakoztassa a GPU",
+        "desc": "Képek létrehozása előtt itt csatlakozhat helyi GPU vagy ingyenes Google Colab / Kaggle felhőhöz GPU."
+      },
+      "step2": {
+        "title": "2. Válasszon egy kategóriát és nézze meg",
+        "desc": "Válaszd a Realistic, Anime, Cartoon vagy 3D lehetőségeket – mindegyiknek 5 kézzel kiválasztott, torzításmentes megjelenése van."
+      },
+      "step3": {
+        "title": "3. Adjon hozzá egy opcionális stílust",
+        "desc": "Miután kiválasztotta a megjelenést, választhat 1 hozzáillő stílust – a minőség és a részletek automatikusan hangolódnak."
+      },
+      "step4": {
+        "title": "4. Írja le képét",
+        "desc": "Írja be egyszerű szavakkal, hogy mit szeretne látni, valamint az opcionális Kerülendő dolgokat, ha valamit ki szeretne hagyni."
+      },
+      "step5": {
+        "title": "5. Válassza az Alak és opcionális Polírozás lehetőséget",
+        "desc": "Válassza az Álló, Négyzet vagy Tájkép lehetőséget. A nagy felbontású élesség mindig automatikusan BE van kapcsolva, az automatikus arcjavítás pedig opcionális a teljes testet ábrázoló fényképekhez."
+      },
+      "step6": {
+        "title": "6. Hozd létre az imázsodat!",
+        "desc": "Kattintson a Létrehozás gombra, és a HappyGen Studio automatikusan kezeli az összes műszaki beállítást. A Beállításokban bármikor átválthat Pro módra!"
+      },
+      "step7": {
+        "title": "7. Az Ön galériája",
+        "desc": "Minden létrehozott kép automatikusan mentésre kerül ide. Élvezze az alap módot!"
+      }
+    },
+    "pro": {
+      "step2": {
+        "title": "Ellenőrzőpontok, LoRAs és beágyazások",
+        "desc": "Böngésszen több ezer CivitAI ellenőrzőpont között, halmozzon fel egyéni LoRAs egyedi súlyokat, és adjon hozzá beágyazásokat."
+      },
+      "step3": {
+        "title": "Prompt, súlyok és konverterek",
+        "desc": "Írjon részletes utasításokat, használja az Image-to-Prompt funkciót, alkalmazzon Compel súlyokat, vagy konvertáljon Realistic és Anime stílusok között egyetlen kattintással."
+      },
+      "step4": {
+        "title": "Speciális hangolás és mentett beállítások",
+        "desc": "Itt finomhangolhatja a mintavételezőt, ütemezést, lépéseket, CFG léptéket, egyéni felbontásokat és mentheti a modellenkénti előbeállításokat."
+      },
+      "step5": {
+        "desc": "Kattintson ide, hogy életre keltse fantáziáját! A Beállításokban bármikor visszaválthat az Alap módba."
+      }
+    }
   },
   "docs": {
     "header": {
@@ -322,7 +392,10 @@
     "cloudUrl": "Colab / Kaggle Alagút URL",
     "openKaggle": "Nyissa meg a Kaggle Jegyzetfüzetet (ingyenes GPU)",
     "civitaiKey": "CivitAI API Kulcs (egyes modelleknél szükséges)",
-    "civitaiDesc": "Vegye elő a API kulcsát"
+    "civitaiDesc": "Vegye elő a API kulcsát",
+    "hfToken": "HuggingFace Token (Opcionális – kapukkal ellátott modellekhez, mint például a Krea 2 / Flux)",
+    "hfDesc": "Hozzon létre egy olvasási tokent itt:",
+    "hfDescSuffix": "és elfogadja a HuggingFace modelllicencét."
   },
   "auth": {
     "fillAll": "Kérjük, töltse ki az összes kötelező mezőt.",
@@ -453,7 +526,15 @@
     "by": "által",
     "chooseFolder": "Válasszon mappát:",
     "createNewFolder": "Hozzon létre új mappát",
-    "checkpointBadge": "Ellenőrzőpont"
+    "checkpointBadge": "Ellenőrzőpont",
+    "earlyAccessPaid": "Korai hozzáférés (fizetős)",
+    "paidModel": "Fizetett modell",
+    "earlyAccessVersion": "Korai hozzáférésű verzió",
+    "paidVersionTitle": "Fizetős / Buzz-Gated verzió itt: CivitAI",
+    "paidVersionDesc": "Ehhez a verzióhoz fel kell oldani a CivitAI eszközt, és hozzá kell adni a CivitAI API kulcsot a Beállításokban. Fizetett hozzáférés nélkül a Colab/Kaggle nem tudja letölteni.",
+    "switchToFreeVersion": "Váltson ingyenes verzióra",
+    "size": "Méret:",
+    "sortRelevance": "Relevancia"
   },
   "projects": {
     "deleteAssetTitle": "Eszköz törlése",
@@ -520,7 +601,9 @@
     "usePrompt": "Prompt használata",
     "change": "Változás",
     "clearAll": "Összes törlése",
-    "remove": "Távolítsa el"
+    "remove": "Távolítsa el",
+    "undo": "Visszavonás",
+    "close": "Bezárás"
   },
   "safety": {
     "consoleTitle": "Bizalom és biztonság Audit konzol",
@@ -622,7 +705,9 @@
     "realisticText": "Reális szöveg",
     "detailedVlm": "Részletes (VLM)",
     "weightGuideTitle": "Prompt Weight Styling Guide",
-    "weightGuide": "Súlyútmutató"
+    "weightGuide": "Súlyútmutató",
+    "toRealistic": "Reálisra",
+    "toAnime": "Az Animéhez"
   },
   "app": {
     "bannerText": "További alapmodellek és a továbbfejlesztett Video Suite hamarosan érkezik! Maradjon velünk."
@@ -661,5 +746,121 @@
     "offlineError": "Csatlakozzon egyszer az internethez a nyelv letöltéséhez.",
     "popular": "Népszerű",
     "allLanguages": "Minden nyelv"
+  },
+  "basicMode": {
+    "modelTagline": {
+      "basic-realvis-xl": "Természetes őszinte fotózás és világítás",
+      "basic-juggernaut-xl": "Gazdag filmes fotók és jelenetek",
+      "basic-epicrealism-xl": "Éles kameratisztaság és nyers textúrák",
+      "basic-cyberrealistic-xl": "Tiszta portrék és kiegyensúlyozott bőrtónusok",
+      "basic-helloworld-xl": "Sokoldalú globális és szerkesztői fotózás",
+      "basic-nova-anime": "Fényes, éles modern anime művészet",
+      "basic-wai-illustrious": "Teljesen tiszta karakteres anime",
+      "basic-hassaku-xl": "Kifejező arcok és lágy árnyékolás",
+      "basic-plant-milk": "Álmodozó pasztell és hangulatos anime",
+      "basic-janku": "Gazdag festői részletek és mélység",
+      "basic-realcartoon-xl": "Kifejező modern 2D rajzfilm megjelenés",
+      "basic-cheyenne": "Merész grafikai regény és képregény",
+      "basic-starlight-animated": "Varázslatos mesekönyv és animációs filmek",
+      "basic-cute-cartoon": "Klasszikus bájos animációs karakterek",
+      "basic-cartoon-xl": "Élénk, tiszta vonalú klasszikus rajzfilmek",
+      "basic-dynavision-xl": "Élénk stilizált 3D és Pixar hangulat",
+      "basic-samaritan-3d": "Kifejező 3D animációs film megjelenés",
+      "basic-protovision-xl": "Csúcshűségű moziszerű CGI renderelések",
+      "basic-albedobase-xl": "Gazdag stúdióvilágítás és szoborszerű 3D",
+      "basic-faetastic-3d": "Szeszélyes fantasy 3D és ragyogó művészet"
+    },
+    "styleLabel": {
+      "real-candid": "Őszinte fotó",
+      "real-cinematic": "Film Still",
+      "real-analog": "Vintage film",
+      "real-golden": "Arany óra",
+      "real-skin": "Ultra Skin Detail",
+      "anime-screencap": "TV Anime keret",
+      "anime-watercolor": "Lágy akvarell",
+      "anime-fantasy": "Színes fantázia",
+      "anime-semireal": "Félig igazi Niji",
+      "anime-painterly": "Gazdag illusztráció",
+      "cartoon-ghibli": "Kézzel festett film",
+      "cartoon-storybook": "Képeskönyv",
+      "cartoon-comic": "Képregény",
+      "cartoon-vector": "Tiszta vektor",
+      "cartoon-pixel": "Pixel Art",
+      "3d-render": "Polírozott 3D render",
+      "3d-movie": "3D Animated film",
+      "3d-hyper": "Filmes CGI",
+      "3d-diorama": "Miniatűr világ",
+      "3d-retro": "Retro 3D játék"
+    },
+    "styleTagline": {
+      "real-candid": "Természetes, szerkesztetlen kamera megjelenés",
+      "real-cinematic": "Drámai mozivilágítás és keretezés",
+      "real-analog": "Meleg, 35 mm-es analóg filmszemcse",
+      "real-golden": "Meleg naplemente napfény és ragyogás",
+      "real-skin": "Élethű pórusok és közeli tisztaság",
+      "anime-screencap": "Éles anime epizód képernyőképe",
+      "anime-watercolor": "Finom pasztell tinta és könnyű mosás",
+      "anime-fantasy": "Élénk, ragyogó vonalak és fantáziapaletta",
+      "anime-semireal": "Polírozott 2.5D illusztrált anime",
+      "anime-painterly": "Mély árnyékolás és drámai világítás",
+      "cartoon-ghibli": "Meleg Ghibli ihlette animációs művészet",
+      "cartoon-storybook": "Puha gyermek mesekönyv illusztráció",
+      "cartoon-comic": "Félkövér tintával díszített képregény-grafika",
+      "cartoon-vector": "Lapos modern grafikus illusztráció",
+      "cartoon-pixel": "Éles retro játék sprite grafika",
+      "3d-render": "Sima stúdió CGI anyagok és világítás",
+      "3d-movie": "Kifejező animációs filmfigurák",
+      "3d-hyper": "Rendkívül részletgazdag drámai 3D realizmus",
+      "3d-diorama": "Aranyos izometrikus 3D dioráma jelenetek",
+      "3d-retro": "Klasszikus nosztalgikus alacsony polietilén konzol megjelenés"
+    },
+    "cat": {
+      "realistic": "Reális",
+      "anime": "Anime",
+      "cartoon": "Rajzfilm",
+      "3d": "3D"
+    },
+    "catDesc": {
+      "realistic": "Élethű fotók és portrék",
+      "anime": "Éles anime, manga és illusztrációk",
+      "cartoon": "2D rajzfilmek, képregények és mesekönyvek",
+      "3d": "Pixar stílusú 3D, CGI és stilizált renderelések"
+    },
+    "step1Title": "1. Válasszon egy kategóriát és nézze meg",
+    "badge": "Alap mód",
+    "step2Title": "2. Válasszon egy stílust",
+    "step2Subtitle": "Választható – válasszon 1 hozzáillő stílust, vagy tartsa természetes.",
+    "clearStyle": "Világos",
+    "styleNatural": "Természetes",
+    "styleNaturalDesc": "Tiszta alapértelmezett megjelenés extra stílus nélkül",
+    "step3Title": "3. Képalak",
+    "step3Subtitle": "Válassza az Álló, Négyzet vagy Tájkép lehetőséget – az éles HD-élesség automatikusan hangolásra kerül.",
+    "hdQualityAuto": "A HD Quality Boost és a torzításmentesítő beállítások automatikusan be vannak zárva.",
+    "autoFaceFixLabel": "Automatikus arcjavítás (opcionális)",
+    "autoFaceFixHint": "A legjobb a teljes testet átfogó felvételekhez, ahol az arcok kicsik. A torzítás elkerülése érdekében közeli felvételekhez hagyja KI.",
+    "describeImage": "Írd le a képedet",
+    "fromPhoto": "Fotóból",
+    "thingsToAvoid": "Kerülendő dolgok (opcionális)",
+    "thingsToAvoidPlaceholder": "Választható – pl. szemüveg, sapka, sötét háttér..."
+  },
+  "modeSelector": {
+    "title": "Válassza ki a Stúdió módot",
+    "subtitle": "Válassza ki az Önnek legmegfelelőbb élményt. Bármikor válthat a Beállításokban.",
+    "recommended": "Ajánlott",
+    "basicTitle": "Alap mód",
+    "basicDesc": "Egyszerű, irányított alkotás nulla technikai zsargonnal – csak válasszon egy kategóriát, stílust, és írja le az ötletét.",
+    "basicBullet1": "A Realistic, Anime, Cartoon és 3D legjobb modelljei",
+    "basicBullet2": "1 kattintással kompatibilis stílusok automatikus részletpolírozással",
+    "basicBullet3": "Előre hangolt HD minőség és beépített torzításmentes beállítások",
+    "fullControl": "Teljes ellenőrzés",
+    "proTitle": "Pro mód",
+    "proDesc": "Teljes stúdióerő a tapasztalt alkotók számára, akik minden gombot, modellt és munkafolyamatot szeretnének.",
+    "proBullet1": "Teljes CivitAI Model Explorer, egyéni LoRA verem és beágyazás",
+    "proBullet2": "ControlNet, Img2Img, egyéni mintavevők, CFG, lépések és bérek javítása",
+    "proBullet3": "Egyedi mentett előre beállított értékek modellenként és súlyzóeszközök",
+    "nextTourBasic": "Következő: egy gyors interaktív bemutató az alap módra szabva.",
+    "nextTourPro": "Következő: egy gyors interaktív bemutató Pro módra szabva.",
+    "continueBasic": "Folytassa az Alap móddal",
+    "continuePro": "Folytassa a Pro móddal"
   }
 }

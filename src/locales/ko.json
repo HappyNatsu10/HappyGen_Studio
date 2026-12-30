@@ -88,7 +88,19 @@
     "autoFaceFix": "자동 얼굴 수정",
     "autoFaceFixDesc": "프롬프트에서 얼굴이 감지되면 자동으로 ADetailer 또는 GFPGAN을 사용합니다.",
     "scheduleAutomatic": "자동 (Automatic)",
-    "scheduleExponential": "지수 (Exponential)"
+    "scheduleExponential": "지수 (Exponential)",
+    "savedPreset": "저장됨",
+    "presetSavedBadge": "저장됨",
+    "presetCreatorBadge": "크리에이터 추천",
+    "presetStandardBadge": "표준",
+    "presetModifiedBadge": "수정됨",
+    "creatorRecommended": "크리에이터 추천",
+    "standardPreset": "표준",
+    "modelPresetsHint": "아래에서 사전 설정을 선택하거나 이 모델의 현재 설정을 저장하세요.",
+    "saveCurrentTooltip": "이 모델에 대한 현재 샘플러, 일정, 단계 및 CFG을 저장합니다.",
+    "updateSaved": "업데이트가 저장되었습니다.",
+    "saveSettings": "현재 저장",
+    "deleteSavedPreset": "저장된 사전 설정 제거"
   },
   "settings": {
     "title": "설정",
@@ -131,7 +143,13 @@
     "notifications": "데스크톱 알림 및 소리",
     "notificationsActive": "생성 완료를 위한 시스템 경고 및 소리 차임 활성화",
     "notificationsBlocked": "브라우저 권한으로 인해 차단되었습니다. 사이트 설정에서 알림을 허용하세요.",
-    "notificationsEnableDesc": "세대가 끝나면 노트북에서 알림을 받습니다."
+    "notificationsEnableDesc": "세대가 끝나면 노트북에서 알림을 받습니다.",
+    "studioMode": "스튜디오 체험 모드",
+    "modeBasic": "기본",
+    "modePro": "프로",
+    "modeBasicDesc": "엄선된 모델, 원클릭 스타일, 자동 조정된 HD 품질을 갖춘 안내 모드입니다.",
+    "modeProDesc": "CivitAI 모델, LoRA 스택, ControlNet 및 고급 매개변수를 완벽하게 제어합니다.",
+    "startBasicTour": "기본 모드 둘러보기 시작"
   },
   "updates": {
     "badgeUpdated": "업데이트 완료",
@@ -173,7 +191,12 @@
     "f3": "스타일 프리셋 및 네거티브 프롬프트 보관함을 갖춘 고급 프롬프트 스튜디오",
     "fix1": "Android 갤러리 저장 시 빈 검은색 파일이 생성되던 문제 수정",
     "fix2": "Android 13 이상에서 알림 권한 처리 최적화",
-    "fix3": "원활한 모바일 웹뷰 인증을 위해 웹 팝업 제거"
+    "fix3": "원활한 모바일 웹뷰 인증을 위해 웹 팝업 제거",
+    "badgeLaunched": "설치 프로그램이 시작되었습니다.",
+    "badgeDownloaded": "설치 프로그램이 다운로드되었습니다.",
+    "confirmPrompt": "지금 이 업데이트를 다운로드하여 설치하시겠습니까?",
+    "notNow": "지금은 아님",
+    "updateNow": "지금 업데이트"
   },
   "modes": {
     "create": "이미지 생성",
@@ -235,7 +258,54 @@
     },
     "next": "다음",
     "prev": "이전",
-    "done": "완료"
+    "done": "완료",
+    "basic": {
+      "step1": {
+        "title": "1. GPU을 연결하세요",
+        "desc": "이미지를 생성하기 전에 여기에서 로컬 GPU 또는 무료 Google Colab / Kaggle 클라우드 GPU에 연결하세요."
+      },
+      "step2": {
+        "title": "2. 카테고리 및 룩 선택",
+        "desc": "사실적, 애니메이션, 카툰 또는 3D를 선택하세요. 각각 엄선된 왜곡 없는 5가지 룩이 준비되어 있습니다."
+      },
+      "step3": {
+        "title": "3. 선택적 스타일 추가",
+        "desc": "룩을 선택한 후 선택적으로 어울리는 스타일 1개를 선택하세요. 품질과 디테일이 자동으로 조정됩니다."
+      },
+      "step4": {
+        "title": "4. 이미지 설명",
+        "desc": "보고 싶은 내용을 일반 단어로 입력하고, 생략하고 싶은 내용이 있는 경우 피해야 할 사항(옵션)을 입력하세요."
+      },
+      "step5": {
+        "title": "5. 모양 및 옵션 폴란드어 선택",
+        "desc": "세로, 정사각형 또는 가로를 선택하세요. 고화질 선명도는 항상 자동으로 켜져 있으며 전신 사진의 경우 자동 얼굴 수정은 선택 사항입니다."
+      },
+      "step6": {
+        "title": "6. 이미지를 만들어보세요!",
+        "desc": "생성을 클릭하면 HappyGen Studio이 모든 기술 설정을 자동으로 처리합니다. 언제든지 설정에서 프로 모드로 전환할 수 있습니다!"
+      },
+      "step7": {
+        "title": "7. 갤러리",
+        "desc": "생성한 모든 이미지는 여기에 자동으로 저장됩니다. 기본 모드를 즐겨보세요!"
+      }
+    },
+    "pro": {
+      "step2": {
+        "title": "체크포인트, LoRAs 및 임베딩",
+        "desc": "수천 개의 CivitAI 체크포인트를 찾아보고, 개별 가중치로 사용자 정의 LoRAs을 쌓고, 임베딩을 추가하세요."
+      },
+      "step3": {
+        "title": "프롬프트, 가중치 및 변환기",
+        "desc": "한 번의 클릭으로 상세한 프롬프트를 작성하고, 이미지-프롬프트를 사용하고, Compel 가중치를 적용하거나, 사실적인 스타일과 애니메이션 스타일 사이를 변환할 수 있습니다."
+      },
+      "step4": {
+        "title": "고급 튜닝 및 저장된 사전 설정",
+        "desc": "샘플러, 일정, 단계, CFG 배율, 사용자 정의 해상도를 미세 조정하고 모델별 사전 설정을 여기에 저장하세요."
+      },
+      "step5": {
+        "desc": "여기를 클릭해 상상을 현실로 만들어보세요! 언제든지 설정에서 기본 모드로 다시 전환할 수 있습니다."
+      }
+    }
   },
   "docs": {
     "header": {
@@ -322,7 +392,10 @@
     "cloudUrl": "Colab / Kaggle 터널 URL",
     "openKaggle": "Kaggle 노트북 열기(무료 GPU)",
     "civitaiKey": "CivitAI API 키(일부 모델의 경우 필수)",
-    "civitaiDesc": "API 키를 집에서 받으세요."
+    "civitaiDesc": "API 키를 집에서 받으세요.",
+    "hfToken": "HuggingFace 토큰(선택 사항 - Krea 2 / Flux과 같은 게이트 모델의 경우)",
+    "hfDesc": "다음 위치에서 읽기 토큰을 생성하세요.",
+    "hfDescSuffix": "HuggingFace에서 모델 라이센스를 수락하세요."
   },
   "auth": {
     "fillAll": "필수 입력란을 모두 채워주세요.",
@@ -453,7 +526,15 @@
     "by": "by",
     "chooseFolder": "Choose a folder:",
     "createNewFolder": "Create new folder",
-    "checkpointBadge": "체크포인트"
+    "checkpointBadge": "체크포인트",
+    "earlyAccessPaid": "앞서 해보기(유료)",
+    "paidModel": "유료 모델",
+    "earlyAccessVersion": "앞서 해보기 버전",
+    "paidVersionTitle": "CivitAI의 유료/버즈 게이트 버전",
+    "paidVersionDesc": "이 버전에서는 CivitAI에서 잠금을 해제하고 설정에 CivitAI API 키를 추가해야 합니다. 유료 액세스가 없으면 Colab/Kaggle을(를) 다운로드할 수 없습니다.",
+    "switchToFreeVersion": "무료 버전으로 전환",
+    "size": "크기:",
+    "sortRelevance": "관련성"
   },
   "projects": {
     "title": "프로젝트 및 에셋 보관소",
@@ -521,7 +602,9 @@
     "delete": "삭제",
     "change": "변경",
     "clearAll": "모두 지우기",
-    "remove": "제거"
+    "remove": "제거",
+    "undo": "실행 취소",
+    "close": "닫기"
   },
   "safety": {
     "consoleTitle": "Trust & Safety Audit Console",
@@ -623,7 +706,9 @@
     "realisticText": "사실적인 텍스트",
     "detailedVlm": "상세 (VLM)",
     "weightGuideTitle": "신속한 웨이트 스타일링 가이드",
-    "weightGuide": "중량 가이드"
+    "weightGuide": "중량 가이드",
+    "toRealistic": "현실적으로",
+    "toAnime": "애니메이션에"
   },
   "app": {
     "bannerText": "더 많은 기본 모델과 고급 비디오 제품군이 곧 출시됩니다! 기대해 주세요."
@@ -662,5 +747,121 @@
     "offlineError": "이 언어를 다운로드하려면 인터넷에 한 번 연결하세요.",
     "popular": "인기",
     "allLanguages": "모든 언어"
+  },
+  "basicMode": {
+    "modelTagline": {
+      "basic-realvis-xl": "자연스러운 자연스러운 사진 및 조명",
+      "basic-juggernaut-xl": "풍부한 영화 사진 및 장면",
+      "basic-epicrealism-xl": "선명한 카메라 선명도 및 원시 텍스처",
+      "basic-cyberrealistic-xl": "깔끔한 인물 사진과 균형 잡힌 피부 톤",
+      "basic-helloworld-xl": "다양한 글로벌 및 편집 사진",
+      "basic-nova-anime": "밝고 선명한 현대 애니메이션 아트",
+      "basic-wai-illustrious": "만능 클린 캐릭터 애니메이션",
+      "basic-hassaku-xl": "표정이 풍부한 얼굴과 부드러운 음영",
+      "basic-plant-milk": "몽환적인 파스텔톤과 분위기 있는 애니메이션",
+      "basic-janku": "풍부한 회화적 디테일과 깊이",
+      "basic-realcartoon-xl": "표현력이 뛰어난 현대적인 2D 만화 모습",
+      "basic-cheyenne": "대담한 그래픽 소설과 코믹 아트",
+      "basic-starlight-animated": "마법 같은 동화책과 애니메이션 영화",
+      "basic-cute-cartoon": "고전적이고 매력적인 애니메이션 캐릭터",
+      "basic-cartoon-xl": "생동감 넘치는 깔끔한 클래식 만화",
+      "basic-dynavision-xl": "생생한 스타일의 3D 및 Pixar 분위기",
+      "basic-samaritan-3d": "표현력이 풍부한 3D 애니메이션 영화의 모습",
+      "basic-protovision-xl": "충실도가 높은 영화 CGI 렌더링",
+      "basic-albedobase-xl": "풍부한 스튜디오 조명 및 조각 같은 3D",
+      "basic-faetastic-3d": "기발한 판타지 3D 및 빛나는 예술"
+    },
+    "styleLabel": {
+      "real-candid": "솔직한 사진",
+      "real-cinematic": "영화 스틸",
+      "real-analog": "빈티지 필름",
+      "real-golden": "골든아워",
+      "real-skin": "울트라 스킨 디테일",
+      "anime-screencap": "TV 애니메이션 프레임",
+      "anime-watercolor": "부드러운 수채화",
+      "anime-fantasy": "다채로운 판타지",
+      "anime-semireal": "세미리얼 니지",
+      "anime-painterly": "풍부한 일러스트레이션",
+      "cartoon-ghibli": "손으로 그린 필름",
+      "cartoon-storybook": "그림책",
+      "cartoon-comic": "만화책",
+      "cartoon-vector": "깨끗한 벡터",
+      "cartoon-pixel": "픽셀 아트",
+      "3d-render": "세련된 3D 렌더링",
+      "3d-movie": "3D Animated 영화",
+      "3d-hyper": "시네마틱 CGI",
+      "3d-diorama": "미니어처 월드",
+      "3d-retro": "레트로 3D 게임"
+    },
+    "styleTagline": {
+      "real-candid": "편집되지 않은 자연스러운 카메라 룩",
+      "real-cinematic": "극적인 영화 조명 및 프레이밍",
+      "real-analog": "따뜻한 35mm 아날로그 필름 그레인",
+      "real-golden": "따뜻한 일몰 햇빛과 빛",
+      "real-skin": "실제와 같은 모공 & 클로즈업된 선명함",
+      "anime-screencap": "선명한 애니메이션 에피소드 스크린샷 보기",
+      "anime-watercolor": "섬세한 파스텔 잉크 & 라이트 워시",
+      "anime-fantasy": "생동감 넘치는 빛나는 라인과 판타지 팔레트",
+      "anime-semireal": "세련된 2.5D 일러스트 애니메이션",
+      "anime-painterly": "깊은 음영 및 극적인 조명",
+      "cartoon-ghibli": "따뜻한 지브리에서 영감을 받은 애니메이션 아트",
+      "cartoon-storybook": "부드러운 어린이 동화책 일러스트레이션",
+      "cartoon-comic": "굵은 잉크로 그린 만화책 작품",
+      "cartoon-vector": "평면 현대 그래픽 일러스트",
+      "cartoon-pixel": "선명한 복고풍 게임 스프라이트 아트웍",
+      "3d-render": "매끄러운 스튜디오 CGI 소재 및 조명",
+      "3d-movie": "표현력이 뛰어난 애니메이션 영화 캐릭터",
+      "3d-hyper": "매우 세밀하고 드라마틱한 3D 현실감",
+      "3d-diorama": "귀여운 아이소메트릭 3D 디오라마 장면",
+      "3d-retro": "클래식하고 향수를 불러일으키는 로우 폴리 콘솔 룩"
+    },
+    "cat": {
+      "realistic": "현실적",
+      "anime": "애니메이션",
+      "cartoon": "만화",
+      "3d": "3D"
+    },
+    "catDesc": {
+      "realistic": "실제와 같은 사진 및 인물 사진",
+      "anime": "선명한 애니메이션, 만화, 일러스트레이션",
+      "cartoon": "2D 만화, 코믹스, 동화책",
+      "3d": "Pixar 스타일의 3D, CGI 및 스타일화된 렌더링"
+    },
+    "step1Title": "1. 카테고리 및 룩 선택",
+    "badge": "기본 모드",
+    "step2Title": "2. 스타일을 선택하세요",
+    "step2Subtitle": "선택 사항 - 어울리는 스타일 1개를 선택하거나 자연스럽게 유지하세요.",
+    "clearStyle": "지우기",
+    "styleNatural": "자연적인",
+    "styleNaturalDesc": "추가 스타일 없이 깔끔한 기본 룩",
+    "step3Title": "3. 이미지 모양",
+    "step3Subtitle": "인물, 정사각형 또는 풍경을 선택하세요. 선명한 HD 선명도가 자동으로 조정됩니다.",
+    "hdQualityAuto": "HD 품질 부스트 및 왜곡 방지 설정이 자동으로 잠깁니다.",
+    "autoFaceFixLabel": "자동 얼굴 수정(선택 사항)",
+    "autoFaceFixHint": "얼굴이 작은 전신 사진에 가장 적합합니다. 왜곡을 방지하려면 클로즈업을 위해 OFF로 두십시오.",
+    "describeImage": "이미지 설명",
+    "fromPhoto": "사진에서",
+    "thingsToAvoid": "피해야 할 사항(선택 사항)",
+    "thingsToAvoidPlaceholder": "선택 사항 — 예: 안경, 모자, 어두운 배경..."
+  },
+  "modeSelector": {
+    "title": "스튜디오 모드를 선택하세요",
+    "subtitle": "자신에게 가장 적합한 경험을 선택하세요. 언제든지 설정에서 전환할 수 있습니다.",
+    "recommended": "추천",
+    "basicTitle": "기본 모드",
+    "basicDesc": "기술적 전문 용어 없이 간단하고 안내에 따라 제작할 수 있습니다. 카테고리와 스타일을 선택하고 아이디어를 설명하기만 하면 됩니다.",
+    "basicBullet1": "사실적, 애니메이션, 만화 및 3D를 위한 엄선된 최고의 모델",
+    "basicBullet2": "자동 디테일 폴리싱 기능을 갖춘 원클릭 호환 스타일",
+    "basicBullet3": "사전 조정된 HD 품질 및 왜곡 없는 설정 내장",
+    "fullControl": "모든 권한",
+    "proTitle": "프로 모드",
+    "proDesc": "모든 노브, 모델 및 워크플로우를 원하는 숙련된 제작자를 위한 완벽한 스튜디오 성능입니다.",
+    "proBullet1": "전체 CivitAI 모델 탐색기, 사용자 정의 LoRA 스택 및 임베딩",
+    "proBullet2": "ControlNet, Img2Img, 사용자 정의 샘플러, CFG, 단계 및 고용 수정",
+    "proBullet3": "모델별 사용자 정의 저장 사전 설정 및 프롬프트 가중치 도구",
+    "nextTourBasic": "다음은 기본 모드에 맞춰진 빠른 대화형 둘러보기입니다.",
+    "nextTourPro": "다음은 Pro 모드에 맞춰진 빠른 대화형 둘러보기입니다.",
+    "continueBasic": "기본 모드로 계속하기",
+    "continuePro": "프로 모드로 계속하기"
   }
 }

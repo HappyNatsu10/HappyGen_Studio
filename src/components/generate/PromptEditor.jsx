@@ -161,15 +161,19 @@ export default function PromptEditor({
         <div className="flex items-center justify-between mb-1.5 gap-2">
           <div className="flex items-center flex-wrap gap-2">
             <label className="text-[12px] font-medium" style={{ color: 'var(--text-secondary)' }}>
-              {isBasicMode ? 'Describe Your Image' : t('viewer.prompt', 'Prompt')}
+              {isBasicMode ? t('basicMode.describeImage', 'Describe Your Image') : t('viewer.prompt', 'Prompt')}
             </label>
             <button
               type="button"
               onClick={() => setIsPromptModalOpen(true)}
-              className="text-[10px] font-medium px-2 py-1 rounded bg-purple-500/10 text-purple-400 hover:bg-purple-500/20 hover:text-purple-300 transition-colors flex items-center gap-1 cursor-pointer"
+              className="text-[10px] font-medium px-2 py-1 rounded transition-colors flex items-center gap-1 cursor-pointer"
+              style={{
+                background: 'color-mix(in srgb, var(--accent) 14%, transparent)',
+                color: 'var(--accent)',
+              }}
             >
               <Lightbulb className="w-3 h-3" />
-              {isBasicMode ? 'From Photo' : t('viewer.imageToPrompt', 'Image To Prompt')}
+              {isBasicMode ? t('basicMode.fromPhoto', 'From Photo') : t('viewer.imageToPrompt', 'Image To Prompt')}
             </button>
             {!isBasicMode && (
               <>
@@ -339,13 +343,13 @@ export default function PromptEditor({
       {/* Negative Prompt */}
       <div>
           <label className="text-[11px] font-medium block mb-1.5" style={{ color: 'var(--text-tertiary)' }}>
-            {isBasicMode ? 'Things to Avoid (Optional)' : t('viewer.negativePrompt', 'Negative Prompt')}
+            {isBasicMode ? t('basicMode.thingsToAvoid', 'Things to Avoid (Optional)') : t('viewer.negativePrompt', 'Negative Prompt')}
           </label>
           <textarea
             spellCheck={false}
             value={negativePrompt}
             onChange={e => setNegativePrompt(e.target.value)}
-            placeholder={isBasicMode ? 'Optional — e.g. glasses, hats, dark background...' : t('promptEditor.negativePlaceholder', "Things to avoid in the generation...")}
+            placeholder={isBasicMode ? t('basicMode.thingsToAvoidPlaceholder', 'Optional — e.g. glasses, hats, dark background...') : t('promptEditor.negativePlaceholder', "Things to avoid in the generation...")}
             rows={2}
             className="w-full bg-[var(--surface-0)] border-2 border-[var(--border-subtle)] rounded-xl p-3 text-[12px] text-[var(--text-primary)] placeholder-slate-600 focus:outline-none focus:ring-3 focus:ring-inset focus:ring-red-500/30 focus:ring-offset-2 focus:ring-offset-[var(--surface-0)] focus:border-red-500/50 transition-all resize-none shadow-inner"
             style={{ outline: 'none' }}

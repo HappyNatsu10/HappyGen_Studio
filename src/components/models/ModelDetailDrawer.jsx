@@ -228,9 +228,18 @@ export default function ModelDetailDrawer({ model: initialModel, onClose, onSele
                 <span className="badge badge-neutral">{version.baseModel}</span>
               )}
               {isSelectedPaid && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/20 text-amber-400 border border-amber-500/40">
-                  <Lock className="w-3 h-3" />
-                  {isSelectedEarlyAccess ? 'Early Access (Paid)' : 'Paid Model'}
+                <span
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border"
+                  style={{
+                    background: 'color-mix(in srgb, var(--warning) 16%, transparent)',
+                    borderColor: 'color-mix(in srgb, var(--warning) 45%, transparent)',
+                    color: 'var(--text-primary)',
+                  }}
+                >
+                  <Lock className="w-3 h-3" style={{ color: 'var(--warning)' }} />
+                  {isSelectedEarlyAccess
+                    ? t('explorer.earlyAccessPaid', 'Early Access (Paid)')
+                    : t('explorer.paidModel', 'Paid Model')}
                 </span>
               )}
               <span className="flex items-center gap-1 text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
@@ -291,17 +300,23 @@ export default function ModelDetailDrawer({ model: initialModel, onClose, onSele
 
             {/* Paid / Early Access Warning */}
             {isSelectedPaid && (
-              <div className="p-3 rounded-xl border border-amber-500/35 bg-amber-500/10 space-y-2">
+              <div
+                className="p-3 rounded-xl border space-y-2"
+                style={{
+                  background: 'color-mix(in srgb, var(--warning) 12%, var(--surface-0))',
+                  borderColor: 'color-mix(in srgb, var(--warning) 45%, transparent)',
+                }}
+              >
                 <div className="flex items-start gap-2">
-                  <Lock className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                  <Lock className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--warning)' }} />
                   <div className="min-w-0">
-                    <p className="text-[12px] font-semibold text-amber-300">
+                    <p className="text-[12px] font-semibold" style={{ color: 'var(--text-primary)' }}>
                       {isSelectedEarlyAccess
-                        ? `Early Access Version${formattedPaidEndDate ? ` (Free on ${formattedPaidEndDate})` : ''}`
-                        : 'Paid / Buzz-Gated Version on CivitAI'}
+                        ? `${t('explorer.earlyAccessVersion', 'Early Access Version')}${formattedPaidEndDate ? ` (${formattedPaidEndDate})` : ''}`
+                        : t('explorer.paidVersionTitle', 'Paid / Buzz-Gated Version on CivitAI')}
                     </p>
                     <p className="text-[11px] leading-relaxed mt-0.5" style={{ color: 'var(--text-secondary)' }}>
-                      This version requires unlocking on CivitAI and adding your CivitAI API key in Settings. Without paid access, Colab/Kaggle cannot download it.
+                      {t('explorer.paidVersionDesc', 'This version requires unlocking on CivitAI and adding your CivitAI API key in Settings. Without paid access, Colab/Kaggle cannot download it.')}
                     </p>
                   </div>
                 </div>
@@ -312,9 +327,9 @@ export default function ModelDetailDrawer({ model: initialModel, onClose, onSele
                       setSelectedVersionIdx(bestFreeVersionIdx);
                       setSelectedImageIdx(0);
                     }}
-                    className="w-full py-1.5 px-3 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-[11px] font-semibold transition-colors cursor-pointer"
+                    className="btn btn-primary w-full py-1.5 px-3 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer"
                   >
-                    Switch to Free Version ({model.versions[bestFreeVersionIdx].name} — {model.versions[bestFreeVersionIdx].baseModel})
+                    {t('explorer.switchToFreeVersion', 'Switch to Free Version')} ({model.versions[bestFreeVersionIdx].name} — {model.versions[bestFreeVersionIdx].baseModel})
                   </button>
                 )}
               </div>

@@ -88,7 +88,19 @@
     "autoFaceFix": "Automatická detekce opravy obličeje",
     "autoFaceFixDesc": "Automaticky použije ADetailer (pro stylizované) nebo GFPGAN (pro realistické), pokud je ve výzvě detekován obličej. Vrátí původní i pevné obrázky.",
     "scheduleAutomatic": "Automaticky",
-    "scheduleExponential": "Exponenciální"
+    "scheduleExponential": "Exponenciální",
+    "savedPreset": "Uloženo",
+    "presetSavedBadge": "Uloženo",
+    "presetCreatorBadge": "Doporučeno tvůrcem",
+    "presetStandardBadge": "Standardní",
+    "presetModifiedBadge": "Upraveno",
+    "creatorRecommended": "Doporučeno tvůrcem",
+    "standardPreset": "Standardní",
+    "modelPresetsHint": "Níže vyberte předvolbu nebo uložte aktuální nastavení pro tento model.",
+    "saveCurrentTooltip": "Uložte aktuální vzorkovač, plán, kroky a CFG pro tento model",
+    "updateSaved": "Aktualizace uložena",
+    "saveSettings": "Uložit aktuální",
+    "deleteSavedPreset": "Odebrat uloženou předvolbu"
   },
   "settings": {
     "title": "Nastavení",
@@ -131,7 +143,13 @@
     "notifications": "Oznámení a zvuk na ploše",
     "notificationsActive": "Systémová upozornění a zvukové zvonění jsou povoleny pro dokončení generování",
     "notificationsBlocked": "Blokováno oprávněními prohlížeče. Povolit oznámení v nastavení webu.",
-    "notificationsEnableDesc": "Dostávejte upozornění na svůj notebook, až generace skončí"
+    "notificationsEnableDesc": "Dostávejte upozornění na svůj notebook, až generace skončí",
+    "studioMode": "Režim zážitku ze studia",
+    "modeBasic": "Základní",
+    "modePro": "Pro",
+    "modeBasicDesc": "Režim s průvodcem s vybranými modely, styly jedním kliknutím a automaticky vyladěnou kvalitou HD.",
+    "modeProDesc": "Plná kontrola nad modely CivitAI, zásobníky LoRA, ControlNet a pokročilé parametry.",
+    "startBasicTour": "Spusťte prohlídku základního režimu"
   },
   "updates": {
     "badgeUpdated": "Úspěšně aktualizováno",
@@ -173,7 +191,12 @@
     "f3": "Advanced Prompt Studio s přednastavením stylu a trezorem negativních výzev",
     "fix1": "Vyřešen problém s ukládáním galerie Android, který vytvářel prázdné černé soubory",
     "fix2": "Optimalizovaná oprávnění pro oznámení na Androidu 13+",
-    "fix3": "Odstraněna webová vyskakovací okna pro zajištění bezproblémové mobilní autentizace WebView"
+    "fix3": "Odstraněna webová vyskakovací okna pro zajištění bezproblémové mobilní autentizace WebView",
+    "badgeLaunched": "Instalační program byl spuštěn",
+    "badgeDownloaded": "Instalační program stažen",
+    "confirmPrompt": "Chcete nyní stáhnout a nainstalovat tuto aktualizaci?",
+    "notNow": "Teď ne",
+    "updateNow": "Aktualizovat nyní"
   },
   "modes": {
     "create": "Vytvořit obrázek",
@@ -235,7 +258,54 @@
     },
     "next": "Další",
     "prev": "Předchozí",
-    "done": "Hotovo"
+    "done": "Hotovo",
+    "basic": {
+      "step1": {
+        "title": "1. Připojte svůj GPU",
+        "desc": "Před vytvořením obrázků se zde připojte k místnímu GPU nebo bezplatnému cloudu Google Colab / Kaggle GPU."
+      },
+      "step2": {
+        "title": "2. Vyberte kategorii a vzhled",
+        "desc": "Vyberte si Realistic, Anime, Cartoon nebo 3D – každý má 5 ručně vybraných vzhledů bez zkreslení připravených k použití."
+      },
+      "step3": {
+        "title": "3. Přidejte volitelný styl",
+        "desc": "Po výběru vzhledu můžete volitelně vybrat 1 odpovídající styl – kvalita a detaily se vyladí automaticky."
+      },
+      "step4": {
+        "title": "4. Popište svůj obrázek",
+        "desc": "Napište, co chcete vidět, jednoduchými slovy, plus volitelné Věci, kterým se vyhnout, pokud chcete něco vynechat."
+      },
+      "step5": {
+        "title": "5. Vyberte Shape & Optional Polish",
+        "desc": "Vyberte možnost Portrét, Čtverec nebo Na šířku. Ostrost ve vysokém rozlišení je vždy automaticky ZAPNUTA a pro fotografie celého těla je volitelná funkce Auto Face Fix."
+      },
+      "step6": {
+        "title": "6. Vytvořte si svůj obrázek!",
+        "desc": "Klikněte na Generovat a HappyGen Studio automaticky zpracuje všechna technická nastavení. V Nastavení můžete kdykoli přepnout do režimu Pro!"
+      },
+      "step7": {
+        "title": "7. Vaše galerie",
+        "desc": "Každý obrázek, který vytvoříte, se zde automaticky uloží. Užijte si základní režim!"
+      }
+    },
+    "pro": {
+      "step2": {
+        "title": "Kontrolní body, LoRAs a vložení",
+        "desc": "Procházejte tisíce kontrolních bodů CivitAI, skládejte vlastní LoRAs s jednotlivými závažími a přidejte vložení."
+      },
+      "step3": {
+        "title": "Výzva, váhy a převodníky",
+        "desc": "Pište podrobné výzvy, používejte Image-to-Prompt, aplikujte váhy Compel nebo převádějte mezi realistickými a anime styly jediným kliknutím."
+      },
+      "step4": {
+        "title": "Pokročilé ladění a uložené předvolby",
+        "desc": "Zde dolaďte vzorkovač, plán, kroky, CFG měřítko, vlastní rozlišení a uložte předvolby pro jednotlivé modely."
+      },
+      "step5": {
+        "desc": "Klikněte zde a oživte svou fantazii! V Nastavení můžete kdykoli přepnout zpět do základního režimu."
+      }
+    }
   },
   "docs": {
     "header": {
@@ -322,7 +392,10 @@
     "cloudUrl": "Colab / Kaggle Tunel URL",
     "openKaggle": "Otevřít Kaggle Notebook (zdarma GPU)",
     "civitaiKey": "Klíč CivitAI API (vyžadováno u některých modelů)",
-    "civitaiDesc": "Získejte svůj klíč API ze svého"
+    "civitaiDesc": "Získejte svůj klíč API ze svého",
+    "hfToken": "HuggingFace Token (Volitelný – pro modely s uzavřeným rozhraním jako Krea 2 / Flux)",
+    "hfDesc": "Vytvořte token čtení na",
+    "hfDescSuffix": "a přijměte licenci modelu na HuggingFace."
   },
   "auth": {
     "fillAll": "Vyplňte prosím všechna povinná pole.",
@@ -453,7 +526,15 @@
     "by": "podle",
     "chooseFolder": "Vyberte složku:",
     "createNewFolder": "Vytvořte novou složku",
-    "checkpointBadge": "Kontrolní bod"
+    "checkpointBadge": "Kontrolní bod",
+    "earlyAccessPaid": "Předběžný přístup (placené)",
+    "paidModel": "Placený model",
+    "earlyAccessVersion": "Verze předběžného přístupu",
+    "paidVersionTitle": "Placená / Buzz-Gated verze na CivitAI",
+    "paidVersionDesc": "Tato verze vyžaduje odemknutí na CivitAI a přidání klíče CivitAI API do Nastavení. Bez placeného přístupu jej Colab/Kaggle nemůže stáhnout.",
+    "switchToFreeVersion": "Přepnout na bezplatnou verzi",
+    "size": "Velikost:",
+    "sortRelevance": "Relevance"
   },
   "projects": {
     "deleteAssetTitle": "Smazat aktivum",
@@ -520,7 +601,9 @@
     "usePrompt": "Použijte výzvu",
     "change": "Změna",
     "clearAll": "Vymazat vše",
-    "remove": "Odebrat"
+    "remove": "Odebrat",
+    "undo": "Vrátit zpět",
+    "close": "Zavřít"
   },
   "safety": {
     "consoleTitle": "Konzola auditu důvěry a bezpečnosti",
@@ -622,7 +705,9 @@
     "realisticText": "Realistický Text",
     "detailedVlm": "Podrobné (VLM)",
     "weightGuideTitle": "Průvodce rychlým stylingem hmotnosti",
-    "weightGuide": "Průvodce hmotností"
+    "weightGuide": "Průvodce hmotností",
+    "toRealistic": "Realisticky",
+    "toAnime": "Do Anime"
   },
   "app": {
     "bannerText": "Další základní modely a pokročilá sada Video Suite budou brzy k dispozici! Zůstaňte naladěni."
@@ -661,5 +746,121 @@
     "offlineError": "Pro stažení tohoto jazyka se jednou připojte k internetu.",
     "popular": "Populární",
     "allLanguages": "Všechny jazyky"
+  },
+  "basicMode": {
+    "modelTagline": {
+      "basic-realvis-xl": "Přirozená upřímná fotografie a osvětlení",
+      "basic-juggernaut-xl": "Bohaté filmové fotografie a scény",
+      "basic-epicrealism-xl": "Ostrá čistota fotoaparátu a syrové textury",
+      "basic-cyberrealistic-xl": "Čisté portréty a vyvážené tóny pleti",
+      "basic-helloworld-xl": "Všestranná globální a redakční fotografie",
+      "basic-nova-anime": "Jasné, svěží moderní anime umění",
+      "basic-wai-illustrious": "Všeobecně čisté anime postav",
+      "basic-hassaku-xl": "Výrazné tváře a jemné stínování",
+      "basic-plant-milk": "Snové pastelové a atmosférické anime",
+      "basic-janku": "Bohaté malířské detaily a hloubka",
+      "basic-realcartoon-xl": "Expresivní moderní 2D kreslený vzhled",
+      "basic-cheyenne": "Odvážný grafický román a komiks",
+      "basic-starlight-animated": "Kouzelná pohádková kniha a animované filmy",
+      "basic-cute-cartoon": "Klasické okouzlující animované postavičky",
+      "basic-cartoon-xl": "Živé čisté klasické kreslené filmy",
+      "basic-dynavision-xl": "Živé stylizované 3D a Pixar vibrace",
+      "basic-samaritan-3d": "Výrazný vzhled 3D animovaného filmu",
+      "basic-protovision-xl": "Vysoce věrné filmové CGI rendery",
+      "basic-albedobase-xl": "Bohaté studiové osvětlení a sochařské 3D",
+      "basic-faetastic-3d": "Rozmarné fantasy 3D a zářící umění"
+    },
+    "styleLabel": {
+      "real-candid": "Upřímná fotka",
+      "real-cinematic": "Film Still",
+      "real-analog": "Vintage Film",
+      "real-golden": "Zlatá hodina",
+      "real-skin": "Ultra Skin Detail",
+      "anime-screencap": "Rám TV Anime",
+      "anime-watercolor": "Měkký akvarel",
+      "anime-fantasy": "Barevná fantazie",
+      "anime-semireal": "Poloskutečné Niji",
+      "anime-painterly": "Bohaté ilustrace",
+      "cartoon-ghibli": "Ručně malovaný film",
+      "cartoon-storybook": "Obrázková kniha",
+      "cartoon-comic": "Komiksová kniha",
+      "cartoon-vector": "Čistý vektor",
+      "cartoon-pixel": "Pixel Art",
+      "3d-render": "Leštěný 3D render",
+      "3d-movie": "3D Animated film",
+      "3d-hyper": "Filmové CGI",
+      "3d-diorama": "Miniaturní svět",
+      "3d-retro": "Retro 3D hra"
+    },
+    "styleTagline": {
+      "real-candid": "Přirozený neupravený vzhled fotoaparátu",
+      "real-cinematic": "Dramatické kino osvětlení a rámování",
+      "real-analog": "Teplé 35mm analogové filmové zrno",
+      "real-golden": "Teplé slunce slunce a záře",
+      "real-skin": "Živé póry a detailní jas",
+      "anime-screencap": "Ostrý vzhled snímku obrazovky epizody anime",
+      "anime-watercolor": "Jemný pastelový inkoust a lehké mytí",
+      "anime-fantasy": "Zářivé zářící linie a fantazijní paleta",
+      "anime-semireal": "Leštěné 2,5D ilustrované anime",
+      "anime-painterly": "Hluboké stínování a dramatické osvětlení",
+      "cartoon-ghibli": "Teplé animované umění inspirované Ghibli",
+      "cartoon-storybook": "Měkká ilustrace pohádkové knížky pro děti",
+      "cartoon-comic": "Odvážná předloha komiksu",
+      "cartoon-vector": "Ploché moderní grafické ilustrace",
+      "cartoon-pixel": "Ostrá retro herní kresba skřítka",
+      "3d-render": "Hladké studiové CGI materiály a osvětlení",
+      "3d-movie": "Expresivní postavy z animovaného filmu",
+      "3d-hyper": "Vysoce detailní dramatický 3D realismus",
+      "3d-diorama": "Roztomilé izometrické 3D diorama scény",
+      "3d-retro": "Klasický nostalgický low-poly vzhled konzole"
+    },
+    "cat": {
+      "realistic": "Realistické",
+      "anime": "Anime",
+      "cartoon": "Kreslený",
+      "3d": "3D"
+    },
+    "catDesc": {
+      "realistic": "Reálné fotografie a portréty",
+      "anime": "Ostré anime, manga a ilustrace",
+      "cartoon": "2D karikatury, komiksy a pohádkové knihy",
+      "3d": "3D, CGI a stylizované rendery ve stylu Pixar"
+    },
+    "step1Title": "1. Vyberte kategorii a vzhled",
+    "badge": "Základní režim",
+    "step2Title": "2. Vyberte styl",
+    "step2Subtitle": "Volitelné – vyberte 1 odpovídající styl nebo jej ponechte přirozený.",
+    "clearStyle": "Jasný",
+    "styleNatural": "Přírodní",
+    "styleNaturalDesc": "Čistý výchozí vzhled bez dalšího stylu",
+    "step3Title": "3. Tvar obrázku",
+    "step3Subtitle": "Vyberte možnost Portrét, Čtverec nebo Krajina – ostrá ostrost HD se vyladí automaticky.",
+    "hdQualityAuto": "Nastavení zvýraznění kvality HD a ochrany proti zkreslení jsou automaticky uzamčena.",
+    "autoFaceFixLabel": "Automatická oprava obličeje (volitelné)",
+    "autoFaceFixHint": "Nejlepší pro snímky celého těla, kde jsou obličeje malé. Chcete-li předejít zkreslení, ponechte VYPNUTO pro záběry zblízka.",
+    "describeImage": "Popište svůj obrázek",
+    "fromPhoto": "Z fotografie",
+    "thingsToAvoid": "Čemu se vyhnout (volitelné)",
+    "thingsToAvoidPlaceholder": "Volitelné — např. brýle, čepice, tmavé pozadí..."
+  },
+  "modeSelector": {
+    "title": "Vyberte režim studia",
+    "subtitle": "Vyberte si zážitek, který vám nejlépe vyhovuje. Přepnout můžete kdykoli v Nastavení.",
+    "recommended": "Doporučeno",
+    "basicTitle": "Základní režim",
+    "basicDesc": "Jednoduchá, řízená tvorba bez technického žargonu – stačí si vybrat kategorii, styl a popsat svůj nápad.",
+    "basicBullet1": "Vybrané nejlepší modely pro Realistic, Anime, Cartoon a 3D",
+    "basicBullet2": "Styly kompatibilní s jedním kliknutím s automatickým vyleštěním detailů",
+    "basicBullet3": "Předem vyladěná HD kvalita a vestavěné nastavení bez zkreslení",
+    "fullControl": "Plná kontrola",
+    "proTitle": "Pro režim",
+    "proDesc": "Kompletní studiový výkon pro zkušené tvůrce, kteří chtějí každý knoflík, model a pracovní postup.",
+    "proBullet1": "Plný CivitAI Průzkumník modelů, vlastní zásobníky LoRA a vložení",
+    "proBullet2": "ControlNet, Img2Img, vlastní vzorníky, CFG, Steps & Hires Fix",
+    "proBullet3": "Vlastní uložené předvolby pro model a nástroje rychlého vážení",
+    "nextTourBasic": "Dále: rychlá interaktivní prohlídka přizpůsobená základnímu režimu.",
+    "nextTourPro": "Dále: rychlá interaktivní prohlídka přizpůsobená režimu Pro.",
+    "continueBasic": "Pokračujte základním režimem",
+    "continuePro": "Pokračujte v režimu Pro"
   }
 }
