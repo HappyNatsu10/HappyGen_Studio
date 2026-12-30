@@ -61,8 +61,13 @@ export default function Sidebar() {
     setActiveTab,
     sidebarCollapsed: collapsed,
     toggleSidebar: onToggleCollapse,
-    setShowProfileModal
+    setShowProfileModal,
+    studioMode,
   } = useAppStore();
+
+  const visibleNavGroups = studioMode === 'basic'
+    ? NAV_GROUPS.filter((g) => !g.items.every((i) => i.id === 'models'))
+    : NAV_GROUPS;
 
   const { currentUser, isAuthenticated, openAuth: onOpenAuth } = useAuth();
   const onOpenProfile = () => setShowProfileModal(true);
@@ -92,7 +97,7 @@ export default function Sidebar() {
 
       {/* Navigation */}
       <nav className="flex-1 px-2 py-4 space-y-4 overflow-y-auto">
-        {NAV_GROUPS.map((group, gIdx) => (
+        {visibleNavGroups.map((group, gIdx) => (
           <div key={gIdx} className="space-y-1">
             {!collapsed && (
               <div className="px-3 text-[10px] font-bold tracking-wider mb-1" style={{ color: 'var(--text-tertiary)' }}>

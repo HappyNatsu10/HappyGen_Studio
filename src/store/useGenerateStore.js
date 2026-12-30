@@ -125,6 +125,19 @@ const useGenerateStore = create(persist((set) => ({
   regionalBaseRatio: 0.25,
   setRegionalBaseRatio: (regionalBaseRatio) => set({ regionalBaseRatio }),
 
+  // Basic Mode dedicated selections (kept separate from Pro Mode's CivitAI picks & LoRA stack)
+  basicCategory: 'realistic',
+  setBasicCategory: (basicCategory) => set({ basicCategory, basicStyleId: null }),
+
+  basicModelId: 'basic-realvis-xl',
+  setBasicModelId: (basicModelId) => set({ basicModelId, basicStyleId: null }),
+
+  basicStyleId: null,
+  setBasicStyleId: (basicStyleId) => set({ basicStyleId }),
+
+  basicAspectId: 'portrait',
+  setBasicAspectId: (basicAspectId) => set({ basicAspectId }),
+
 }), { name: 'omnigen-generate-storage' }));
 
 export default useGenerateStore;

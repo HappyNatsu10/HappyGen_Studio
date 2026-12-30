@@ -18,6 +18,7 @@ import MobileTabBar from './components/layout/MobileTabBar';
 import ModelSelectionModal from './components/models/ModelSelectionModal';
 import InpaintStudio from './components/InpaintStudio';
 import OnboardingTutorial from './components/common/OnboardingTutorial';
+import ModeSelectorModal from './components/common/ModeSelectorModal';
 import InteractiveTour from './components/common/InteractiveTour';
 import SystemDocs from './components/common/SystemDocs';
 import LanguageSelectorModal from './components/common/LanguageSelectorModal';
@@ -58,6 +59,7 @@ function MainApp() {
     showThemeModal,
     hasSelectedLanguage,
     hasSeenTutorial,
+    hasSelectedStudioMode,
     setShowBackendModal,
     setShowProfileModal,
     setShowThemeModal,
@@ -80,8 +82,8 @@ function MainApp() {
   }, []);
 
   useEffect(() => {
-    // Wait until initial language/onboarding modals are done so the update prompt doesn't collide
-    if (!hasSelectedLanguage || !hasSeenTutorial) return;
+    // Wait until initial language/onboarding/mode modals are done so the update prompt doesn't collide
+    if (!hasSelectedLanguage || !hasSeenTutorial || !hasSelectedStudioMode) return;
     if (startupUpdateCheckedRef.current) return;
     startupUpdateCheckedRef.current = true;
 
@@ -105,7 +107,7 @@ function MainApp() {
       cancelled = true;
       if (timer) clearTimeout(timer);
     };
-  }, [hasSelectedLanguage, hasSeenTutorial, checkPendingWhatsNew, checkUpdates]);
+  }, [hasSelectedLanguage, hasSeenTutorial, hasSelectedStudioMode, checkPendingWhatsNew, checkUpdates]);
 
   useEffect(() => {
     if (currentUser?.modelProfiles) {
@@ -240,7 +242,8 @@ function MainApp() {
       
       {!hasSelectedLanguage && <LanguageSelectorModal />}
       {hasSelectedLanguage && !hasSeenTutorial && <OnboardingTutorial />}
-      {hasSelectedLanguage && <InteractiveTour />}
+      {hasSelectedLanguage && hasSeenTutorial && !hasSelectedStudioMode && <ModeSelectorModal />}
+      {hasSelectedLanguage && hasSeenTutorial && hasSelectedStudioMode && <InteractiveTour />}
     </div>
   );
 }
@@ -253,7 +256,23 @@ function SettingsPage() {
     ? (i18n.language || 'en').slice(0, 2).toLowerCase()
     : 'en';
   const videoGuidesUrl = `https://happygenstudio.online/walkthrough?lang=${guideLang}`;
-  const { isAdultMode, setIsAdultMode, setShowBackendModal, setHasSeenTutorial, setHasSeenInteractiveTour, setShowThemeModal, setShowFeedbackModal, adultVaultPin } = useAppStore();
+  const {
+    isAdultMode,
+    setIsAdultMode,
+    studioMode,
+    setStudioMode,
+    setActiveTab,
+    hasSeenBasicTour,
+    hasSeenProTour,
+    setShowBackendModal,
+    setHasSeenTutorial,
+    setHasSeenInteractiveTour,
+    setHasSeenBasicTour,
+    setHasSeenProTour,
+    setShowThemeModal,
+    setShowFeedbackModal,
+    adultVaultPin,
+  } = useAppStore();
   const { 
     currentVersion, 
     latestVersion, 
@@ -373,6 +392,63 @@ function SettingsPage() {
       </div>
 
       <div className="card p-4 space-y-4">
+        {/* Studio Mode (Basic vs Pro) */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
+          <div>
+            <div className="text-[13px] font-medium flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+              <span>Studio Experience Mode</span>
+              <span
+                className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                  studioMode === 'basic'
+                    ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                    : 'bg-purple-500/15 text-purple-300 border border-purple-500/30'
+                }`}
+              >
+                {studioMode === 'basic' ? 'Basic' : 'Pro'}
+              </span>
+            </div>
+            <div className="text-[11px] mt-0.5" style={{ color: 'var(--text-tertiary)' }}>
+              {studioMode === 'basic'
+                ? 'Guided mode with curated models, 1-click styles, and auto-tuned HD quality.'
+                : 'Full control over CivitAI models, LoRA stacks, ControlNet, and advanced parameters.'}
+            </div>
+          </div>
+          <div className="inline-flex rounded-xl p-1 border self-start sm:self-auto shrink-0" style={{ background: 'var(--surface-0)', borderColor: 'var(--border-subtle)' }}>
+            <button
+              type="button"
+              onClick={() => {
+                if (studioMode !== 'basic') {
+                  setStudioMode('basic');
+                  if (!hasSeenBasicTour) setActiveTab('generate');
+                }
+              }}
+              className={`px-3.5 py-1.5 rounded-lg text-[12px] font-semibold transition-all cursor-pointer ${
+                studioMode === 'basic'
+                  ? 'bg-emerald-600 text-white shadow-sm'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              Basic
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (studioMode !== 'pro') {
+                  setStudioMode('pro');
+                  if (!hasSeenProTour) setActiveTab('generate');
+                }
+              }}
+              className={`px-3.5 py-1.5 rounded-lg text-[12px] font-semibold transition-all cursor-pointer ${
+                studioMode === 'pro'
+                  ? 'bg-purple-600 text-white shadow-sm'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              Pro
+            </button>
+          </div>
+        </div>
+
         {/* Backend */}
         <div className="flex items-center justify-between">
           <div>
@@ -500,8 +576,18 @@ function SettingsPage() {
           <button onClick={() => setHasSeenTutorial(false)} className="btn btn-secondary w-full text-[12px] py-2 cursor-pointer transition-colors hover:bg-white/10">
             {t('settings.showGuide', 'Show Welcome Guide')}
           </button>
-          <button onClick={() => setHasSeenInteractiveTour(false)} className="btn btn-secondary w-full text-[12px] py-2 cursor-pointer transition-colors hover:bg-white/10">
-            {t('settings.startTour', 'Start Interactive Tour')}
+          <button
+            onClick={() => {
+              if (studioMode === 'basic') setHasSeenBasicTour(false);
+              else setHasSeenProTour(false);
+              setHasSeenInteractiveTour(false);
+              setActiveTab('generate');
+            }}
+            className="btn btn-secondary w-full text-[12px] py-2 cursor-pointer transition-colors hover:bg-white/10"
+          >
+            {studioMode === 'basic'
+              ? 'Start Basic Mode Tour'
+              : t('settings.startTour', 'Start Interactive Tour')}
           </button>
         </div>
       </div>

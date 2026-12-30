@@ -7,7 +7,17 @@ import {
 import { motion } from 'framer-motion';
 import PromptEditor from './PromptEditor';
 import ModelSelector from './ModelSelector';
+import BasicModeControls from './BasicModeControls';
 import GenerationSettings, { ASPECT_RATIOS } from './GenerationSettings';
+import {
+  BASIC_ASPECT_RATIOS,
+  getBasicCategory,
+  getBasicModel,
+  getBasicStyle,
+  toBasicBaseModelPayload,
+  buildBasicModeLoras,
+  applyBasicTriggerWords,
+} from '../../data/basicModeCatalog';
 import OutputGallery from './OutputGallery';
 import ControlNetPanel from './ControlNetPanel';
 import MultiCharacterPanel from './MultiCharacterPanel';
@@ -55,7 +65,8 @@ const itemVariants = {
 
 export default function GeneratePage() {
   const { t } = useTranslation();
-  const { isAdultMode, openModelModal } = useAppStore();
+  const { isAdultMode, openModelModal, studioMode } = useAppStore();
+  const isBasicMode = studioMode === 'basic';
   const { isAuthenticated, openAuth, incrementGeneratedCount, updateProfile } = useAuth();
   const { 
     imageEngine, setImageEngine, 
@@ -110,8 +121,25 @@ export default function GeneratePage() {
     controlnetSkipPreprocess, setControlnetSkipPreprocess,
     enableMultiCharacter, setEnableMultiCharacter,
     characterRegions, setCharacterRegions,
-    regionalBaseRatio, setRegionalBaseRatio
+    regionalBaseRatio, setRegionalBaseRatio,
+    basicCategory, setBasicCategory,
+    basicModelId, setBasicModelId,
+    basicStyleId, setBasicStyleId,
+    basicAspectId, setBasicAspectId,
   } = useGenerateStore();
+
+  const activeBasicCategory = getBasicCategory(basicCategory);
+  const activeBasicModel = getBasicModel(basicCategory, basicModelId);
+  const activeBasicStyle = getBasicStyle(basicCategory, basicStyleId);
+  const activeBasicShape = BASIC_ASPECT_RATIOS.find((r) => r.id === basicAspectId) || BASIC_ASPECT_RATIOS[0];
+  const activeBasicBasePayload = toBasicBaseModelPayload(activeBasicModel);
+
+  // Keep Basic Mode on clean Create Image flow
+  useEffect(() => {
+    if (isBasicMode && generationMode !== 'create') {
+      setGenerationMode('create');
+    }
+  }, [isBasicMode, generationMode, setGenerationMode]);
 
   const { isGenerating, setIsGenerating } = useGenerateStore();
   const [results, setResults] = useState([]);
@@ -259,16 +287,17 @@ export default function GeneratePage() {
 
   const hasActiveCharacterRegions =
     enableMultiCharacter &&
-    ['create', 'hires', 'img2img', 'variations'].includes(generationMode) &&
+    (isBasicMode || ['create', 'hires', 'img2img', 'variations'].includes(generationMode)) &&
     Array.isArray(characterRegions) &&
     characterRegions.some((r) => (r?.prompt || '').trim().length > 0);
 
   const handleGenerate = async () => {
-    if ((generationMode !== 'upscale' && generationMode !== 'facefix' && generationMode !== 'interrogate') && !prompt.trim() && !hasActiveCharacterRegions) {
+    const effMode = isBasicMode ? 'create' : generationMode;
+    if ((effMode !== 'upscale' && effMode !== 'facefix' && effMode !== 'interrogate') && !prompt.trim() && !hasActiveCharacterRegions) {
       setError('Please enter a prompt describing what you want to create.');
       return;
     }
-    if (['variations', 'img2img', 'upscale', 'facefix', 'interrogate'].includes(generationMode) && !sourceImage) {
+    if (!isBasicMode && ['variations', 'img2img', 'upscale', 'facefix', 'interrogate'].includes(effMode) && !sourceImage) {
       setError('Please upload a source image for this mode.');
       return;
     }
@@ -308,26 +337,33 @@ export default function GeneratePage() {
     }
 
     try {
+      const effectiveGenMode = isBasicMode ? 'create' : generationMode;
       const activeRegions =
-        enableMultiCharacter && ['create', 'hires', 'img2img', 'variations'].includes(generationMode) && Array.isArray(characterRegions)
+        enableMultiCharacter && ['create', 'hires', 'img2img', 'variations'].includes(effectiveGenMode) && Array.isArray(characterRegions)
           ? characterRegions.filter((r) => (r?.prompt || '').trim().length > 0)
           : [];
       let fullPrompt = prompt.trim();
       if (!fullPrompt && activeRegions.length > 0) {
-        fullPrompt = `masterpiece, best quality, ${activeRegions.length}people`;
+        fullPrompt = isBasicMode && activeBasicCategory.id === 'realistic'
+          ? `${activeRegions.length} people, natural lighting, sharp focus`
+          : `masterpiece, best quality, ${activeRegions.length}people`;
       }
 
-      if (!baseModel && ['create', 'draft', 'hires', 'img2img', 'variations', 'inpaint'].includes(generationMode)) {
+      if (isBasicMode) {
+        fullPrompt = applyBasicTriggerWords(fullPrompt, activeBasicModel, activeBasicStyle);
+      }
+
+      if (!isBasicMode && !baseModel && ['create', 'draft', 'hires', 'img2img', 'variations', 'inpaint'].includes(effectiveGenMode)) {
         setError('Please select a Base Model in Model Explorer before generating.');
         setIsGenerating(false);
         return;
       }
 
-      let resolvedBaseModel = baseModel;
-      let resolvedLoras = loras;
-      let resolvedEmbeddings = embeddings;
+      let resolvedBaseModel = isBasicMode ? activeBasicBasePayload : baseModel;
+      let resolvedLoras = isBasicMode ? buildBasicModeLoras(activeBasicModel, activeBasicStyle) : loras;
+      let resolvedEmbeddings = isBasicMode ? [] : embeddings;
 
-      if (resolvedBaseModel && typeof resolvedBaseModel === 'object' && ['create', 'draft', 'hires', 'img2img', 'variations', 'inpaint'].includes(generationMode)) {
+      if (!isBasicMode && resolvedBaseModel && typeof resolvedBaseModel === 'object' && ['create', 'draft', 'hires', 'img2img', 'variations', 'inpaint'].includes(effectiveGenMode)) {
         const bmArch = (resolvedBaseModel.version?.baseModel || resolvedBaseModel.baseModel || '').toLowerCase();
         let bmFile = resolvedBaseModel.version?.fileName || resolvedBaseModel.fileName || resolvedBaseModel.version?.files?.[0]?.name || resolvedBaseModel.modelVersions?.[0]?.files?.[0]?.name || '';
         let bmUrl = resolvedBaseModel.version?.downloadUrl || resolvedBaseModel.downloadUrl || resolvedBaseModel.version?.files?.[0]?.downloadUrl || resolvedBaseModel.modelVersions?.[0]?.files?.[0]?.downloadUrl || '';
@@ -411,42 +447,48 @@ export default function GeneratePage() {
         ? Math.floor(Math.random() * 2147483647)
         : parseInt(seed, 10);
 
+      const basicFixed = activeBasicCategory.defaultSettings;
+      const basicModelSettings = activeBasicModel?.settings || basicFixed;
+      const effectiveNegPrompt = isBasicMode
+        ? (negativePrompt.trim() ? `${negativePrompt.trim()}, ${basicFixed.defaultNegative}` : basicFixed.defaultNegative)
+        : negativePrompt;
+
       const params = overrideParams || {
         prompt: fullPrompt,
-        negativePrompt,
-        width: aspectRatio.w,
-        height: aspectRatio.h,
-        seed: parsedSeed,
-        batchCount,
-        steps,
-        guidanceScale: cfg,
+        negativePrompt: effectiveNegPrompt,
+        width: isBasicMode ? activeBasicShape.w : aspectRatio.w,
+        height: isBasicMode ? activeBasicShape.h : aspectRatio.h,
+        seed: isBasicMode ? Math.floor(Math.random() * 2147483647) : parsedSeed,
+        batchCount: isBasicMode ? 1 : batchCount,
+        steps: isBasicMode ? basicModelSettings.steps : steps,
+        guidanceScale: isBasicMode ? basicModelSettings.cfg : cfg,
         isAdultMode,
         engine: imageEngine,
         baseModel: resolvedBaseModel,
         loras: resolvedLoras,
         embeddings: resolvedEmbeddings,
-        sampler: sampler,
-        schedule: schedule,
-        generationMode,
-        sourceImage,
+        sampler: isBasicMode ? basicModelSettings.sampler : sampler,
+        schedule: isBasicMode ? basicModelSettings.schedule : schedule,
+        generationMode: effectiveGenMode,
+        sourceImage: isBasicMode ? null : sourceImage,
         denoisingStrength,
         upscaleScale,
         upscaleModel,
-        enableHiresFix,
-        hiresUpscaler,
-        hiresScale,
-        hiresSteps,
-        hiresDenoising,
-        hiresCfg,
-        hiresWidth,
-        hiresHeight,
+        enableHiresFix: isBasicMode ? true : enableHiresFix,
+        hiresUpscaler: isBasicMode ? basicFixed.hiresUpscaler : hiresUpscaler,
+        hiresScale: isBasicMode ? basicFixed.hiresScale : hiresScale,
+        hiresSteps: isBasicMode ? basicFixed.hiresSteps : hiresSteps,
+        hiresDenoising: isBasicMode ? basicFixed.hiresDenoising : hiresDenoising,
+        hiresCfg: isBasicMode ? 0 : hiresCfg,
+        hiresWidth: isBasicMode ? 0 : hiresWidth,
+        hiresHeight: isBasicMode ? 0 : hiresHeight,
         faceFixEngine,
         faceFixDetector,
         faceFixFidelity,
         faceFixDenoising,
         regions: activeRegions.length > 0 ? activeRegions : null,
         regionalBaseRatio,
-        controlnet: (() => {
+        controlnet: isBasicMode ? null : (() => {
           const isImg2ImgMode = ['img2img', 'variations'].includes(generationMode);
           const effectiveCnImg = controlnetImage || (isImg2ImgMode ? sourceImage : null);
           if (!enableControlNet || !effectiveCnImg) return null;
@@ -608,6 +650,36 @@ export default function GeneratePage() {
           }}
           onQueue={() => {
             setShowQueueAlert(false);
+            if (isBasicMode) {
+              const basicFixed = activeBasicCategory.defaultSettings;
+              const basicModelSettings = activeBasicModel?.settings || basicFixed;
+              setQueuedParams({
+                prompt: applyBasicTriggerWords(prompt.trim(), activeBasicModel, activeBasicStyle),
+                negativePrompt: negativePrompt.trim() ? `${negativePrompt.trim()}, ${basicFixed.defaultNegative}` : basicFixed.defaultNegative,
+                width: activeBasicShape.w,
+                height: activeBasicShape.h,
+                seed: Math.floor(Math.random() * 2147483647),
+                batchCount: 1,
+                steps: basicModelSettings.steps,
+                guidanceScale: basicModelSettings.cfg,
+                isAdultMode,
+                engine: imageEngine,
+                baseModel: activeBasicBasePayload,
+                loras: buildBasicModeLoras(activeBasicModel, activeBasicStyle),
+                embeddings: [],
+                sampler: basicModelSettings.sampler,
+                schedule: basicModelSettings.schedule,
+                generationMode: 'create',
+                enableHiresFix: true,
+                hiresUpscaler: basicFixed.hiresUpscaler,
+                hiresScale: basicFixed.hiresScale,
+                hiresSteps: basicFixed.hiresSteps,
+                hiresDenoising: basicFixed.hiresDenoising,
+                hiresCfg: 0,
+                faceFixEngine,
+              });
+              return;
+            }
             const parsedSeed = seed === '-1' || !seed.trim() ? Math.floor(Math.random() * 2147483647) : parseInt(seed, 10);
             setQueuedParams({
               prompt: prompt.trim(),
@@ -645,13 +717,33 @@ export default function GeneratePage() {
         className="flex flex-col gap-6 w-full md:w-[450px] flex-shrink-0 md:overflow-y-auto z-10 glass-panel border border-[var(--border-subtle)] bg-[var(--surface-1)]/80 backdrop-blur-md rounded-[22px] p-6 shadow-xl relative scrollbar-hide"
       >
         
-        {/* Mode Selector */}
-        <motion.div variants={itemVariants}>
-          <GenerationModeSelector currentMode={generationMode} onSelectMode={handleModeSelect} />
-        </motion.div>
+        {/* Mode Selector (Pro Mode only) */}
+        {!isBasicMode && (
+          <motion.div variants={itemVariants}>
+            <GenerationModeSelector currentMode={generationMode} onSelectMode={handleModeSelect} />
+          </motion.div>
+        )}
 
-        {/* Upload Zone (conditionally shown) */}
-        {['variations', 'img2img', 'upscale', 'facefix'].includes(generationMode) && (
+        {/* Basic Mode Guided Controls (Category -> 5 Looks -> 0/1 Style -> 3 Shapes -> Optional Face Fix) */}
+        {isBasicMode && (
+          <motion.div variants={itemVariants}>
+            <BasicModeControls
+              categoryId={basicCategory}
+              onSelectCategory={setBasicCategory}
+              modelId={basicModelId}
+              onSelectModel={setBasicModelId}
+              styleId={basicStyleId}
+              onSelectStyle={setBasicStyleId}
+              aspectId={basicAspectId}
+              onSelectAspect={setBasicAspectId}
+              autoFaceFix={autoFaceFix}
+              setAutoFaceFix={setAutoFaceFix}
+            />
+          </motion.div>
+        )}
+
+        {/* Upload Zone (conditionally shown — Pro Mode only) */}
+        {!isBasicMode && ['variations', 'img2img', 'upscale', 'facefix'].includes(generationMode) && (
           <motion.div variants={itemVariants}>
             <ImageUploadZone 
               label={generationMode === 'upscale' ? 'Image to Upscale' : (generationMode === 'facefix' ? 'Image to Fix' : 'Source Image')} 
@@ -661,8 +753,8 @@ export default function GeneratePage() {
           </motion.div>
         )}
 
-        {/* Inpaint Canvas */}
-        {generationMode === 'inpaint' && (
+        {/* Inpaint Canvas (Pro Mode only) */}
+        {!isBasicMode && generationMode === 'inpaint' && (
           <motion.div variants={itemVariants}>
             <InpaintCanvas
               sourceImage={sourceImage}
@@ -672,8 +764,8 @@ export default function GeneratePage() {
           </motion.div>
         )}
 
-        {/* Denoising Strength for Img2Img */}
-        {generationMode === 'img2img' && (
+        {/* Denoising Strength for Img2Img (Pro Mode only) */}
+        {!isBasicMode && generationMode === 'img2img' && (
           <motion.div variants={itemVariants}>
             <div className="flex items-center justify-between mb-1.5">
               <label className="text-[11px] font-medium flex items-center gap-1.5" style={{ color: 'var(--text-tertiary)' }}>
@@ -695,8 +787,8 @@ export default function GeneratePage() {
           </motion.div>
         )}
 
-        {/* Hires. fix Panel (Toggleable right inside Create Image, always active in Image Hires Fix mode) */}
-        {(generationMode === 'create' || generationMode === 'hires') && (() => {
+        {/* Hires. fix Panel (Pro Mode only — always locked ON in Basic Mode) */}
+        {!isBasicMode && (generationMode === 'create' || generationMode === 'hires') && (() => {
           const isHiresActive = generationMode === 'hires' || enableHiresFix;
           const baseW = aspectRatio?.w || 1024;
           const baseH = aspectRatio?.h || 1024;
@@ -914,8 +1006,8 @@ export default function GeneratePage() {
           );
         })()}
 
-        {/* ControlNet Panel (Pose, Depth, Canny, Lineart, SoftEdge, Tile) */}
-        {['create', 'hires', 'img2img', 'variations'].includes(generationMode) && (
+        {/* ControlNet Panel (Pro Mode only) */}
+        {!isBasicMode && ['create', 'hires', 'img2img', 'variations'].includes(generationMode) && (
           <ControlNetPanel
             itemVariants={itemVariants}
             enabled={enableControlNet}
@@ -941,8 +1033,8 @@ export default function GeneratePage() {
           />
         )}
 
-        {/* Multi-Character Studio (Regional Cross-Attention Coupling) */}
-        {['create', 'hires', 'img2img', 'variations'].includes(generationMode) && (
+        {/* Multi-Character Studio (Available in both Basic & Pro Modes) */}
+        {(isBasicMode || ['create', 'hires', 'img2img', 'variations'].includes(generationMode)) && (
           <MultiCharacterPanel
             itemVariants={itemVariants}
             enabled={enableMultiCharacter}
@@ -951,14 +1043,14 @@ export default function GeneratePage() {
             setRegions={setCharacterRegions}
             baseRatio={regionalBaseRatio}
             setBaseRatio={setRegionalBaseRatio}
-            width={aspectRatio?.w || 1024}
-            height={aspectRatio?.h || 1024}
-            baseModel={baseModel}
+            width={isBasicMode ? activeBasicShape.w : (aspectRatio?.w || 1024)}
+            height={isBasicMode ? activeBasicShape.h : (aspectRatio?.h || 1024)}
+            baseModel={isBasicMode ? activeBasicBasePayload : baseModel}
           />
         )}
 
-        {/* Engine & Controls for Face Fix */}
-        {generationMode === 'facefix' && (
+        {/* Engine & Controls for Face Fix (Pro Mode only) */}
+        {!isBasicMode && generationMode === 'facefix' && (
           <motion.div variants={itemVariants} className="shrink-0 p-3.5 rounded-xl bg-[var(--surface-0)] border border-[var(--border-subtle)] space-y-3">
             <div>
               <div className="flex items-center justify-between mb-1.5">
@@ -1048,8 +1140,8 @@ export default function GeneratePage() {
           </motion.div>
         )}
 
-        {/* Engine Selection */}
-        {!['upscale', 'facefix', 'interrogate'].includes(generationMode) && (
+        {/* Engine Selection (Pro Mode only) */}
+        {!isBasicMode && !['upscale', 'facefix', 'interrogate'].includes(generationMode) && (
           <motion.div variants={itemVariants}>
             <EngineSelector 
               engines={IMAGE_ENGINES} 
@@ -1060,8 +1152,8 @@ export default function GeneratePage() {
           </motion.div>
         )}
 
-        {/* Model Selection (hidden for upscale/facefix and closed engines) */}
-        {!['upscale', 'facefix', 'interrogate'].includes(generationMode) && !isEngineClosed(imageEngine) && (
+        {/* Model Selection (Pro Mode only) */}
+        {!isBasicMode && !['upscale', 'facefix', 'interrogate'].includes(generationMode) && !isEngineClosed(imageEngine) && (
           <motion.div variants={itemVariants} id="tour-model-selector">
             <ModelSelector
               baseModel={baseModel}
@@ -1097,21 +1189,22 @@ export default function GeneratePage() {
           </motion.div>
         )}
 
-        {/* Prompt (hidden for upscale) */}
-        {generationMode !== 'upscale' && generationMode !== 'interrogate' && (
+        {/* Prompt (hidden for upscale in Pro Mode) */}
+        {(isBasicMode || (generationMode !== 'upscale' && generationMode !== 'interrogate')) && (
           <motion.div variants={itemVariants} id="tour-prompt-box">
             <PromptEditor
               prompt={prompt}
               setPrompt={setPrompt}
               negativePrompt={negativePrompt}
               setNegativePrompt={setNegativePrompt}
-              baseModel={baseModel}
+              baseModel={isBasicMode ? activeBasicBasePayload : baseModel}
+              isBasicMode={isBasicMode}
             />
           </motion.div>
         )}
 
-        {/* Batch Count */}
-        {!['upscale', 'facefix', 'interrogate'].includes(generationMode) && (
+        {/* Batch Count (Pro Mode only) */}
+        {!isBasicMode && !['upscale', 'facefix', 'interrogate'].includes(generationMode) && (
           <motion.div variants={itemVariants}>
             <div className="flex items-center justify-between mb-2">
               <label className="text-[12px] font-semibold text-slate-300 flex items-center gap-1.5">
@@ -1131,9 +1224,9 @@ export default function GeneratePage() {
           </motion.div>
         )}
 
-        {/* Settings Button */}
-        {!['upscale', 'facefix', 'interrogate'].includes(generationMode) && (
-          <motion.div variants={itemVariants}>
+        {/* Settings Button (Pro Mode only) */}
+        {!isBasicMode && !['upscale', 'facefix', 'interrogate'].includes(generationMode) && (
+          <motion.div variants={itemVariants} id="tour-pro-settings-btn">
             <button
               onClick={() => setShowSettingsModal(true)}
               className="w-full flex items-center justify-center gap-2 bg-[var(--surface-0)] border border-[var(--border-subtle)] hover:border-[var(--accent)] text-[var(--text-primary)] py-3 px-4 rounded-xl transition-all font-medium text-[13px]"

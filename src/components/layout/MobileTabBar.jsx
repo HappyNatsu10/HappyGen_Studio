@@ -5,13 +5,13 @@ import useAppStore from '../../store/useAppStore';
 
 export default function MobileTabBar() {
   const { t } = useTranslation();
-  const { activeTab, setActiveTab } = useAppStore();
+  const { activeTab, setActiveTab, studioMode } = useAppStore();
   
   const TABS = [
     { id: 'generate', label: t('nav.create', 'Create'), icon: Image },
     { id: 'video', label: t('nav.video', 'Video'), icon: Video },
     { id: 'inpaint', label: t('nav.inpaint', 'Inpaint'), icon: Brush },
-    { id: 'models', label: t('nav.explore', 'Explore'), icon: Layers },
+    ...(studioMode === 'basic' ? [] : [{ id: 'models', label: t('nav.explore', 'Explore'), icon: Layers }]),
     { id: 'gallery', label: t('nav.gallery', 'Gallery'), icon: FolderOpen },
     { id: 'settings', label: t('nav.settings', 'Settings'), icon: Settings },
   ];

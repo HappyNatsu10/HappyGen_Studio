@@ -23,9 +23,31 @@ const useAppStore = create(persist((set) => ({
 
   hasSeenTutorial: false,
   setHasSeenTutorial: (val) => set({ hasSeenTutorial: val }),
-  
+
+  // Studio Experience Mode: 'basic' | 'pro'
+  studioMode: 'pro',
+  hasSelectedStudioMode: false,
+  setStudioMode: (mode) => set((state) => ({
+    studioMode: mode === 'basic' ? 'basic' : 'pro',
+    hasSelectedStudioMode: true,
+    // Keep Basic Mode clean by moving away from the full Model Explorer tab if open
+    activeTab: mode === 'basic' && state.activeTab === 'models' ? 'generate' : state.activeTab,
+  })),
+  setHasSelectedStudioMode: (val) => set({ hasSelectedStudioMode: val }),
+
   hasSeenInteractiveTour: false,
-  setHasSeenInteractiveTour: (val) => set({ hasSeenInteractiveTour: val }),
+  setHasSeenInteractiveTour: (val) => set((state) => ({
+    hasSeenInteractiveTour: val,
+    ...(state.studioMode === 'basic'
+      ? { hasSeenBasicTour: val }
+      : { hasSeenProTour: val }),
+  })),
+
+  hasSeenBasicTour: false,
+  setHasSeenBasicTour: (val) => set({ hasSeenBasicTour: val }),
+
+  hasSeenProTour: false,
+  setHasSeenProTour: (val) => set({ hasSeenProTour: val }),
 
   isAdultMode: false,
   setIsAdultMode: (isAdult) => set({ isAdultMode: isAdult }),
@@ -46,6 +68,19 @@ const useAppStore = create(persist((set) => ({
   modalEngineContext: null,
   openModelModal: (context) => set({ showModelModal: true, modalEngineContext: context }),
   closeModelModal: () => set({ showModelModal: false, modalEngineContext: null }),
-}), { name: 'omnigen-app-storage' }));
+}), {
+  name: 'omnigen-app-storage',
+  merge: (persistedState, currentState) => {
+    const merged = { ...currentState, ...(persistedState || {}) };
+    // Preserve existing users who already finished onboarding prior to Basic Mode launch
+    if (persistedState && persistedState.hasSeenTutorial && persistedState.hasSelectedStudioMode === undefined) {
+      merged.hasSelectedStudioMode = true;
+      merged.studioMode = 'pro';
+      merged.hasSeenProTour = Boolean(persistedState.hasSeenInteractiveTour);
+      merged.hasSeenBasicTour = false;
+    }
+    return merged;
+  },
+}));
 
 export default useAppStore;
