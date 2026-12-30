@@ -1198,7 +1198,6 @@ export default function GeneratePage() {
               negativePrompt={negativePrompt}
               setNegativePrompt={setNegativePrompt}
               baseModel={isBasicMode ? activeBasicBasePayload : baseModel}
-              isBasicMode={isBasicMode}
             />
           </motion.div>
         )}

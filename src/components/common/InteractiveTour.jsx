@@ -75,8 +75,8 @@ export default function InteractiveTour() {
         {
           element: '#tour-prompt-box',
           popover: {
-            title: t('tour.basic.step4.title', '4. Describe Your Image'),
-            description: t('tour.basic.step4.desc', 'Type what you want to see in plain words, plus optional Things to Avoid if there is something you want to leave out.'),
+            title: t('tour.step3.title', 'Write your Prompt'),
+            description: t('tour.step3.desc', 'Describe exactly what you want the AI to create in this box.'),
             side: isMobile ? 'bottom' : 'right',
             align: 'start',
           },

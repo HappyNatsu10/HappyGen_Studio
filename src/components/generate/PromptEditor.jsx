@@ -64,7 +64,6 @@ export default function PromptEditor({
   baseModel = null,
   onEnhance,
   hideQuickTags,
-  isBasicMode = false,
 }) {
   const { t } = useTranslation();
   const [isPromptModalOpen, setIsPromptModalOpen] = React.useState(false);
@@ -161,67 +160,59 @@ export default function PromptEditor({
         <div className="flex items-center justify-between mb-1.5 gap-2">
           <div className="flex items-center flex-wrap gap-2">
             <label className="text-[12px] font-medium" style={{ color: 'var(--text-secondary)' }}>
-              {isBasicMode ? t('basicMode.describeImage', 'Describe Your Image') : t('viewer.prompt', 'Prompt')}
+              {t('viewer.prompt', 'Prompt')}
             </label>
             <button
               type="button"
               onClick={() => setIsPromptModalOpen(true)}
-              className="text-[10px] font-medium px-2 py-1 rounded transition-colors flex items-center gap-1 cursor-pointer"
-              style={{
-                background: 'color-mix(in srgb, var(--accent) 14%, transparent)',
-                color: 'var(--accent)',
-              }}
+              className="text-[10px] font-medium px-2 py-1 rounded bg-purple-500/10 text-purple-400 hover:bg-purple-500/20 hover:text-purple-300 transition-colors flex items-center gap-1 cursor-pointer"
             >
               <Lightbulb className="w-3 h-3" />
-              {isBasicMode ? t('basicMode.fromPhoto', 'From Photo') : t('viewer.imageToPrompt', 'Image To Prompt')}
+              {t('viewer.imageToPrompt', 'Image To Prompt')}
             </button>
-            {!isBasicMode && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setShowWeightGuide((v) => !v)}
-                  className={`text-[10px] font-medium px-2 py-1 rounded transition-colors flex items-center gap-1 cursor-pointer ${
-                    showWeightGuide
-                      ? 'bg-indigo-500/25 text-indigo-300 border border-indigo-400/40'
-                      : 'bg-indigo-500/10 text-indigo-400 hover:bg-indigo-500/20 hover:text-indigo-300'
-                  }`}
-                  title={t('promptEditor.weightGuideTitle', 'Prompt Weight Styling Guide')}
-                >
-                  <SlidersHorizontal className="w-3 h-3" />
-                  {t('promptEditor.weightGuide', 'Weight Guide')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => triggerConvert('realistic')}
-                  disabled={!prompt.trim()}
-                  className="text-[10px] font-medium px-2 py-1 rounded bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 hover:text-emerald-300 disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center gap-1 cursor-pointer"
-                  title="Convert prompt & negative prompt for Realistic / Photography models"
-                >
-                  <Camera className="w-3 h-3" />
-                  {t('promptEditor.toRealistic', 'To Realistic')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => triggerConvert('anime')}
-                  disabled={!prompt.trim()}
-                  className="text-[10px] font-medium px-2 py-1 rounded bg-pink-500/10 text-pink-400 hover:bg-pink-500/20 hover:text-pink-300 disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center gap-1 cursor-pointer"
-                  title="Convert prompt & negative prompt for Anime / Illustrious / Pony models"
-                >
-                  <Sparkles className="w-3 h-3" />
-                  {t('promptEditor.toAnime', 'To Anime')}
-                </button>
-                {previousPrompts && (
-                  <button
-                    type="button"
-                    onClick={handleUndoConvert}
-                    className="text-[10px] font-medium px-2 py-1 rounded bg-amber-500/15 text-amber-400 hover:bg-amber-500/25 transition-colors flex items-center gap-1 cursor-pointer"
-                    title="Undo last style conversion"
-                  >
-                    <RotateCcw className="w-3 h-3" />
-                    {t('common.undo', 'Undo')}
-                  </button>
-                )}
-              </>
+            <button
+              type="button"
+              onClick={() => setShowWeightGuide((v) => !v)}
+              className={`text-[10px] font-medium px-2 py-1 rounded transition-colors flex items-center gap-1 cursor-pointer ${
+                showWeightGuide
+                  ? 'bg-indigo-500/25 text-indigo-300 border border-indigo-400/40'
+                  : 'bg-indigo-500/10 text-indigo-400 hover:bg-indigo-500/20 hover:text-indigo-300'
+              }`}
+              title={t('promptEditor.weightGuideTitle', 'Prompt Weight Styling Guide')}
+            >
+              <SlidersHorizontal className="w-3 h-3" />
+              {t('promptEditor.weightGuide', 'Weight Guide')}
+            </button>
+            <button
+              type="button"
+              onClick={() => triggerConvert('realistic')}
+              disabled={!prompt.trim()}
+              className="text-[10px] font-medium px-2 py-1 rounded bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 hover:text-emerald-300 disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center gap-1 cursor-pointer"
+              title="Convert prompt & negative prompt for Realistic / Photography models"
+            >
+              <Camera className="w-3 h-3" />
+              {t('promptEditor.toRealistic', 'To Realistic')}
+            </button>
+            <button
+              type="button"
+              onClick={() => triggerConvert('anime')}
+              disabled={!prompt.trim()}
+              className="text-[10px] font-medium px-2 py-1 rounded bg-pink-500/10 text-pink-400 hover:bg-pink-500/20 hover:text-pink-300 disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center gap-1 cursor-pointer"
+              title="Convert prompt & negative prompt for Anime / Illustrious / Pony models"
+            >
+              <Sparkles className="w-3 h-3" />
+              {t('promptEditor.toAnime', 'To Anime')}
+            </button>
+            {previousPrompts && (
+              <button
+                type="button"
+                onClick={handleUndoConvert}
+                className="text-[10px] font-medium px-2 py-1 rounded bg-amber-500/15 text-amber-400 hover:bg-amber-500/25 transition-colors flex items-center gap-1 cursor-pointer"
+                title="Undo last style conversion"
+              >
+                <RotateCcw className="w-3 h-3" />
+                {t('common.undo', 'Undo')}
+              </button>
             )}
           </div>
           <span className="text-[10px] font-mono shrink-0" style={{ color: 'var(--text-tertiary)' }}>
@@ -319,8 +310,8 @@ export default function PromptEditor({
         onUsePrompt={handleUseGeneratedPrompt} 
       />
 
-      {/* Quick Tags — Hidden in Basic Mode */}
-      {!hideQuickTags && !isBasicMode && (
+      {/* Quick Tags — Both Modes */}
+      {!hideQuickTags && (
         <div>
           <label className="flex items-center gap-1 text-[11px] font-medium mb-1.5" style={{ color: 'var(--text-tertiary)' }}>
             <Lightbulb className="w-3 h-3" />
@@ -343,13 +334,13 @@ export default function PromptEditor({
       {/* Negative Prompt */}
       <div>
           <label className="text-[11px] font-medium block mb-1.5" style={{ color: 'var(--text-tertiary)' }}>
-            {isBasicMode ? t('basicMode.thingsToAvoid', 'Things to Avoid (Optional)') : t('viewer.negativePrompt', 'Negative Prompt')}
+            {t('viewer.negativePrompt', 'Negative Prompt')}
           </label>
           <textarea
             spellCheck={false}
             value={negativePrompt}
             onChange={e => setNegativePrompt(e.target.value)}
-            placeholder={isBasicMode ? t('basicMode.thingsToAvoidPlaceholder', 'Optional — e.g. glasses, hats, dark background...') : t('promptEditor.negativePlaceholder', "Things to avoid in the generation...")}
+            placeholder={t('promptEditor.negativePlaceholder', "Things to avoid in the generation...")}
             rows={2}
             className="w-full bg-[var(--surface-0)] border-2 border-[var(--border-subtle)] rounded-xl p-3 text-[12px] text-[var(--text-primary)] placeholder-slate-600 focus:outline-none focus:ring-3 focus:ring-inset focus:ring-red-500/30 focus:ring-offset-2 focus:ring-offset-[var(--surface-0)] focus:border-red-500/50 transition-all resize-none shadow-inner"
             style={{ outline: 'none' }}
