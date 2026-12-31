@@ -36,18 +36,43 @@ export default async function handler(req, res) {
     const mimeType = sourceImage.includes(';') ? sourceImage.split(';')[0].split(':')[1] : 'image/png';
 
     const ANIME_INSTRUCTION =
-      "Analyze this image and write a highly detailed text-to-image prompt in a booru-style tag format. Output ONLY a continuous string of comma-separated tags (at least 30-40 tags), with absolutely no conversational text. If you are highly confident that the image depicts a specific known character from anime, manga, video games, or pop culture, identify them by their name and franchise as the first tags (e.g., '(1girl)1.2, (Hatsune Miku)1.3, (Vocaloid)1.1'). If you are not confident, do NOT guess the character name; simply use tags to describe their appearance (e.g. '1girl, solo'). Use HappyGen Studio Compel weighting syntax with NO colon — e.g. (tag)1.2, (tag)1.3, or (tag)+ (NEVER A1111 colon syntax like (tag:1.2)) — ONLY on the 3 to 5 most important core subjects, keeping numeric weights between 1.1 and 1.35. DO NOT apply weights to every single tag. Exhaustively describe the character's physical features, specific clothing items, accessories, pose, facial expression, background environment, lighting, and art style. Always end the prompt with these exact emphasized quality tags: '(masterpiece)1.2, (best quality)1.2, (highly detailed)1.1, intricate details, sharp focus'.";
+      "Analyze this image thoroughly and write an ultra-detailed Stable Diffusion text-to-image prompt in booru-style tag format. " +
+      "Output ONLY a single continuous string of 40 to 60 highly specific comma-separated tags with absolutely NO conversational text, NO markdown, and NO preamble. " +
+      "If you are highly confident that the image depicts a specific known character from anime, manga, video games, or pop culture, identify them by their name and franchise as the first tags (e.g., '(1girl)1.2, (Hatsune Miku)1.3, (Vocaloid)1.1'). If you are not confident, do NOT guess a character name; describe their appearance directly (e.g., '1girl, solo'). " +
+      "Use HappyGen Studio Compel weighting syntax with NO colon — e.g. (tag)1.2, (tag)1.3, or (tag)+ (NEVER A1111 colon syntax like (tag:1.2)) — ONLY on the 3 to 5 most important core subjects, keeping numeric weights between 1.1 and 1.35. DO NOT weight every tag. " +
+      "Do NOT be brief or generic — capture every visible micro-detail: " +
+      "(1) shot framing, camera angle, and composition; " +
+      "(2) hair color, length, parting, bangs, loose strands, and hair sheen/accessories; " +
+      "(3) eye color, gaze direction, eye highlights, eyebrows, blush, and exact mouth/facial expression; " +
+      "(4) exact body proportions, posture, head tilt, and specific left/right arm & hand placement; " +
+      "(5) every garment layer, neckline, fabric trim, lace, buttons, jewelry, hosiery, and footwear; " +
+      "(6) exact art style and rendering technique (e.g., 2.5D semi-realistic anime, cel shading, clean black lineart, glossy painterly highlights, manga screentone); " +
+      "(7) lighting direction, rim light, color palette, atmosphere, and complete background architecture/props. " +
+      "Always end the prompt with these exact quality tags: '(masterpiece)1.2, (best quality)1.2, (highly detailed)1.1, intricate details, sharp focus'.";
 
     const REALISTIC_INSTRUCTION =
-      "Analyze this image and write a highly detailed photorealistic text-to-image prompt suitable for realistic SDXL / Flux / RealVisXL / Juggernaut checkpoints. Output ONLY the prompt as clean, comma-separated descriptive photography phrases with absolutely NO conversational text, NO markdown, NO booru tags (do NOT use '1girl', '1boy', 'solo', 'score_9', 'clean line art', or 'masterpiece'), NO A1111 colon weights like '(tag:1.3)', and NO heavy numeric weights like '(tag)1.3'. Exhaustively describe: (1) camera framing and angle (e.g., medium shot, full-body candid photograph, eye-level), (2) the subject's apparent age range, ethnicity/features, hairstyle, hair color, eye gaze, and facial expression, (3) exact body posture and specific left/right hand placement, (4) every clothing garment, fabric texture, fit, footwear, and accessory, (5) the complete background environment and props, and (6) lighting direction, color tone, lens look, and depth of field. Always end with realistic photography cues such as: 'natural skin texture, candid lighting, shallow depth of field, shot on 85mm f/1.8 lens, subtle film grain, raw photo, sharp focus'.";
+      "Analyze this image thoroughly and write an ultra-detailed, studio-grade photorealistic text-to-image prompt optimized for realistic SDXL / Flux / RealVisXL / HelloWorld XL / Juggernaut checkpoints. " +
+      "Output ONLY the final prompt as rich, vivid, multi-word comma-separated photography phrases totaling roughly 95 to 150 words — NEVER write short clipped 2-word fragments. " +
+      "Output NO conversational text, NO markdown, NO booru tags (NEVER use '1girl', '1boy', 'solo', 'score_9', 'clean line art', or 'masterpiece'), and NO numeric or parentheses weights like '(tag:1.2)' or '(tag)1.2'. " +
+      "Write in rich natural-language photography phrasing (e.g., 'warm glowing natural skin texture with subtle sheen on cheekbones and nose, soft natural makeup with glossy lips, loose layered strands framing the face, gentle catchlights in eyes'). " +
+      "Capture EVERY visible micro-detail across all 8 areas: " +
+      "(1) exact camera framing, shot type, and angle (e.g., close-up studio portrait photograph, candid medium shot, eye-level); " +
+      "(2) subject's apparent age range, ethnicity/facial features, eye color/shape, gaze direction, crinkled eye corners or eyebrow tilt, and exact mouth/teeth/lip expression; " +
+      "(3) skin texture, pores, natural sheen/highlights, blush, and makeup finish (glossy/matte lips, eyeliner, eyelashes); " +
+      "(4) hairstyle, exact hair color/luster, parting, layers, volume, and loose strands framing the face or shoulders; " +
+      "(5) exact body posture, shoulder angle, head tilt, and specific left/right hand placement if visible; " +
+      "(6) every clothing garment, neckline cut, color, fabric texture/drape, fit, footwear, and small jewelry/accessories (chains, earrings, rings, watches); " +
+      "(7) complete background environment, backdrop color/gradient/texture, and every visible prop; " +
+      "(8) lighting setup, direction, warmth/color tone, eye catchlights, lens look, and depth of field. " +
+      "End naturally with matching camera & realism cues (adapt to the actual scene — e.g., studio vs outdoor candid), such as: 'shallow depth of field, shot on 85mm f/1.8 lens, crisp focus on eyes and face, raw photo, sharp focus'.";
 
     const AUTO_INSTRUCTION =
-      "Classify this image into EXACTLY ONE category and write the matching Stable Diffusion prompt.\n" +
+      "Classify this image into EXACTLY ONE category and write an ultra-detailed, matching Stable Diffusion prompt.\n" +
       "- Choose `realistic` ONLY if the image looks like a real-life photograph, photorealistic portrait, candid camera photo, or live-action film still with real human skin/lighting.\n" +
       "- Choose `anime` if the image is anime, manga, 2D illustration, 2.5D semi-realistic anime art, cel-shaded artwork, cartoon, comic, or stylized digital painting.\n\n" +
       "Respond in EXACTLY this two-line plain-text format (no markdown, no code fences, no extra commentary):\n" +
       "STYLE: realistic OR anime\n" +
-      "PROMPT: <single continuous comma-separated prompt>\n\n" +
+      "PROMPT: <single continuous rich comma-separated prompt>\n\n" +
       "Rules when STYLE is realistic: " + REALISTIC_INSTRUCTION + "\n\n" +
       "Rules when STYLE is anime: " + ANIME_INSTRUCTION;
 
@@ -66,6 +91,10 @@ export default async function handler(req, res) {
           { inlineData: { mimeType, data: base64Image } }
         ]
       }],
+      generationConfig: {
+        temperature: 0.45,
+        maxOutputTokens: 2048
+      },
       safetySettings: [
         { category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold: "BLOCK_NONE" },
         { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_NONE" },
