@@ -83,61 +83,97 @@ export default async function handler(req, res) {
     }
 
     const availableModels = modelsData.models || [];
-    
-    // We want a model that supports generateContent. Preference: 3.6-flash (current), then older versions.
-    let selectedModel = null;
+
+    // Filter out non-vision / specialized models (embedding, tts, imagen, audio-only, robotics, computer-use)
+    const isVisionCandidate = (m) => {
+      const name = String(m?.name || '').toLowerCase();
+      if (!name.includes('gemini')) return false;
+      if (!m?.supportedGenerationMethods?.includes('generateContent')) return false;
+      if (/(embedding|aqa|tts|imagen|veo|robotics|computer-use|image-generation|deep-research|audio)/i.test(name)) {
+        return false;
+      }
+      return true;
+    };
+
+    const validModels = availableModels.filter(isVisionCandidate);
+    const validNameSet = new Set(validModels.map((m) => m.name));
+
+    // Build an ordered fallback cascade so 503 ("high demand") or 429 on one model automatically falls back
     const modelPreferences = [
-      'models/gemini-3.6-flash', 
-      'models/gemini-3.5-flash',
       'models/gemini-2.5-flash',
-      'models/gemini-1.5-flash'
+      'models/gemini-2.5-flash-lite',
+      'models/gemini-2.0-flash',
+      'models/gemini-2.0-flash-lite',
+      'models/gemini-1.5-flash',
+      'models/gemini-1.5-flash-8b',
+      'models/gemini-2.5-pro',
     ];
-    
+
+    const candidateQueue = [];
     for (const pref of modelPreferences) {
-      const match = availableModels.find(m => m.name === pref && m.supportedGenerationMethods?.includes('generateContent'));
-      if (match) {
-        selectedModel = match.name;
-        break;
+      if (validNameSet.has(pref) && !candidateQueue.includes(pref)) {
+        candidateQueue.push(pref);
       }
     }
-    
-    // Fallback: just find the NEWEST model that has "gemini" and "flash", and supports generateContent
-    if (!selectedModel) {
-      const fallback = availableModels
-        .filter(m => m.name.includes('gemini') && m.name.includes('flash') && m.supportedGenerationMethods?.includes('generateContent'))
-        .sort((a, b) => b.name.localeCompare(a.name))[0]; // Try to get the highest version number
-        
-      if (fallback) {
-        selectedModel = fallback.name;
-      } else {
-        // Last resort: literally anything with gemini
-        const lastResort = availableModels.find(m => m.name.includes('gemini') && m.supportedGenerationMethods?.includes('generateContent'));
-        if (lastResort) {
-          selectedModel = lastResort.name;
-        } else {
-          return res.status(500).json({ error: 'Your API Key does not have access to any Gemini vision models for generateContent.' });
+    // Append any other available flash models (newest first), then any remaining valid gemini models
+    const extraFlash = validModels
+      .filter((m) => m.name.includes('flash') && !candidateQueue.includes(m.name))
+      .sort((a, b) => b.name.localeCompare(a.name))
+      .map((m) => m.name);
+    const extraOther = validModels
+      .filter((m) => !candidateQueue.includes(m.name) && !extraFlash.includes(m.name))
+      .sort((a, b) => b.name.localeCompare(a.name))
+      .map((m) => m.name);
+
+    const modelsToTry = [...candidateQueue, ...extraFlash, ...extraOther].slice(0, 6);
+    if (modelsToTry.length === 0) {
+      return res.status(500).json({ error: 'Your API Key does not have access to any Gemini vision models for generateContent.' });
+    }
+
+    // 2. Forward to Google Gemini API with automatic fallback on 503/429/500/404 or empty output
+    let text = null;
+    let usedModel = null;
+    let lastStatus = 500;
+    let lastErrorMsg = 'Error from Gemini API';
+
+    for (const modelName of modelsToTry) {
+      try {
+        const geminiRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/${modelName}:generateContent?key=${geminiKey}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          }
+        );
+
+        const data = await geminiRes.json().catch(() => ({}));
+        if (!geminiRes.ok) {
+          lastStatus = geminiRes.status;
+          lastErrorMsg = data.error?.message || `Gemini API returned HTTP ${geminiRes.status}`;
+          // Retry next model on transient overload, rate-limit, server error, or unsupported model
+          if ([400, 404, 429, 500, 502, 503, 504].includes(geminiRes.status)) {
+            console.warn(`[VLM] ${modelName} failed (${geminiRes.status}): ${lastErrorMsg} — trying next model...`);
+            continue;
+          }
+          return res.status(geminiRes.status).json({ error: lastErrorMsg });
         }
+
+        const candidateText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (candidateText && candidateText.trim()) {
+          text = candidateText;
+          usedModel = modelName;
+          break;
+        }
+        lastErrorMsg = 'No caption returned from Gemini.';
+      } catch (fetchErr) {
+        lastErrorMsg = fetchErr?.message || 'Network error calling Gemini API';
+        console.warn(`[VLM] ${modelName} network error: ${lastErrorMsg} — trying next model...`);
       }
     }
 
-    // 2. Forward to Google Gemini API using the dynamically discovered model
-    const geminiRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/${selectedModel}:generateContent?key=${geminiKey}`, {
-      method: 'POST',
-      headers: { 
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(payload)
-    });
-    
-    const data = await geminiRes.json();
-    
-    if (!geminiRes.ok) {
-      return res.status(geminiRes.status).json({ error: data.error?.message || 'Error from Gemini API' });
-    }
-    
-    const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
     if (!text) {
-      return res.status(500).json({ error: 'No caption returned from Gemini.' });
+      return res.status(lastStatus || 503).json({ error: lastErrorMsg });
     }
 
     // Parse STYLE:/PROMPT: when in auto mode, strip any accidental markdown fences
@@ -178,7 +214,7 @@ export default async function handler(req, res) {
       );
     }
 
-    return res.status(200).json({ caption: normalizedCaption, detectedStyle });
+    return res.status(200).json({ caption: normalizedCaption, detectedStyle, model: usedModel });
   } catch (err) {
     console.error('Vercel Gemini Proxy Error:', err);
     return res.status(500).json({ error: err.message });
