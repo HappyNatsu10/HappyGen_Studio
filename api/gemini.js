@@ -93,7 +93,7 @@ export default async function handler(req, res) {
       }],
       generationConfig: {
         temperature: 0.45,
-        maxOutputTokens: 2048
+        maxOutputTokens: 8192
       },
       safetySettings: [
         { category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold: "BLOCK_NONE" },
@@ -170,12 +170,23 @@ export default async function handler(req, res) {
 
     for (const modelName of modelsToTry) {
       try {
+        // Keep Gemini 2.5 / 3.x thinking models fast and prevent thinking tokens from starving output
+        const modelPayload = {
+          ...payload,
+          generationConfig: { ...payload.generationConfig },
+        };
+        if (/gemini-2\.5/i.test(modelName)) {
+          modelPayload.generationConfig.thinkingConfig = { thinkingBudget: 0 };
+        } else if (/gemini-3/i.test(modelName)) {
+          modelPayload.generationConfig.thinkingConfig = { thinkingLevel: 'LOW' };
+        }
+
         const geminiRes = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/${modelName}:generateContent?key=${geminiKey}`,
           {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
+            body: JSON.stringify(modelPayload),
           }
         );
 
