@@ -857,7 +857,9 @@
     "describeImage": "Beschreiben Sie Ihr Bild",
     "fromPhoto": "Vom Foto",
     "thingsToAvoid": "Zu vermeidende Dinge (optional)",
-    "thingsToAvoidPlaceholder": "Optional – z.B. Brillen, Hüte, dunkler Hintergrund..."
+    "thingsToAvoidPlaceholder": "Optional – z.B. Brillen, Hüte, dunkler Hintergrund...",
+    "imageCount": "Anzahl der Bilder",
+    "imageCountHint": "Wie viele Variationen gleichzeitig generiert werden sollen"
   },
   "modeSelector": {
     "title": "Wählen Sie Ihren Studiomodus",

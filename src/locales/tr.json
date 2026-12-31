@@ -857,7 +857,9 @@
     "describeImage": "İmajınızı Tanımlayın",
     "fromPhoto": "Fotoğraftan",
     "thingsToAvoid": "Kaçınılması Gerekenler (İsteğe bağlı)",
-    "thingsToAvoidPlaceholder": "İsteğe bağlı — ör. gözlükler, şapkalar, koyu arka plan..."
+    "thingsToAvoidPlaceholder": "İsteğe bağlı — ör. gözlükler, şapkalar, koyu arka plan...",
+    "imageCount": "Resim Sayısı",
+    "imageCountHint": "Aynı anda kaç varyasyon oluşturulacak"
   },
   "modeSelector": {
     "title": "Stüdyo Modunuzu Seçin",

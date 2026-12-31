@@ -857,7 +857,9 @@
     "describeImage": "Descrivi la tua immagine",
     "fromPhoto": "Dalla foto",
     "thingsToAvoid": "Cose da evitare (facoltativo)",
-    "thingsToAvoidPlaceholder": "Facoltativo – ad es. occhiali, cappelli, sfondo scuro..."
+    "thingsToAvoidPlaceholder": "Facoltativo – ad es. occhiali, cappelli, sfondo scuro...",
+    "imageCount": "Numero di immagini",
+    "imageCountHint": "Quante varianti generare contemporaneamente"
   },
   "modeSelector": {
     "title": "Scegli la modalità Studio",

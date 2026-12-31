@@ -858,7 +858,9 @@
     "describeImage": "あなたのイメージを説明してください",
     "fromPhoto": "写真から",
     "thingsToAvoid": "避けるべきこと（オプション）",
-    "thingsToAvoidPlaceholder": "オプション — 例:メガネ、帽子、暗い背景..."
+    "thingsToAvoidPlaceholder": "オプション — 例:メガネ、帽子、暗い背景...",
+    "imageCount": "画像の数",
+    "imageCountHint": "一度に生成するバリエーションの数"
   },
   "modeSelector": {
     "title": "スタジオモードを選択してください",

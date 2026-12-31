@@ -857,7 +857,9 @@
     "describeImage": "Jelaskan Gambar Anda",
     "fromPhoto": "Dari Foto",
     "thingsToAvoid": "Hal-hal yang Harus Dihindari (Opsional)",
-    "thingsToAvoidPlaceholder": "Opsional — mis. kacamata, topi, latar belakang gelap..."
+    "thingsToAvoidPlaceholder": "Opsional — mis. kacamata, topi, latar belakang gelap...",
+    "imageCount": "Jumlah Gambar",
+    "imageCountHint": "Berapa banyak variasi yang akan dihasilkan sekaligus"
   },
   "modeSelector": {
     "title": "Pilih Mode Studio Anda",

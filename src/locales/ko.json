@@ -858,7 +858,9 @@
     "describeImage": "이미지 설명",
     "fromPhoto": "사진에서",
     "thingsToAvoid": "피해야 할 사항(선택 사항)",
-    "thingsToAvoidPlaceholder": "선택 사항 — 예: 안경, 모자, 어두운 배경..."
+    "thingsToAvoidPlaceholder": "선택 사항 — 예: 안경, 모자, 어두운 배경...",
+    "imageCount": "이미지 수",
+    "imageCountHint": "한 번에 생성할 유사 콘텐츠 수"
   },
   "modeSelector": {
     "title": "스튜디오 모드를 선택하세요",

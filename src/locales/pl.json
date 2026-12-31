@@ -857,7 +857,9 @@
     "describeImage": "Opisz swój obraz",
     "fromPhoto": "Ze zdjęcia",
     "thingsToAvoid": "Rzeczy, których należy unikać (opcjonalnie)",
-    "thingsToAvoidPlaceholder": "Opcjonalnie – np. okulary, czapki, ciemne tło..."
+    "thingsToAvoidPlaceholder": "Opcjonalnie – np. okulary, czapki, ciemne tło...",
+    "imageCount": "Liczba obrazów",
+    "imageCountHint": "Ile odmian wygenerować jednocześnie"
   },
   "modeSelector": {
     "title": "Wybierz swój tryb studyjny",

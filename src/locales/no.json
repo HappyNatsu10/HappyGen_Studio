@@ -857,7 +857,9 @@
     "describeImage": "Beskriv bildet ditt",
     "fromPhoto": "Fra Foto",
     "thingsToAvoid": "Ting å unngå (valgfritt)",
-    "thingsToAvoidPlaceholder": "Valgfritt – f.eks. briller, hatter, mørk bakgrunn..."
+    "thingsToAvoidPlaceholder": "Valgfritt – f.eks. briller, hatter, mørk bakgrunn...",
+    "imageCount": "Antall bilder",
+    "imageCountHint": "Hvor mange varianter som skal genereres på en gang"
   },
   "modeSelector": {
     "title": "Velg Studio-modus",

@@ -857,7 +857,9 @@
     "describeImage": "अपनी छवि का वर्णन करें",
     "fromPhoto": "फोटो से",
     "thingsToAvoid": "किन चीज़ों से बचना चाहिए (वैकल्पिक)",
-    "thingsToAvoidPlaceholder": "वैकल्पिक - उदा. चश्मा, टोपी, गहरे रंग की पृष्ठभूमि..."
+    "thingsToAvoidPlaceholder": "वैकल्पिक - उदा. चश्मा, टोपी, गहरे रंग की पृष्ठभूमि...",
+    "imageCount": "छवियों की संख्या",
+    "imageCountHint": "एक साथ कितनी विविधताएँ उत्पन्न करनी हैं"
   },
   "modeSelector": {
     "title": "अपना स्टूडियो मोड चुनें",

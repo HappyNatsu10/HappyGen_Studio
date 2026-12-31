@@ -857,7 +857,9 @@
     "describeImage": "تصویر خود را توصیف کنید",
     "fromPhoto": "از عکس",
     "thingsToAvoid": "چیزهایی که باید از آن اجتناب کنید (اختیاری)",
-    "thingsToAvoidPlaceholder": "اختیاری - به عنوان مثال عینک، کلاه، پس زمینه تیره..."
+    "thingsToAvoidPlaceholder": "اختیاری - به عنوان مثال عینک، کلاه، پس زمینه تیره...",
+    "imageCount": "تعداد تصاویر",
+    "imageCountHint": "چند تغییر در یک زمان ایجاد شود"
   },
   "modeSelector": {
     "title": "حالت استودیو خود را انتخاب کنید",

@@ -858,7 +858,9 @@
     "describeImage": "Describe tu imagen",
     "fromPhoto": "De la foto",
     "thingsToAvoid": "Cosas a evitar (opcional)",
-    "thingsToAvoidPlaceholder": "Opcional, p.e. gafas, sombreros, fondo oscuro..."
+    "thingsToAvoidPlaceholder": "Opcional, p.e. gafas, sombreros, fondo oscuro...",
+    "imageCount": "Número de imágenes",
+    "imageCountHint": "¿Cuántas variaciones generar a la vez?"
   },
   "modeSelector": {
     "title": "Elija su modo de estudio",

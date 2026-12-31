@@ -857,7 +857,9 @@
     "describeImage": "Опишете вашето изображение",
     "fromPhoto": "От снимка",
     "thingsToAvoid": "Неща, които трябва да избягвате (по избор)",
-    "thingsToAvoidPlaceholder": "По избор — напр. очила, шапки, тъмен фон..."
+    "thingsToAvoidPlaceholder": "По избор — напр. очила, шапки, тъмен фон...",
+    "imageCount": "Брой изображения",
+    "imageCountHint": "Колко вариации да генерирате наведнъж"
   },
   "modeSelector": {
     "title": "Изберете своя студио режим",

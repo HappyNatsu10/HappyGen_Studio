@@ -857,7 +857,9 @@
     "describeImage": "Írd le a képedet",
     "fromPhoto": "Fotóból",
     "thingsToAvoid": "Kerülendő dolgok (opcionális)",
-    "thingsToAvoidPlaceholder": "Választható – pl. szemüveg, sapka, sötét háttér..."
+    "thingsToAvoidPlaceholder": "Választható – pl. szemüveg, sapka, sötét háttér...",
+    "imageCount": "Képek száma",
+    "imageCountHint": "Hány variációt kell egyszerre generálni"
   },
   "modeSelector": {
     "title": "Válassza ki a Stúdió módot",

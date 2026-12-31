@@ -42,6 +42,8 @@ export default function BasicModeControls({
   onSelectStyle,
   aspectId,
   onSelectAspect,
+  batchCount,
+  setBatchCount,
   autoFaceFix,
   setAutoFaceFix,
 }) {
@@ -341,6 +343,46 @@ export default function BasicModeControls({
               </button>
             );
           })}
+        </div>
+
+        {/* Number of Images (Batch Count) */}
+        <div
+          className="p-3 rounded-xl border space-y-2"
+          style={{
+            background: 'var(--surface-0)',
+            borderColor: 'var(--border-subtle)',
+          }}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <div className="text-[12px] font-semibold" style={{ color: 'var(--text-primary)' }}>
+                {t('basicMode.imageCount', 'Number of Images')}
+              </div>
+              <p className="text-[10.5px] leading-snug" style={{ color: 'var(--text-tertiary)' }}>
+                {t('basicMode.imageCountHint', 'How many variations to generate at once')}
+              </p>
+            </div>
+            <div className="inline-flex items-center gap-1 p-1 rounded-lg border shrink-0" style={{ background: 'var(--surface-1)', borderColor: 'var(--border-default)' }}>
+              {[1, 2, 3, 4].map((num) => {
+                const active = Number(batchCount || 1) === num;
+                return (
+                  <button
+                    key={num}
+                    type="button"
+                    onClick={() => setBatchCount(num)}
+                    className="w-7 h-7 rounded-md text-[12px] font-bold transition-all cursor-pointer flex items-center justify-center"
+                    style={
+                      active
+                        ? { background: 'var(--accent)', color: '#ffffff' }
+                        : { background: 'transparent', color: 'var(--text-secondary)' }
+                    }
+                  >
+                    {num}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
 
         {/* Auto HD Quality Info Pill */}

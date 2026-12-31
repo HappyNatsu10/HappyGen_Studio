@@ -857,7 +857,9 @@
     "describeImage": "Terangkan Imej Anda",
     "fromPhoto": "Daripada Foto",
     "thingsToAvoid": "Perkara yang Perlu Dielakkan (Pilihan)",
-    "thingsToAvoidPlaceholder": "Pilihan — cth. cermin mata, topi, latar belakang gelap..."
+    "thingsToAvoidPlaceholder": "Pilihan — cth. cermin mata, topi, latar belakang gelap...",
+    "imageCount": "Bilangan Imej",
+    "imageCountHint": "Berapa banyak variasi untuk dijana sekali gus"
   },
   "modeSelector": {
     "title": "Pilih Mod Studio Anda",

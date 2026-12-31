@@ -857,7 +857,9 @@
     "describeImage": "อธิบายภาพของคุณ",
     "fromPhoto": "จากภาพถ่าย",
     "thingsToAvoid": "สิ่งที่ควรหลีกเลี่ยง (ไม่บังคับ)",
-    "thingsToAvoidPlaceholder": "ไม่บังคับ — เช่น แว่นตา หมวก พื้นหลังสีเข้ม..."
+    "thingsToAvoidPlaceholder": "ไม่บังคับ — เช่น แว่นตา หมวก พื้นหลังสีเข้ม...",
+    "imageCount": "จำนวนภาพ",
+    "imageCountHint": "มีกี่รูปแบบที่จะสร้างในคราวเดียว"
   },
   "modeSelector": {
     "title": "เลือกโหมดสตูดิโอของคุณ",

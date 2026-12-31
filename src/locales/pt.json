@@ -857,7 +857,9 @@
     "describeImage": "Descreva sua imagem",
     "fromPhoto": "Da foto",
     "thingsToAvoid": "Coisas a evitar (opcional)",
-    "thingsToAvoidPlaceholder": "Opcional - por ex. óculos, chapéus, fundo escuro..."
+    "thingsToAvoidPlaceholder": "Opcional - por ex. óculos, chapéus, fundo escuro...",
+    "imageCount": "Número de imagens",
+    "imageCountHint": "Quantas variações gerar de uma vez"
   },
   "modeSelector": {
     "title": "Escolha o seu modo de estúdio",

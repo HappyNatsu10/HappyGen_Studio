@@ -857,7 +857,9 @@
     "describeImage": "|\nআপনার ইমেজ বর্ণনা করুন",
     "fromPhoto": "|\nফটো থেকে",
     "thingsToAvoid": "|\nএড়ানোর জিনিস (ঐচ্ছিক)",
-    "thingsToAvoidPlaceholder": "|\nঐচ্ছিক — যেমন চশমা, টুপি, অন্ধকার পটভূমি..."
+    "thingsToAvoidPlaceholder": "|\nঐচ্ছিক — যেমন চশমা, টুপি, অন্ধকার পটভূমি...",
+    "imageCount": "ছবির সংখ্যা",
+    "imageCountHint": "|\nএকবারে কত বৈচিত্র তৈরি করতে হবে"
   },
   "modeSelector": {
     "title": "|\nআপনার স্টুডিও মোড চয়ন করুন",

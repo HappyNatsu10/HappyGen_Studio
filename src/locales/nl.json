@@ -857,7 +857,9 @@
     "describeImage": "Beschrijf uw afbeelding",
     "fromPhoto": "Van foto",
     "thingsToAvoid": "Dingen om te vermijden (optioneel)",
-    "thingsToAvoidPlaceholder": "Optioneel — b.v. brillen, hoeden, donkere achtergrond..."
+    "thingsToAvoidPlaceholder": "Optioneel — b.v. brillen, hoeden, donkere achtergrond...",
+    "imageCount": "Aantal afbeeldingen",
+    "imageCountHint": "Hoeveel variaties er tegelijk moeten worden gegenereerd"
   },
   "modeSelector": {
     "title": "Kies uw studiomodus",

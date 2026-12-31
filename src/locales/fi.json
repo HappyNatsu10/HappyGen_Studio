@@ -857,7 +857,9 @@
     "describeImage": "Kuvaile kuvasi",
     "fromPhoto": "Kuvasta",
     "thingsToAvoid": "Vältettävät asiat (valinnainen)",
-    "thingsToAvoidPlaceholder": "Valinnainen - esim. lasit, hatut, tumma tausta..."
+    "thingsToAvoidPlaceholder": "Valinnainen - esim. lasit, hatut, tumma tausta...",
+    "imageCount": "Kuvien määrä",
+    "imageCountHint": "Kuinka monta muunnelmaa luodaan kerralla"
   },
   "modeSelector": {
     "title": "Valitse Studio-tila",

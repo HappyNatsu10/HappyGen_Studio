@@ -857,7 +857,9 @@
     "describeImage": "Ilarawan ang Iyong Larawan",
     "fromPhoto": "Mula sa Larawan",
     "thingsToAvoid": "Mga Bagay na Dapat Iwasan (Opsyonal)",
-    "thingsToAvoidPlaceholder": "Opsyonal — hal. salamin, sumbrero, madilim na background..."
+    "thingsToAvoidPlaceholder": "Opsyonal — hal. salamin, sumbrero, madilim na background...",
+    "imageCount": "Bilang ng mga Larawan",
+    "imageCountHint": "Gaano karaming mga pagkakaiba-iba ang bubuo nang sabay-sabay"
   },
   "modeSelector": {
     "title": "Piliin ang Iyong Studio Mode",

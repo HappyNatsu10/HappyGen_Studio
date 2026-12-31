@@ -843,7 +843,9 @@
     "describeImage": "Describe Your Image",
     "fromPhoto": "From Photo",
     "thingsToAvoid": "Things to Avoid (Optional)",
-    "thingsToAvoidPlaceholder": "Optional — e.g. glasses, hats, dark background..."
+    "thingsToAvoidPlaceholder": "Optional — e.g. glasses, hats, dark background...",
+    "imageCount": "Number of Images",
+    "imageCountHint": "How many variations to generate at once"
   },
   "modeSelector": {
     "title": "Choose Your Studio Mode",

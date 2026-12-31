@@ -857,7 +857,9 @@
     "describeImage": "Beskriv dit billede",
     "fromPhoto": "Fra Foto",
     "thingsToAvoid": "Ting at undgå (valgfrit)",
-    "thingsToAvoidPlaceholder": "Valgfrit — f.eks. briller, hatte, mørk baggrund..."
+    "thingsToAvoidPlaceholder": "Valgfrit — f.eks. briller, hatte, mørk baggrund...",
+    "imageCount": "Antal billeder",
+    "imageCountHint": "Hvor mange variationer der skal genereres på én gang"
   },
   "modeSelector": {
     "title": "Vælg din studietilstand",

@@ -857,7 +857,9 @@
     "describeImage": "תאר את התמונה שלך",
     "fromPhoto": "מתוך תמונה",
     "thingsToAvoid": "דברים שיש להימנע מהם (אופציונלי)",
-    "thingsToAvoidPlaceholder": "אופציונלי - למשל. משקפיים, כובעים, רקע כהה..."
+    "thingsToAvoidPlaceholder": "אופציונלי - למשל. משקפיים, כובעים, רקע כהה...",
+    "imageCount": "מספר תמונות",
+    "imageCountHint": "כמה וריאציות ליצור בבת אחת"
   },
   "modeSelector": {
     "title": "בחר את מצב הסטודיו שלך",

@@ -459,7 +459,7 @@ export default function GeneratePage() {
         width: isBasicMode ? activeBasicShape.w : aspectRatio.w,
         height: isBasicMode ? activeBasicShape.h : aspectRatio.h,
         seed: isBasicMode ? Math.floor(Math.random() * 2147483647) : parsedSeed,
-        batchCount: isBasicMode ? 1 : batchCount,
+        batchCount,
         steps: isBasicMode ? basicModelSettings.steps : steps,
         guidanceScale: isBasicMode ? basicModelSettings.cfg : cfg,
         isAdultMode,
@@ -659,7 +659,7 @@ export default function GeneratePage() {
                 width: activeBasicShape.w,
                 height: activeBasicShape.h,
                 seed: Math.floor(Math.random() * 2147483647),
-                batchCount: 1,
+                batchCount,
                 steps: basicModelSettings.steps,
                 guidanceScale: basicModelSettings.cfg,
                 isAdultMode,
@@ -736,6 +736,8 @@ export default function GeneratePage() {
               onSelectStyle={setBasicStyleId}
               aspectId={basicAspectId}
               onSelectAspect={setBasicAspectId}
+              batchCount={batchCount}
+              setBatchCount={setBatchCount}
               autoFaceFix={autoFaceFix}
               setAutoFaceFix={setAutoFaceFix}
             />

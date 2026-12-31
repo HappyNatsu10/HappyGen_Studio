@@ -858,7 +858,9 @@
     "describeImage": "描述你的形象",
     "fromPhoto": "从照片",
     "thingsToAvoid": "应避免的事情（可选）",
-    "thingsToAvoidPlaceholder": "可选 — 例如眼镜、帽子、深色背景..."
+    "thingsToAvoidPlaceholder": "可选 — 例如眼镜、帽子、深色背景...",
+    "imageCount": "图片数量",
+    "imageCountHint": "一次生成多少个变体"
   },
   "modeSelector": {
     "title": "选择您的工作室模式",

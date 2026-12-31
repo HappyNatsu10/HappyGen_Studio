@@ -857,7 +857,9 @@
     "describeImage": "Mô tả hình ảnh của bạn",
     "fromPhoto": "Từ ảnh",
     "thingsToAvoid": "Những điều cần tránh (Tùy chọn)",
-    "thingsToAvoidPlaceholder": "Tùy chọn - ví dụ: kính, mũ, nền tối..."
+    "thingsToAvoidPlaceholder": "Tùy chọn - ví dụ: kính, mũ, nền tối...",
+    "imageCount": "Số lượng hình ảnh",
+    "imageCountHint": "Có bao nhiêu biến thể để tạo cùng một lúc"
   },
   "modeSelector": {
     "title": "Chọn Chế độ Studio của bạn",

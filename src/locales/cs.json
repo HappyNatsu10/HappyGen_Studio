@@ -857,7 +857,9 @@
     "describeImage": "Popište svůj obrázek",
     "fromPhoto": "Z fotografie",
     "thingsToAvoid": "Čemu se vyhnout (volitelné)",
-    "thingsToAvoidPlaceholder": "Volitelné — např. brýle, čepice, tmavé pozadí..."
+    "thingsToAvoidPlaceholder": "Volitelné — např. brýle, čepice, tmavé pozadí...",
+    "imageCount": "Počet obrázků",
+    "imageCountHint": "Kolik variant vygenerovat najednou"
   },
   "modeSelector": {
     "title": "Vyberte režim studia",

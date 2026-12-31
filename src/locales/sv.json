@@ -857,7 +857,9 @@
     "describeImage": "Beskriv din bild",
     "fromPhoto": "Från foto",
     "thingsToAvoid": "Saker att undvika (valfritt)",
-    "thingsToAvoidPlaceholder": "Valfritt — t.ex. glasögon, hattar, mörk bakgrund..."
+    "thingsToAvoidPlaceholder": "Valfritt — t.ex. glasögon, hattar, mörk bakgrund...",
+    "imageCount": "Antal bilder",
+    "imageCountHint": "Hur många varianter som ska genereras på en gång"
   },
   "modeSelector": {
     "title": "Välj ditt studioläge",
