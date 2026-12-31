@@ -42,9 +42,14 @@ export default async function handler(req, res) {
       "Analyze this image and write a highly detailed photorealistic text-to-image prompt suitable for realistic SDXL / Flux / RealVisXL / Juggernaut checkpoints. Output ONLY the prompt as clean, comma-separated descriptive photography phrases with absolutely NO conversational text, NO markdown, NO booru tags (do NOT use '1girl', '1boy', 'solo', 'score_9', 'clean line art', or 'masterpiece'), NO A1111 colon weights like '(tag:1.3)', and NO heavy numeric weights like '(tag)1.3'. Exhaustively describe: (1) camera framing and angle (e.g., medium shot, full-body candid photograph, eye-level), (2) the subject's apparent age range, ethnicity/features, hairstyle, hair color, eye gaze, and facial expression, (3) exact body posture and specific left/right hand placement, (4) every clothing garment, fabric texture, fit, footwear, and accessory, (5) the complete background environment and props, and (6) lighting direction, color tone, lens look, and depth of field. Always end with realistic photography cues such as: 'natural skin texture, candid lighting, shallow depth of field, shot on 85mm f/1.8 lens, subtle film grain, raw photo, sharp focus'.";
 
     const AUTO_INSTRUCTION =
-      "First determine whether this image is (A) a REALISTIC PHOTOGRAPH / live-action photo, or (B) ANIME / MANGA / 2D ILLUSTRATION / stylized artwork. Output ONLY the final prompt text with NO labels, NO preamble, and NO conversational text.\n\n" +
-      "If (A) REALISTIC PHOTOGRAPH: " + REALISTIC_INSTRUCTION + "\n\n" +
-      "If (B) ANIME / MANGA / 2D ILLUSTRATION: " + ANIME_INSTRUCTION;
+      "Classify this image into EXACTLY ONE category and write the matching Stable Diffusion prompt.\n" +
+      "- Choose `realistic` ONLY if the image looks like a real-life photograph, photorealistic portrait, candid camera photo, or live-action film still with real human skin/lighting.\n" +
+      "- Choose `anime` if the image is anime, manga, 2D illustration, 2.5D semi-realistic anime art, cel-shaded artwork, cartoon, comic, or stylized digital painting.\n\n" +
+      "Respond in EXACTLY this two-line plain-text format (no markdown, no code fences, no extra commentary):\n" +
+      "STYLE: realistic OR anime\n" +
+      "PROMPT: <single continuous comma-separated prompt>\n\n" +
+      "Rules when STYLE is realistic: " + REALISTIC_INSTRUCTION + "\n\n" +
+      "Rules when STYLE is anime: " + ANIME_INSTRUCTION;
 
     const normalizedStyle = String(style || 'auto').toLowerCase();
     const instructionText =
@@ -135,11 +140,34 @@ export default async function handler(req, res) {
       return res.status(500).json({ error: 'No caption returned from Gemini.' });
     }
 
+    // Parse STYLE:/PROMPT: when in auto mode, strip any accidental markdown fences
+    let rawCaption = text.trim().replace(/^```(?:\w+)?\s*/i, '').replace(/\s*```$/i, '').trim();
+    let detectedStyle = normalizedStyle === 'realistic' ? 'realistic' : normalizedStyle === 'anime' ? 'anime' : null;
+
+    if (normalizedStyle === 'auto') {
+      const styleMatch = rawCaption.match(/^\*{0,2}STYLE\*{0,2}\s*:\s*\*{0,2}(realistic|anime|photo|photograph|illustration)\*{0,2}/im);
+      if (styleMatch) {
+        const token = styleMatch[1].toLowerCase();
+        detectedStyle = (token === 'realistic' || token === 'photo' || token === 'photograph') ? 'realistic' : 'anime';
+      }
+      const promptMatch = rawCaption.match(/\*{0,2}PROMPT\*{0,2}\s*:\s*([\s\S]+)$/i);
+      if (promptMatch) {
+        rawCaption = promptMatch[1].trim();
+      } else {
+        rawCaption = rawCaption.replace(/^\*{0,2}STYLE\*{0,2}\s*:[^\n]*\n+/i, '').trim();
+      }
+      if (!detectedStyle) {
+        detectedStyle = /\b(?:1girl|1boy|masterpiece|best quality|score_9|anime style)\b/i.test(rawCaption)
+          ? 'anime'
+          : 'realistic';
+      }
+    }
+
     // Normalize any accidental A1111 colon weights "(tag:1.2)" to HappyGen Studio Compel syntax "(tag)1.2"
-    // (or strip weights cleanly in explicit realistic mode)
+    // (or strip weights cleanly when realistic)
     const A1111_WEIGHT_RE = /\(([^():]+?)\s*:\s*((?:0\.\d+|[12](?:\.\d+)?))\)/g;
-    let normalizedCaption = text.trim();
-    if (normalizedStyle === 'realistic') {
+    let normalizedCaption = rawCaption.replace(/^["'`]+|["'`]+$/g, '').trim();
+    if (detectedStyle === 'realistic') {
       normalizedCaption = normalizedCaption
         .replace(A1111_WEIGHT_RE, (_, inner) => inner.trim())
         .replace(/\(([^()]+?)\)(?:[+-]+|(?:0\.\d+|[12](?:\.\d+)?))/g, (_, inner) => inner.trim());
@@ -150,7 +178,7 @@ export default async function handler(req, res) {
       );
     }
 
-    return res.status(200).json({ caption: normalizedCaption });
+    return res.status(200).json({ caption: normalizedCaption, detectedStyle });
   } catch (err) {
     console.error('Vercel Gemini Proxy Error:', err);
     return res.status(500).json({ error: err.message });

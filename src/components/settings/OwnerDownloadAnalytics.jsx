@@ -16,6 +16,7 @@ import {
   Maximize2,
   Download,
   TrendingUp,
+  Users,
 } from 'lucide-react';
 import {
   computeAnalyticsView,
@@ -24,6 +25,7 @@ import {
   getSavedGitHubToken,
   setSavedGitHubToken,
 } from '../../services/downloadStatsService';
+import { fetchOwnerUserStats } from '../../services/userStatsService';
 import DownloadAnalyticsDashboardModal from './DownloadAnalyticsDashboardModal';
 
 const PLATFORM_META = [
@@ -45,6 +47,9 @@ export default function OwnerDownloadAnalytics({ unlockedViaPasscode = false, on
   const [snapshots, setSnapshots] = useState(() => getDailySnapshots());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [userStats, setUserStats] = useState(null);
+  const [userLoading, setUserLoading] = useState(true);
+  const [userError, setUserError] = useState(null);
   const [expandedTag, setExpandedTag] = useState(null);
   const [quickTimeframe, setQuickTimeframe] = useState('daily');
   const [dashboardModal, setDashboardModal] = useState({ open: false, tab: 'overview' });
@@ -52,22 +57,41 @@ export default function OwnerDownloadAnalytics({ unlockedViaPasscode = false, on
   const [tokenInput, setTokenInput] = useState(() => getSavedGitHubToken());
   const [tokenSaved, setTokenSaved] = useState(false);
 
+  const loadUserStats = useCallback(async (forceRefresh = false) => {
+    setUserLoading(true);
+    setUserError(null);
+    try {
+      const uData = await fetchOwnerUserStats({ forceRefresh });
+      setUserStats(uData);
+    } catch (err) {
+      setUserError({
+        code: err?.code || 'unknown',
+        message: err?.message || 'Could not load user signup counts.',
+      });
+    } finally {
+      setUserLoading(false);
+    }
+  }, []);
+
   const loadStats = useCallback(async (forceRefresh = false) => {
     setLoading(true);
     setError('');
-    try {
-      const data = await fetchOwnerDownloadStats({ forceRefresh });
-      setStats(data);
-      setSnapshots(getDailySnapshots());
-      if (data?.releases?.length > 0 && !expandedTag) {
-        setExpandedTag(data.releases[0].tag);
+    const dlPromise = (async () => {
+      try {
+        const data = await fetchOwnerDownloadStats({ forceRefresh });
+        setStats(data);
+        setSnapshots(getDailySnapshots());
+        if (data?.releases?.length > 0 && !expandedTag) {
+          setExpandedTag(data.releases[0].tag);
+        }
+      } catch (err) {
+        setError(err?.message || 'Failed to load download statistics.');
+      } finally {
+        setLoading(false);
       }
-    } catch (err) {
-      setError(err?.message || 'Failed to load download statistics.');
-    } finally {
-      setLoading(false);
-    }
-  }, [expandedTag]);
+    })();
+    await Promise.allSettled([dlPromise, loadUserStats(forceRefresh)]);
+  }, [expandedTag, loadUserStats]);
 
   useEffect(() => {
     loadStats(false);
@@ -116,7 +140,7 @@ export default function OwnerDownloadAnalytics({ unlockedViaPasscode = false, on
             <div className="flex items-center gap-2 flex-wrap">
               <BarChart3 className="w-4 h-4 shrink-0" style={{ color: 'var(--accent, #6366f1)' }} />
               <span className="text-[13px] font-semibold" style={{ color: 'var(--text-primary)' }}>
-                Download Analytics
+                Owner Analytics
               </span>
               <span
                 className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full border"
@@ -130,7 +154,7 @@ export default function OwnerDownloadAnalytics({ unlockedViaPasscode = false, on
               </span>
             </div>
             <p className="text-[11px] mt-0.5" style={{ color: 'var(--text-tertiary)' }}>
-              Live GitHub Release downloads by version, timeframe &amp; app type
+              Live user signups &amp; GitHub Release downloads
               {stats?.fetchedAt ? ` • Updated ${new Date(stats.fetchedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}
             </p>
           </div>
@@ -235,7 +259,7 @@ export default function OwnerDownloadAnalytics({ unlockedViaPasscode = false, on
         {/* Stats Summary Card */}
         {stats && quickAnalytics && (
           <>
-            {/* Quick Action Bar: Full Dashboard + Custom Export */}
+            {/* Quick Action Bar: Full Dashboard + Users + Custom Export */}
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
@@ -244,6 +268,14 @@ export default function OwnerDownloadAnalytics({ unlockedViaPasscode = false, on
               >
                 <Maximize2 className="w-3.5 h-3.5" />
                 Open Detailed Dashboard
+              </button>
+              <button
+                type="button"
+                onClick={() => setDashboardModal({ open: true, tab: 'users' })}
+                className="btn btn-secondary px-3 py-2 text-[11.5px] font-semibold flex items-center gap-1.5 cursor-pointer"
+              >
+                <Users className="w-3.5 h-3.5" />
+                Users {userStats ? `(${userStats.totalUsers.toLocaleString()})` : ''}
               </button>
               <button
                 type="button"
@@ -256,7 +288,31 @@ export default function OwnerDownloadAnalytics({ unlockedViaPasscode = false, on
             </div>
 
             {/* Hero Summary Row */}
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <button
+                type="button"
+                onClick={() => setDashboardModal({ open: true, tab: 'users' })}
+                className="p-3 rounded-xl border text-left transition-colors hover:border-[var(--accent)] cursor-pointer"
+                style={{ background: 'var(--surface-0)', borderColor: 'var(--border-subtle)' }}
+                title="View signed-up users & signup trends"
+              >
+                <div className="text-[10px] uppercase tracking-wider flex items-center gap-1" style={{ color: 'var(--text-tertiary)' }}>
+                  <Users className="w-3 h-3" style={{ color: '#10b981' }} />
+                  Signed Up
+                </div>
+                <div className="text-[22px] font-extrabold mt-0.5" style={{ color: 'var(--text-primary)' }}>
+                  {userLoading && !userStats ? '…' : userStats ? userStats.totalUsers.toLocaleString() : '—'}
+                </div>
+                <div className="text-[10px] truncate" style={{ color: userError ? '#f59e0b' : '#10b981' }}>
+                  {userStats
+                    ? `+${userStats.signupsToday} today • +${userStats.signupsLast7d} (7d)`
+                    : userError?.code === 'owner-auth-required'
+                      ? 'Owner login needed'
+                      : userError
+                        ? 'Unavailable'
+                        : 'Loading…'}
+                </div>
+              </button>
               <div
                 className="p-3 rounded-xl border"
                 style={{ background: 'var(--surface-0)', borderColor: 'var(--border-subtle)' }}
@@ -302,6 +358,20 @@ export default function OwnerDownloadAnalytics({ unlockedViaPasscode = false, on
                 )}
               </div>
             </div>
+
+            {userError && !userStats && (
+              <div
+                className="p-2.5 rounded-lg border text-[11px] flex items-start gap-2"
+                style={{
+                  background: 'color-mix(in srgb, var(--warning, #f59e0b) 10%, transparent)',
+                  borderColor: 'color-mix(in srgb, var(--warning, #f59e0b) 30%, transparent)',
+                  color: 'var(--warning, #f59e0b)',
+                }}
+              >
+                <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                <span>{userError.message}</span>
+              </div>
+            )}
 
             {/* Inline Daily / Monthly / Yearly Mini Trend Preview */}
             <div
@@ -542,6 +612,10 @@ export default function OwnerDownloadAnalytics({ unlockedViaPasscode = false, on
           loading={loading}
           onRefresh={loadStats}
           onSnapshotsUpdated={(nextSnaps) => setSnapshots(nextSnaps)}
+          userStats={userStats}
+          userLoading={userLoading}
+          userError={userError}
+          onRefreshUsers={() => loadUserStats(true)}
           initialTab={dashboardModal.tab}
           initialTimeframe={quickTimeframe}
         />

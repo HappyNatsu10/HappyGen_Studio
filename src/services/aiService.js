@@ -618,18 +618,50 @@ export const generateImageAI = async ({
   return images;
 };
 
-export const interrogateImage = async ({ sourceImage, model = 'clip', vlmStyle = 'auto' }) => {
+// Shrink huge uploads so Vercel's 4.5 MB serverless body limit is never exceeded during VLM analysis
+const compressImageForVlm = async (dataUrl, maxDim = 1400, quality = 0.86) => {
+  if (typeof window === 'undefined' || !dataUrl || !dataUrl.startsWith('data:image/')) return dataUrl;
+  // Already small enough (< 1.2 MB base64)
+  if (dataUrl.length < 1_200_000) return dataUrl;
+  try {
+    return await new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+          const w = Math.max(1, Math.round((img.width || 1) * scale));
+          const h = Math.max(1, Math.round((img.height || 1) * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          const jpegUrl = canvas.toDataURL('image/jpeg', quality);
+          resolve(jpegUrl && jpegUrl.length < dataUrl.length ? jpegUrl : dataUrl);
+        } catch {
+          resolve(dataUrl);
+        }
+      };
+      img.onerror = () => resolve(dataUrl);
+      img.src = dataUrl;
+    });
+  } catch {
+    return dataUrl;
+  }
+};
+
+export const interrogateImage = async ({ sourceImage, model = 'clip', vlmStyle = 'auto', returnMeta = false }) => {
   const resolvedSourceImage = await ensureDataUrl(sourceImage);
   if (model === 'vlm') {
     // This points to your Vercel deployment URL where the secret key is safely stored.
-    // Replace 'https://happygen-studio.vercel.app' with your actual Vercel project URL once deployed.
     const VERCEL_BASE_URL = 'https://happy-gen-studio.vercel.app';
+    const compactImage = await compressImageForVlm(resolvedSourceImage);
 
     try {
       const res = await fetch(`${VERCEL_BASE_URL}/api/gemini`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sourceImage: resolvedSourceImage, style: vlmStyle }),
+        body: JSON.stringify({ sourceImage: compactImage, style: vlmStyle }),
         signal: globalAbortController ? globalAbortController.signal : undefined
       });
       
@@ -642,14 +674,19 @@ export const interrogateImage = async ({ sourceImage, model = 'clip', vlmStyle =
       // Ensure HappyGen Studio Compel weight syntax "(tag)1.2" (no colon) even if the VLM or older proxy returns "(tag:1.2)"
       const a1111WeightRe = /\(([^():]+?)\s*:\s*((?:0\.\d+|[12](?:\.\d+)?))\)/g;
       let caption = String(data.caption).trim();
-      if (vlmStyle === 'realistic') {
+      const effectiveStyle =
+        vlmStyle === 'realistic' || vlmStyle === 'anime'
+          ? vlmStyle
+          : (data.detectedStyle || (/\b(?:1girl|1boy|masterpiece|best quality|score_9)\b/i.test(caption) ? 'anime' : 'realistic'));
+
+      if (effectiveStyle === 'realistic') {
         caption = caption
           .replace(a1111WeightRe, (_, inner) => inner.trim())
           .replace(/\(([^()]+?)\)(?:[+-]+|(?:0\.\d+|[12](?:\.\d+)?))/g, (_, inner) => inner.trim());
       } else {
         caption = caption.replace(a1111WeightRe, (_, inner, weight) => `(${inner.trim()})${weight}`);
       }
-      return caption;
+      return returnMeta ? { caption, detectedStyle: effectiveStyle } : caption;
     } catch (err) {
       throw new Error(`Detailed VLM Error: ${err.message}. Make sure your Vercel proxy is running and GEMINI_API_KEY is set.`);
     }

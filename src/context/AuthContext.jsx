@@ -79,14 +79,40 @@ export function AuthProvider({ children }) {
           const docRef = doc(db, 'users', user.uid);
           const docSnap = await getDoc(docRef);
           if (docSnap.exists()) {
-            setCurrentUser({ id: user.uid, email: user.email, creationTime: user.metadata?.creationTime, ...docSnap.data() });
+            const existing = docSnap.data();
+            // Backfill createdAt / email on legacy docs so owner signup analytics stay accurate
+            const backfill = {};
+            if (!existing.createdAt) {
+              backfill.createdAt = user.metadata?.creationTime
+                ? new Date(user.metadata.creationTime).toISOString()
+                : new Date().toISOString();
+            }
+            if (!existing.email && user.email) {
+              backfill.email = user.email.trim().toLowerCase();
+            }
+            if (Object.keys(backfill).length > 0) {
+              setDoc(docRef, backfill, { merge: true }).catch(() => {});
+            }
+            setCurrentUser({ id: user.uid, email: user.email, creationTime: user.metadata?.creationTime, ...existing, ...backfill });
           } else {
-            setCurrentUser({ 
-              id: user.uid, 
-              email: user.email, 
-              name: user.displayName || 'User', 
+            const createdProfile = {
+              name: user.displayName || 'User',
+              email: (user.email || '').trim().toLowerCase(),
               avatar: user.photoURL || DEFAULT_AVATARS[0],
-              creationTime: user.metadata?.creationTime
+              tier: 'Pro Studio Creator',
+              createdAt: user.metadata?.creationTime
+                ? new Date(user.metadata.creationTime).toISOString()
+                : new Date().toISOString(),
+              generatedCount: 0,
+              favouriteModels: [],
+              favouriteFolders: ['Uncategorized'],
+            };
+            setDoc(docRef, createdProfile, { merge: true }).catch(() => {});
+            setCurrentUser({
+              id: user.uid,
+              email: user.email,
+              creationTime: user.metadata?.creationTime,
+              ...createdProfile,
             });
           }
         } catch (error) {

@@ -24,6 +24,8 @@ import {
   Database,
   Sparkles,
   AlertCircle,
+  Users,
+  UserPlus,
 } from 'lucide-react';
 import {
   EXPORT_ASSET_COLUMNS,
@@ -36,6 +38,10 @@ import {
   setSavedGitHubToken,
   triggerFileDownload,
 } from '../../services/downloadStatsService';
+import {
+  buildUserStatsExport,
+  computeUserSignupBuckets,
+} from '../../services/userStatsService';
 
 export const PLATFORM_META = [
   { key: 'windows', label: 'Windows', sub: '.exe / .zip', icon: Monitor, color: '#3b82f6' },
@@ -439,10 +445,14 @@ export default function DownloadAnalyticsDashboardModal({
   loading,
   onRefresh,
   onSnapshotsUpdated,
+  userStats = null,
+  userLoading = false,
+  userError = null,
+  onRefreshUsers,
   initialTab = 'overview',
   initialTimeframe = 'daily',
 }) {
-  const [activeTab, setActiveTab] = useState(initialTab); // 'overview' | 'export'
+  const [activeTab, setActiveTab] = useState(initialTab); // 'overview' | 'users' | 'export'
   const [timeframe, setTimeframe] = useState(initialTimeframe); // 'daily' | 'monthly' | 'yearly' | 'all'
   const [dailyRange, setDailyRange] = useState('14d');
   const [monthlyRange, setMonthlyRange] = useState('12m');
@@ -450,6 +460,13 @@ export default function DownloadAnalyticsDashboardModal({
   const [platformFilter, setPlatformFilter] = useState('all');
   const [versionFilter, setVersionFilter] = useState('all');
   const [chartStyle, setChartStyle] = useState('bar'); // 'bar' | 'line'
+
+  // Users tab controls
+  const [userTimeframe, setUserTimeframe] = useState('daily'); // 'daily' | 'monthly' | 'yearly'
+  const [userRange, setUserRange] = useState('14d');
+  const [userSearch, setUserSearch] = useState('');
+  const [userSort, setUserSort] = useState({ key: 'createdAt', dir: 'desc' });
+  const [userHoverIdx, setUserHoverIdx] = useState(null);
 
   // Assets table controls
   const [assetSearch, setAssetSearch] = useState('');
@@ -539,7 +556,59 @@ export default function DownloadAnalyticsDashboardModal({
     return list;
   }, [analytics, assetSearch, assetSort]);
 
+  const userBuckets = useMemo(
+    () =>
+      userStats
+        ? computeUserSignupBuckets(userStats, {
+            timeframe: userTimeframe,
+            range: userTimeframe === 'daily' ? userRange : userTimeframe === 'monthly' ? '12m' : 'all',
+          })
+        : [],
+    [userStats, userTimeframe, userRange]
+  );
+
+  const filteredUsers = useMemo(() => {
+    const list = userStats?.users ? [...userStats.users] : [];
+    const q = userSearch.trim().toLowerCase();
+    const searched = q
+      ? list.filter(
+          (u) =>
+            u.name.toLowerCase().includes(q) ||
+            u.email.toLowerCase().includes(q) ||
+            u.tier.toLowerCase().includes(q)
+        )
+      : list;
+
+    searched.sort((a, b) => {
+      const mul = userSort.dir === 'asc' ? 1 : -1;
+      switch (userSort.key) {
+        case 'name':
+          return a.name.localeCompare(b.name) * mul;
+        case 'email':
+          return a.email.localeCompare(b.email) * mul;
+        case 'generatedCount':
+          return ((a.generatedCount || 0) - (b.generatedCount || 0)) * mul;
+        case 'createdAt':
+        default:
+          return ((a.createdTs || 0) - (b.createdTs || 0)) * mul;
+      }
+    });
+    return searched;
+  }, [userStats, userSearch, userSort]);
+
   if (!isOpen || !analytics) return null;
+
+  const toggleUserSort = (key) => {
+    setUserSort((prev) =>
+      prev.key === key ? { key, dir: prev.dir === 'desc' ? 'asc' : 'desc' } : { key, dir: 'desc' }
+    );
+  };
+
+  const handleExportUsers = (format) => {
+    if (!userStats) return;
+    const out = buildUserStatsExport(userStats, format);
+    triggerFileDownload(out.content, out.filename, out.mimeType);
+  };
 
   const toggleSort = (key) => {
     setAssetSort((prev) =>
@@ -675,7 +744,19 @@ export default function DownloadAnalyticsDashboardModal({
                 }}
               >
                 <TrendingUp className="w-3.5 h-3.5" />
-                Analytics
+                Downloads
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('users')}
+                className="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer flex items-center gap-1"
+                style={{
+                  background: activeTab === 'users' ? 'var(--accent, #6366f1)' : 'transparent',
+                  color: activeTab === 'users' ? '#ffffff' : 'var(--text-secondary)',
+                }}
+              >
+                <Users className="w-3.5 h-3.5" />
+                Users{userStats ? ` (${userStats.totalUsers})` : ''}
               </button>
               <button
                 type="button"
@@ -1287,6 +1368,344 @@ export default function DownloadAnalyticsDashboardModal({
                 </div>
               </div>
             </>
+          ) : activeTab === 'users' ? (
+            /* ================================================================
+               USERS / SIGNUPS TAB — Owner-Only Live Firestore User Analytics
+               ================================================================ */
+            <div className="space-y-4">
+              {userLoading && !userStats ? (
+                <div className="py-12 text-center text-[12px]" style={{ color: 'var(--text-tertiary)' }}>
+                  <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 opacity-60" />
+                  Loading registered users from Firestore...
+                </div>
+              ) : userError && !userStats ? (
+                <div
+                  className="p-5 rounded-xl border space-y-3 text-center"
+                  style={{ background: 'var(--surface-0)', borderColor: 'var(--border-subtle)' }}
+                >
+                  <AlertCircle className="w-7 h-7 mx-auto" style={{ color: 'var(--warning, #f59e0b)' }} />
+                  <div className="text-[13px] font-semibold" style={{ color: 'var(--text-primary)' }}>
+                    Unable to Load Live User Signups
+                  </div>
+                  <p className="text-[11px] max-w-md mx-auto" style={{ color: 'var(--text-tertiary)' }}>
+                    {userError.message}
+                  </p>
+                  {onRefreshUsers && (
+                    <button
+                      type="button"
+                      onClick={onRefreshUsers}
+                      className="btn btn-secondary px-3.5 py-1.5 text-[11px] inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      Retry
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <>
+                  {/* 4 Hero KPI Cards */}
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div
+                      className="p-3.5 rounded-xl border"
+                      style={{ background: 'var(--surface-0)', borderColor: 'var(--border-subtle)' }}
+                    >
+                      <div className="text-[10px] font-semibold uppercase tracking-wider flex items-center gap-1" style={{ color: 'var(--text-tertiary)' }}>
+                        <Users className="w-3 h-3" style={{ color: '#10b981' }} />
+                        Total Registered Users
+                      </div>
+                      <div className="text-[26px] font-extrabold font-mono mt-1 leading-none" style={{ color: 'var(--text-primary)' }}>
+                        {(userStats?.totalUsers || 0).toLocaleString()}
+                      </div>
+                      <div className="text-[10px] mt-1.5" style={{ color: '#10b981' }}>
+                        All signed-up accounts
+                      </div>
+                    </div>
+
+                    <div
+                      className="p-3.5 rounded-xl border"
+                      style={{ background: 'var(--surface-0)', borderColor: 'var(--border-subtle)' }}
+                    >
+                      <div className="text-[10px] font-semibold uppercase tracking-wider flex items-center gap-1" style={{ color: 'var(--text-tertiary)' }}>
+                        <UserPlus className="w-3 h-3" style={{ color: 'var(--accent, #6366f1)' }} />
+                        New Today
+                      </div>
+                      <div className="text-[26px] font-extrabold font-mono mt-1 leading-none" style={{ color: 'var(--accent, #6366f1)' }}>
+                        +{(userStats?.signupsToday || 0).toLocaleString()}
+                      </div>
+                      <div className="text-[10px] mt-1.5" style={{ color: 'var(--text-tertiary)' }}>
+                        Last 7d: +{(userStats?.signupsLast7d || 0).toLocaleString()}
+                      </div>
+                    </div>
+
+                    <div
+                      className="p-3.5 rounded-xl border"
+                      style={{ background: 'var(--surface-0)', borderColor: 'var(--border-subtle)' }}
+                    >
+                      <div className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-tertiary)' }}>
+                        Last 30 Days
+                      </div>
+                      <div className="text-[26px] font-extrabold font-mono mt-1 leading-none" style={{ color: 'var(--text-primary)' }}>
+                        +{(userStats?.signupsLast30d || 0).toLocaleString()}
+                      </div>
+                      <div className="text-[10px] mt-1.5" style={{ color: 'var(--text-tertiary)' }}>
+                        {userStats?.totalUsers
+                          ? `${Math.round(((userStats.signupsLast30d || 0) / userStats.totalUsers) * 100)}% of total users`
+                          : '0% of total'}
+                      </div>
+                    </div>
+
+                    <div
+                      className="p-3.5 rounded-xl border"
+                      style={{ background: 'var(--surface-0)', borderColor: 'var(--border-subtle)' }}
+                    >
+                      <div className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-tertiary)' }}>
+                        Active Creators
+                      </div>
+                      <div className="text-[26px] font-extrabold font-mono mt-1 leading-none" style={{ color: 'var(--text-primary)' }}>
+                        {(userStats?.activeCreators || 0).toLocaleString()}
+                      </div>
+                      <div className="text-[10px] mt-1.5" style={{ color: 'var(--text-tertiary)' }}>
+                        {(userStats?.totalImagesGenerated || 0).toLocaleString()} images generated
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Signups Over Time Chart */}
+                  <div
+                    className="p-4 rounded-xl border space-y-3"
+                    style={{ background: 'var(--surface-0)', borderColor: 'var(--border-subtle)' }}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="text-[13px] font-bold" style={{ color: 'var(--text-primary)' }}>
+                          User Signups Over Time
+                        </div>
+                        <p className="text-[10px]" style={{ color: 'var(--text-tertiary)' }}>
+                          New account registrations grouped by {userTimeframe}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <div
+                          className="flex items-center p-0.5 rounded-lg border"
+                          style={{ background: 'var(--surface-1)', borderColor: 'var(--border-subtle)' }}
+                        >
+                          {[
+                            { key: 'daily', label: 'Daily' },
+                            { key: 'monthly', label: 'Monthly' },
+                            { key: 'yearly', label: 'Yearly' },
+                          ].map((tf) => (
+                            <button
+                              key={tf.key}
+                              type="button"
+                              onClick={() => setUserTimeframe(tf.key)}
+                              className="px-2 py-1 rounded-md text-[10px] font-semibold cursor-pointer"
+                              style={{
+                                background: userTimeframe === tf.key ? 'var(--accent, #6366f1)' : 'transparent',
+                                color: userTimeframe === tf.key ? '#ffffff' : 'var(--text-secondary)',
+                              }}
+                            >
+                              {tf.label}
+                            </button>
+                          ))}
+                        </div>
+                        {userTimeframe === 'daily' && (
+                          <div className="flex items-center gap-1">
+                            {DAILY_RANGES.map((r) => (
+                              <button
+                                key={r.key}
+                                type="button"
+                                onClick={() => setUserRange(r.key)}
+                                className="px-2 py-1 rounded-md text-[10px] font-mono font-semibold border cursor-pointer"
+                                style={{
+                                  background: userRange === r.key ? 'rgba(16, 185, 129, 0.14)' : 'var(--surface-1)',
+                                  borderColor: userRange === r.key ? '#10b981' : 'var(--border-subtle)',
+                                  color: userRange === r.key ? '#10b981' : 'var(--text-tertiary)',
+                                }}
+                              >
+                                {r.label}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {(() => {
+                      const maxVal = Math.max(1, ...userBuckets.map((b) => b.count || 0));
+                      const labelStep = userBuckets.length > 16 ? Math.ceil(userBuckets.length / 10) : userBuckets.length > 10 ? 2 : 1;
+                      const hoveredBucket = userHoverIdx !== null ? userBuckets[userHoverIdx] : null;
+                      return (
+                        <div className="relative pt-4">
+                          {hoveredBucket && (
+                            <div
+                              className="absolute top-0 right-0 px-2.5 py-1 rounded-lg border text-[10px] font-mono"
+                              style={{
+                                background: 'var(--surface-1)',
+                                borderColor: 'var(--border-subtle)',
+                                color: 'var(--text-primary)',
+                              }}
+                            >
+                              {hoveredBucket.label}: <strong style={{ color: '#10b981' }}>{hoveredBucket.count}</strong> signup{hoveredBucket.count === 1 ? '' : 's'}
+                            </div>
+                          )}
+                          <div className="flex items-end gap-1 h-36 pt-3">
+                            {userBuckets.map((b, i) => {
+                              const pct = b.count > 0 ? Math.max(8, Math.round((b.count / maxVal) * 100)) : 3;
+                              const showLbl = i % labelStep === 0 || i === userBuckets.length - 1;
+                              return (
+                                <div
+                                  key={b.key}
+                                  className="flex-1 flex flex-col items-center gap-1 min-w-0 cursor-pointer"
+                                  onMouseEnter={() => setUserHoverIdx(i)}
+                                  onMouseLeave={() => setUserHoverIdx(null)}
+                                >
+                                  <span className="text-[9px] font-mono leading-none" style={{ color: b.count > 0 ? 'var(--text-secondary)' : 'transparent' }}>
+                                    {b.count}
+                                  </span>
+                                  <div className="w-full h-24 flex items-end justify-center">
+                                    <div
+                                      className="w-full max-w-[26px] rounded-t-md transition-all duration-200"
+                                      style={{
+                                        height: `${pct}%`,
+                                        background: b.count > 0 ? '#10b981' : 'var(--border-subtle)',
+                                        opacity: userHoverIdx === null || userHoverIdx === i ? (b.count > 0 ? 0.9 : 0.4) : 0.4,
+                                      }}
+                                    />
+                                  </div>
+                                  <span className="text-[9px] truncate w-full text-center" style={{ color: showLbl ? 'var(--text-tertiary)' : 'transparent' }}>
+                                    {b.shortLabel}
+                                  </span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })()}
+                  </div>
+
+                  {/* Registered Users Table + Quick Export */}
+                  <div
+                    className="p-4 rounded-xl border space-y-3"
+                    style={{ background: 'var(--surface-0)', borderColor: 'var(--border-subtle)' }}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="text-[12px] font-bold" style={{ color: 'var(--text-primary)' }}>
+                          Registered Accounts ({filteredUsers.length})
+                        </div>
+                        <p className="text-[10px]" style={{ color: 'var(--text-tertiary)' }}>
+                          Live directory from Firestore • Owner view only
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <div className="relative w-48">
+                          <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2" style={{ color: 'var(--text-tertiary)' }} />
+                          <input
+                            type="text"
+                            value={userSearch}
+                            onChange={(e) => setUserSearch(e.target.value)}
+                            placeholder="Search name or email..."
+                            className="input w-full pl-8 py-1.5 text-[11px]"
+                            style={{ background: 'var(--surface-1)' }}
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleExportUsers('csv')}
+                          className="btn btn-secondary px-2.5 py-1.5 text-[10.5px] flex items-center gap-1 cursor-pointer"
+                        >
+                          <FileSpreadsheet className="w-3.5 h-3.5" />
+                          CSV
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleExportUsers('json')}
+                          className="btn btn-secondary px-2.5 py-1.5 text-[10.5px] flex items-center gap-1 cursor-pointer"
+                        >
+                          <FileJson className="w-3.5 h-3.5" />
+                          JSON
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="overflow-x-auto max-h-[300px] overflow-y-auto">
+                      <table className="w-full text-left border-collapse text-[11px]">
+                        <thead>
+                          <tr className="border-b" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-tertiary)' }}>
+                            {[
+                              { key: 'name', label: 'User' },
+                              { key: 'email', label: 'Email' },
+                              { key: 'createdAt', label: 'Signed Up' },
+                              { key: 'generatedCount', label: 'Images', right: true },
+                            ].map((col) => (
+                              <th key={col.key} className={`py-2 px-2 font-semibold ${col.right ? 'text-right' : ''}`}>
+                                <button
+                                  type="button"
+                                  onClick={() => toggleUserSort(col.key)}
+                                  className={`inline-flex items-center gap-1 cursor-pointer hover:opacity-80 ${col.right ? 'ml-auto' : ''}`}
+                                >
+                                  {col.label}
+                                  <ArrowUpDown className="w-3 h-3 opacity-60" />
+                                </button>
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {filteredUsers.length === 0 ? (
+                            <tr>
+                              <td colSpan={4} className="py-6 text-center text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
+                                No matching users found.
+                              </td>
+                            </tr>
+                          ) : (
+                            filteredUsers.map((u) => (
+                              <tr
+                                key={u.id}
+                                className="border-b last:border-b-0 hover:bg-[var(--surface-1)]/70 transition-colors"
+                                style={{ borderColor: 'var(--border-subtle)' }}
+                              >
+                                <td className="py-2 px-2 font-medium" style={{ color: 'var(--text-primary)' }}>
+                                  <div className="flex items-center gap-2">
+                                    {u.avatar ? (
+                                      <img src={u.avatar} alt="" className="w-5 h-5 rounded-full object-cover shrink-0" />
+                                    ) : (
+                                      <div
+                                        className="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold shrink-0"
+                                        style={{ background: 'var(--surface-2)', color: 'var(--text-secondary)' }}
+                                      >
+                                        {(u.name || 'U').charAt(0).toUpperCase()}
+                                      </div>
+                                    )}
+                                    <span className="truncate max-w-[160px]">{u.name}</span>
+                                  </div>
+                                </td>
+                                <td className="py-2 px-2 font-mono text-[10.5px]" style={{ color: 'var(--text-secondary)' }}>
+                                  {u.email || '—'}
+                                </td>
+                                <td className="py-2 px-2 whitespace-nowrap text-[10.5px]" style={{ color: 'var(--text-tertiary)' }}>
+                                  {u.createdAt
+                                    ? new Date(u.createdAt).toLocaleDateString(undefined, {
+                                        year: 'numeric',
+                                        month: 'short',
+                                        day: 'numeric',
+                                      })
+                                    : 'Legacy'}
+                                </td>
+                                <td className="py-2 px-2 font-mono font-bold text-right" style={{ color: 'var(--accent, #6366f1)' }}>
+                                  {u.generatedCount.toLocaleString()}
+                                </td>
+                              </tr>
+                            ))
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
           ) : (
             /* ================================================================
                EXPORT STUDIO TAB — Choose Exact Format, Scope, Sections & Columns

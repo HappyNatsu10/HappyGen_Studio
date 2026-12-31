@@ -11,6 +11,7 @@ export default function ImageToPromptModal({ isOpen, onClose, onUsePrompt }) {
   const [generatedPrompt, setGeneratedPrompt] = useState('');
   const [interrogator, setInterrogator] = useState('deepdanbooru');
   const [vlmStyle, setVlmStyle] = useState('auto'); // 'auto' | 'realistic' | 'anime'
+  const [detectedStyle, setDetectedStyle] = useState(null); // 'realistic' | 'anime' | null
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState('');
 
@@ -19,24 +20,38 @@ export default function ImageToPromptModal({ isOpen, onClose, onUsePrompt }) {
   // Re-run if they toggle the model or VLM output style while an image is loaded
   React.useEffect(() => {
     if (!sourceImage || !isOpen) return;
+    let cancelled = false;
     const runInterrogate = async () => {
       setIsProcessing(true);
       setError('');
+      setDetectedStyle(null);
       try {
-        const result = await interrogateImage({ sourceImage, model: interrogator, vlmStyle });
+        const result = await interrogateImage({
+          sourceImage,
+          model: interrogator,
+          vlmStyle,
+          returnMeta: interrogator === 'vlm',
+        });
+        if (cancelled) return;
         if (result) {
           const promptText = typeof result === 'string' ? result : result.caption;
+          if (typeof result === 'object' && result.detectedStyle) {
+            setDetectedStyle(result.detectedStyle);
+          }
           if (promptText) {
             setGeneratedPrompt(promptText);
           }
         }
       } catch (err) {
-        setError(err.message);
+        if (!cancelled) setError(err.message);
       } finally {
-        setIsProcessing(false);
+        if (!cancelled) setIsProcessing(false);
       }
     };
     runInterrogate();
+    return () => {
+      cancelled = true;
+    };
   }, [interrogator, vlmStyle, sourceImage, isOpen]);
 
   if (!isOpen) return null;
@@ -59,6 +74,7 @@ export default function ImageToPromptModal({ isOpen, onClose, onUsePrompt }) {
   const handleReset = () => {
     setSourceImage(null);
     setGeneratedPrompt('');
+    setDetectedStyle(null);
     setError('');
   };
 
@@ -179,7 +195,21 @@ export default function ImageToPromptModal({ isOpen, onClose, onUsePrompt }) {
               {/* Right side: Result */}
               <div className="flex-1 flex flex-col min-h-[200px] md:min-h-[300px]">
                 <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-sm font-medium text-[var(--text-primary)]">{t('viewer.prompt', 'Prompt')}</h3>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-sm font-medium text-[var(--text-primary)]">{t('viewer.prompt', 'Prompt')}</h3>
+                    {interrogator === 'vlm' && vlmStyle === 'auto' && detectedStyle && !isProcessing && (
+                      <span
+                        className="text-[10px] font-semibold px-2 py-0.5 rounded-full border"
+                        style={{
+                          background: 'color-mix(in srgb, var(--accent) 14%, transparent)',
+                          color: 'var(--accent)',
+                          borderColor: 'color-mix(in srgb, var(--accent) 30%, transparent)',
+                        }}
+                      >
+                        Auto → {detectedStyle === 'realistic' ? 'Realistic Photo' : 'Anime Tags'}
+                      </span>
+                    )}
+                  </div>
                   <button 
                     onClick={handleCopy}
                     disabled={!generatedPrompt}
