@@ -395,7 +395,9 @@
     "civitaiDesc": "Få API nøkkelen fra din",
     "hfToken": "HuggingFace Token (valgfritt — for inngjerdede modeller som Krea 2 / Flux)",
     "hfDesc": "Opprett et lese-token på",
-    "hfDescSuffix": "og godta modelllisensen på HuggingFace."
+    "hfDescSuffix": "og godta modelllisensen på HuggingFace.",
+    "basicNoKeyTitle": "Ingen API nøkler nødvendig i grunnleggende modus",
+    "basicNoKeyDesc": "Alle Basic Mode-modeller og stiler lastes ned automatisk uten kontooppsett. Bare koble til GPU URL og begynn å skape!"
   },
   "auth": {
     "fillAll": "Vennligst fyll ut alle obligatoriske felter.",
@@ -768,7 +770,9 @@
       "basic-samaritan-3d": "Uttrykksfull 3D-animert filmutseende",
       "basic-protovision-xl": "Kino CGI-gjengivelser med høy kvalitet",
       "basic-albedobase-xl": "Rik studiobelysning og skulpturell 3D",
-      "basic-faetastic-3d": "Snodig fantasy 3D og glødende kunst"
+      "basic-faetastic-3d": "Snodig fantasy 3D og glødende kunst",
+      "basic-nightvision-xl": "Rene portretter og rikt naturlig lys",
+      "basic-obsidian-manga": "Skarp japansk manga og dristig lineart"
     },
     "styleLabel": {
       "real-candid": "Oppriktig bilde",
@@ -790,7 +794,13 @@
       "3d-movie": "3D Animated film",
       "3d-hyper": "Kinematisk CGI",
       "3d-diorama": "Miniatyrverden",
-      "3d-retro": "Retro 3D-spill"
+      "3d-retro": "Retro 3D-spill",
+      "real-moody": "Stemningsfull kontrast",
+      "anime-manga-ink": "Manga blekk",
+      "anime-niji": "Levende Niji",
+      "anime-artistic": "Artistic Painterly",
+      "cartoon-doodle": "Søt Doodle",
+      "3d-sculpt": "Skulptert 3D"
     },
     "styleTagline": {
       "real-candid": "Naturlig uredigert kamerautseende",
@@ -812,7 +822,13 @@
       "3d-movie": "Ekspressive animasjonsfilmkarakterer",
       "3d-hyper": "Ultra-detaljert dramatisk 3D-realisme",
       "3d-diorama": "Søte isometriske 3D diorama-scener",
-      "3d-retro": "Klassisk nostalgisk low-poly konsolllook"
+      "3d-retro": "Klassisk nostalgisk low-poly konsolllook",
+      "real-moody": "Dramatiske skygger og rikt studiolys",
+      "anime-manga-ink": "Kraftige mangapaneler og skarpe linjer",
+      "anime-niji": "Fargerik moderne stilisert anime-kunst",
+      "anime-artistic": "Ekspressivt penselarbeid og dramatisk lyssetting",
+      "cartoon-doodle": "Leken ren håndtegnet tegneseriekunst",
+      "3d-sculpt": "Rik stilisert 3D-dybde og skyggelegging"
     },
     "cat": {
       "realistic": "Realistisk",

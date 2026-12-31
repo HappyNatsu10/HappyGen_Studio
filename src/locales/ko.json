@@ -395,7 +395,9 @@
     "civitaiDesc": "API 키를 집에서 받으세요.",
     "hfToken": "HuggingFace 토큰(선택 사항 - Krea 2 / Flux과 같은 게이트 모델의 경우)",
     "hfDesc": "다음 위치에서 읽기 토큰을 생성하세요.",
-    "hfDescSuffix": "HuggingFace에서 모델 라이센스를 수락하세요."
+    "hfDescSuffix": "HuggingFace에서 모델 라이센스를 수락하세요.",
+    "basicNoKeyTitle": "기본 모드에서는 API 키가 필요하지 않습니다",
+    "basicNoKeyDesc": "모든 기본 모드 모델과 스타일은 계정 설정 없이 자동으로 다운로드됩니다. GPU URL을 연결하고 생성을 시작하세요!"
   },
   "auth": {
     "fillAll": "필수 입력란을 모두 채워주세요.",
@@ -769,7 +771,9 @@
       "basic-samaritan-3d": "표현력이 풍부한 3D 애니메이션 영화의 모습",
       "basic-protovision-xl": "충실도가 높은 영화 CGI 렌더링",
       "basic-albedobase-xl": "풍부한 스튜디오 조명 및 조각 같은 3D",
-      "basic-faetastic-3d": "기발한 판타지 3D 및 빛나는 예술"
+      "basic-faetastic-3d": "기발한 판타지 3D 및 빛나는 예술",
+      "basic-nightvision-xl": "깔끔한 인물 사진과 풍부한 자연 채광",
+      "basic-obsidian-manga": "산뜻한 일본 만화와 대담한 선화"
     },
     "styleLabel": {
       "real-candid": "솔직한 사진",
@@ -791,7 +795,13 @@
       "3d-movie": "3D Animated 영화",
       "3d-hyper": "시네마틱 CGI",
       "3d-diorama": "미니어처 월드",
-      "3d-retro": "레트로 3D 게임"
+      "3d-retro": "레트로 3D 게임",
+      "real-moody": "변덕스러운 대비",
+      "anime-manga-ink": "만화 잉크",
+      "anime-niji": "활기 넘치는 니지",
+      "anime-artistic": "예술적 회화",
+      "cartoon-doodle": "귀여운 낙서",
+      "3d-sculpt": "조각된 3D"
     },
     "styleTagline": {
       "real-candid": "편집되지 않은 자연스러운 카메라 룩",
@@ -813,7 +823,13 @@
       "3d-movie": "표현력이 뛰어난 애니메이션 영화 캐릭터",
       "3d-hyper": "매우 세밀하고 드라마틱한 3D 현실감",
       "3d-diorama": "귀여운 아이소메트릭 3D 디오라마 장면",
-      "3d-retro": "클래식하고 향수를 불러일으키는 로우 폴리 콘솔 룩"
+      "3d-retro": "클래식하고 향수를 불러일으키는 로우 폴리 콘솔 룩",
+      "real-moody": "극적인 그림자와 풍부한 스튜디오 조명",
+      "anime-manga-ink": "굵은 잉크로 칠해진 만화 패널과 선명한 선",
+      "anime-niji": "다채롭고 현대적인 스타일의 애니메이션 아트",
+      "anime-artistic": "표현적인 붓놀림과 드라마틱한 조명",
+      "cartoon-doodle": "장난스럽고 깨끗한 손으로 그린 만화 예술",
+      "3d-sculpt": "풍부한 스타일의 3D 깊이 및 음영"
     },
     "cat": {
       "realistic": "현실적",

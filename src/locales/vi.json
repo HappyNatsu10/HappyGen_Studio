@@ -395,7 +395,9 @@
     "civitaiDesc": "Nhận chìa khóa API của bạn từ",
     "hfToken": "Mã thông báo HuggingFace (Tùy chọn - dành cho các mẫu có kiểm soát như Krea 2 / Flux)",
     "hfDesc": "Tạo mã thông báo Đọc tại",
-    "hfDescSuffix": "và chấp nhận giấy phép người mẫu trên HuggingFace."
+    "hfDescSuffix": "và chấp nhận giấy phép người mẫu trên HuggingFace.",
+    "basicNoKeyTitle": "Không cần phím API ở chế độ cơ bản",
+    "basicNoKeyDesc": "Tất cả các kiểu và kiểu Chế độ cơ bản đều tự động tải xuống mà không cần thiết lập tài khoản. Chỉ cần kết nối GPU URL của bạn và bắt đầu sáng tạo!"
   },
   "auth": {
     "fillAll": "Vui lòng điền vào tất cả các trường bắt buộc.",
@@ -768,7 +770,9 @@
       "basic-samaritan-3d": "Giao diện phim hoạt hình 3D biểu cảm",
       "basic-protovision-xl": "Kết xuất CGI điện ảnh có độ trung thực cao",
       "basic-albedobase-xl": "Ánh sáng studio phong phú và tác phẩm điêu khắc 3D",
-      "basic-faetastic-3d": "Hình ảnh 3D kỳ ảo và nghệ thuật phát sáng"
+      "basic-faetastic-3d": "Hình ảnh 3D kỳ ảo và nghệ thuật phát sáng",
+      "basic-nightvision-xl": "Chân dung rõ ràng và ánh sáng tự nhiên phong phú",
+      "basic-obsidian-manga": "Truyện tranh Nhật Bản sắc nét và tuyến tính táo bạo"
     },
     "styleLabel": {
       "real-candid": "Ảnh thẳng thắn",
@@ -790,7 +794,13 @@
       "3d-movie": "Phim 3D Animated",
       "3d-hyper": "CGI điện ảnh",
       "3d-diorama": "Thế giới thu nhỏ",
-      "3d-retro": "Trò chơi 3D cổ điển"
+      "3d-retro": "Trò chơi 3D cổ điển",
+      "real-moody": "Tương phản ủ rũ",
+      "anime-manga-ink": "Mực Manga",
+      "anime-niji": "Niji sôi động",
+      "anime-artistic": "Họa sĩ nghệ thuật",
+      "cartoon-doodle": "Hình tượng trưng dễ thương",
+      "3d-sculpt": "Điêu khắc 3D"
     },
     "styleTagline": {
       "real-candid": "Giao diện máy ảnh tự nhiên chưa chỉnh sửa",
@@ -812,7 +822,13 @@
       "3d-movie": "Nhân vật phim hoạt hình biểu cảm",
       "3d-hyper": "Chủ nghĩa hiện thực 3D ấn tượng cực kỳ chi tiết",
       "3d-diorama": "Cảnh diorama 3D đẳng cự dễ thương",
-      "3d-retro": "Giao diện điều khiển low-poly hoài cổ cổ điển"
+      "3d-retro": "Giao diện điều khiển low-poly hoài cổ cổ điển",
+      "real-moody": "Bóng ấn tượng và ánh sáng studio phong phú",
+      "anime-manga-ink": "Những tấm manga in đậm và đường nét sắc nét",
+      "anime-niji": "Nghệ thuật anime cách điệu hiện đại đầy màu sắc",
+      "anime-artistic": "Nét vẽ biểu cảm và ánh sáng ấn tượng",
+      "cartoon-doodle": "Nghệ thuật hoạt hình vẽ tay sạch sẽ vui tươi",
+      "3d-sculpt": "Độ sâu và bóng 3D cách điệu phong phú"
     },
     "cat": {
       "realistic": "Thực tế",

@@ -395,7 +395,9 @@
     "civitaiDesc": "API anahtarınızı telefonunuzdan alın",
     "hfToken": "HuggingFace Token (İsteğe bağlı — Krea 2 / Flux gibi kapılı modeller için)",
     "hfDesc": "Şurada bir Okuma jetonu oluşturun:",
-    "hfDescSuffix": "ve HuggingFace'teki model lisansını kabul edin."
+    "hfDescSuffix": "ve HuggingFace'teki model lisansını kabul edin.",
+    "basicNoKeyTitle": "Temel Modda API Tuşlarına Gerek Yok",
+    "basicNoKeyDesc": "Tüm Temel Mod modelleri ve stilleri, sıfır hesap kurulumuyla otomatik olarak indirilir. Sadece GPU URL cihazınızı bağlayın ve oluşturmaya başlayın!"
   },
   "auth": {
     "fillAll": "Lütfen gerekli tüm alanları doldurun.",
@@ -768,7 +770,9 @@
       "basic-samaritan-3d": "Etkileyici 3D animasyonlu film görünümü",
       "basic-protovision-xl": "Yüksek kaliteli sinematik CGI görselleri",
       "basic-albedobase-xl": "Zengin stüdyo aydınlatması ve heykelsi 3D",
-      "basic-faetastic-3d": "İlginç fantezi 3D ve parlak sanat"
+      "basic-faetastic-3d": "İlginç fantezi 3D ve parlak sanat",
+      "basic-nightvision-xl": "Temiz portreler ve zengin doğal aydınlatma",
+      "basic-obsidian-manga": "Canlı Japon mangası ve cesur çizgisel sanat"
     },
     "styleLabel": {
       "real-candid": "Samimi Fotoğraf",
@@ -790,7 +794,13 @@
       "3d-movie": "3D Animated Film",
       "3d-hyper": "Sinematik CGI",
       "3d-diorama": "Minyatür Dünya",
-      "3d-retro": "Retro 3D Oyun"
+      "3d-retro": "Retro 3D Oyun",
+      "real-moody": "Karamsar Kontrast",
+      "anime-manga-ink": "Manga Mürekkebi",
+      "anime-niji": "Canlı Niji",
+      "anime-artistic": "Sanatsal Ressamca",
+      "cartoon-doodle": "sevimli karalama",
+      "3d-sculpt": "3 boyutlu heykel"
     },
     "styleTagline": {
       "real-candid": "Düzenlenmemiş doğal kamera görünümü",
@@ -812,7 +822,13 @@
       "3d-movie": "Etkileyici animasyon film karakterleri",
       "3d-hyper": "Ultra ayrıntılı dramatik 3D gerçekçilik",
       "3d-diorama": "Sevimli izometrik 3D diyorama sahneleri",
-      "3d-retro": "Klasik nostaljik düşük poli konsol görünümü"
+      "3d-retro": "Klasik nostaljik düşük poli konsol görünümü",
+      "real-moody": "Dramatik gölgeler ve zengin stüdyo ışığı",
+      "anime-manga-ink": "Kalın mürekkepli manga panelleri ve keskin çizgiler",
+      "anime-niji": "Renkli modern stilize anime sanatı",
+      "anime-artistic": "Etkileyici fırça çalışması ve dramatik aydınlatma",
+      "cartoon-doodle": "Eğlenceli, temiz elle çizilmiş karikatür sanatı",
+      "3d-sculpt": "Zengin stilize 3D derinlik ve gölgeleme"
     },
     "cat": {
       "realistic": "Gerçekçi",

@@ -395,7 +395,9 @@
     "civitaiDesc": "Obtenha sua chave API em seu",
     "hfToken": "HuggingFace Token (opcional – para modelos fechados como Krea 2 / Flux)",
     "hfDesc": "Crie um token de leitura em",
-    "hfDescSuffix": "e aceite a licença do modelo no HuggingFace."
+    "hfDescSuffix": "e aceite a licença do modelo no HuggingFace.",
+    "basicNoKeyTitle": "Não são necessárias chaves API no modo básico",
+    "basicNoKeyDesc": "Todos os modelos e estilos do Modo Básico são baixados automaticamente sem configuração de conta. Basta conectar seu GPU URL e começar a criar!"
   },
   "auth": {
     "fillAll": "Por favor preencha todos os campos obrigatórios.",
@@ -768,7 +770,9 @@
       "basic-samaritan-3d": "Aparência expressiva de filme animado em 3D",
       "basic-protovision-xl": "Renderizações CGI cinematográficas de alta fidelidade",
       "basic-albedobase-xl": "Iluminação de estúdio rica e 3D escultural",
-      "basic-faetastic-3d": "Fantasia extravagante em 3D e arte brilhante"
+      "basic-faetastic-3d": "Fantasia extravagante em 3D e arte brilhante",
+      "basic-nightvision-xl": "Retratos limpos e iluminação natural rica",
+      "basic-obsidian-manga": "Mangá japonês nítido e lineart ousado"
     },
     "styleLabel": {
       "real-candid": "Foto espontânea",
@@ -790,7 +794,13 @@
       "3d-movie": "Filme Animated 3D",
       "3d-hyper": "CGI cinematográfico",
       "3d-diorama": "Mundo em miniatura",
-      "3d-retro": "Jogo 3D retrô"
+      "3d-retro": "Jogo 3D retrô",
+      "real-moody": "Contraste temperamental",
+      "anime-manga-ink": "Tinta Mangá",
+      "anime-niji": "Niji vibrante",
+      "anime-artistic": "Pintura Artística",
+      "cartoon-doodle": "Doodle fofo",
+      "3d-sculpt": "Esculpido em 3D"
     },
     "styleTagline": {
       "real-candid": "Aparência de câmera natural e não editada",
@@ -812,7 +822,13 @@
       "3d-movie": "Personagens expressivos de filmes de animação",
       "3d-hyper": "Realismo 3D dramático ultra-detalhado",
       "3d-diorama": "Cenas de diorama 3D isométricas fofas",
-      "3d-retro": "Aparência clássica e nostálgica do console low-poly"
+      "3d-retro": "Aparência clássica e nostálgica do console low-poly",
+      "real-moody": "Sombras dramáticas e luz de estúdio rica",
+      "anime-manga-ink": "Painéis de mangá em negrito e linhas nítidas",
+      "anime-niji": "Arte de anime estilizada moderna e colorida",
+      "anime-artistic": "Pinceladas expressivas e iluminação dramática",
+      "cartoon-doodle": "Arte divertida e limpa de desenho animado desenhada à mão",
+      "3d-sculpt": "Profundidade e sombreamento 3D estilizados ricos"
     },
     "cat": {
       "realistic": "Realista",

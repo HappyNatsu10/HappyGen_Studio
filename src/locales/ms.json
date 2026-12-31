@@ -395,7 +395,9 @@
     "civitaiDesc": "Dapatkan kunci API anda daripada anda",
     "hfToken": "Token HuggingFace (Pilihan — untuk model berpagar seperti Krea 2 / Flux)",
     "hfDesc": "Cipta token Baca di",
-    "hfDescSuffix": "dan terima lesen model pada HuggingFace."
+    "hfDescSuffix": "dan terima lesen model pada HuggingFace.",
+    "basicNoKeyTitle": "Tiada Kekunci API Diperlukan dalam Mod Asas",
+    "basicNoKeyDesc": "Semua model dan gaya Mod Asas dimuat turun secara automatik dengan persediaan akaun sifar. Hanya sambungkan GPU URL anda dan mula mencipta!"
   },
   "auth": {
     "fillAll": "Sila isi semua medan yang diperlukan.",
@@ -768,7 +770,9 @@
       "basic-samaritan-3d": "Pandangan filem animasi 3D yang ekspresif",
       "basic-protovision-xl": "Paparan CGI sinematik berkesetiaan tinggi",
       "basic-albedobase-xl": "Pencahayaan studio yang kaya & 3D arca",
-      "basic-faetastic-3d": "Fantasi aneh 3D & seni bercahaya"
+      "basic-faetastic-3d": "Fantasi aneh 3D & seni bercahaya",
+      "basic-nightvision-xl": "Potret bersih & pencahayaan semula jadi yang kaya",
+      "basic-obsidian-manga": "Manga Jepun yang rangup & lineart berani"
     },
     "styleLabel": {
       "real-candid": "Foto Candid",
@@ -790,7 +794,13 @@
       "3d-movie": "Filem Animated 3D",
       "3d-hyper": "CGI sinematik",
       "3d-diorama": "Dunia Miniatur",
-      "3d-retro": "Permainan 3D Retro"
+      "3d-retro": "Permainan 3D Retro",
+      "real-moody": "Kontras Moody",
+      "anime-manga-ink": "Dakwat Manga",
+      "anime-niji": "Niji yang bertenaga",
+      "anime-artistic": "Pelukis Artistik",
+      "cartoon-doodle": "Comel Comel",
+      "3d-sculpt": "Terpahat 3D"
     },
     "styleTagline": {
       "real-candid": "Pandangan kamera semula jadi yang tidak disunting",
@@ -812,7 +822,13 @@
       "3d-movie": "Watak filem animasi ekspresif",
       "3d-hyper": "Realisme 3D dramatik yang sangat terperinci",
       "3d-diorama": "Adegan diorama 3D isometrik yang comel",
-      "3d-retro": "Rupa konsol poli rendah nostalgia klasik"
+      "3d-retro": "Rupa konsol poli rendah nostalgia klasik",
+      "real-moody": "Bayang-bayang dramatik & cahaya studio yang kaya",
+      "anime-manga-ink": "Panel manga berdakwat tebal & garis tajam",
+      "anime-niji": "Seni anime bergaya moden berwarna-warni",
+      "anime-artistic": "Berus ekspresif & pencahayaan dramatik",
+      "cartoon-doodle": "Seni kartun lukisan tangan bersih yang suka bermain",
+      "3d-sculpt": "Kedalaman & teduhan 3D bergaya yang kaya"
     },
     "cat": {
       "realistic": "Realistik",

@@ -395,7 +395,9 @@
     "civitaiDesc": "Holen Sie sich Ihren API-Schlüssel von Ihrem",
     "hfToken": "HuggingFace-Token (optional – für geschlossene Modelle wie Krea 2 / Flux)",
     "hfDesc": "Erstellen Sie ein Lesetoken unter",
-    "hfDescSuffix": "und akzeptieren Sie die Modelllizenz auf HuggingFace."
+    "hfDescSuffix": "und akzeptieren Sie die Modelllizenz auf HuggingFace.",
+    "basicNoKeyTitle": "Im Basismodus sind keine API-Tasten erforderlich",
+    "basicNoKeyDesc": "Alle Modelle und Stile im Basismodus werden automatisch heruntergeladen, ohne dass ein Konto eingerichtet werden muss. Schließen Sie einfach Ihren GPU URL an und beginnen Sie mit der Erstellung!"
   },
   "auth": {
     "fillAll": "Bitte füllen Sie alle erforderlichen Felder aus.",
@@ -768,7 +770,9 @@
       "basic-samaritan-3d": "Ausdrucksstarker 3D-Animationsfilm-Look",
       "basic-protovision-xl": "High-Fidelity-Kino-CGI-Renderings",
       "basic-albedobase-xl": "Reichhaltige Studiobeleuchtung und skulpturales 3D",
-      "basic-faetastic-3d": "Skurrile Fantasy-3D- und leuchtende Kunst"
+      "basic-faetastic-3d": "Skurrile Fantasy-3D- und leuchtende Kunst",
+      "basic-nightvision-xl": "Saubere Porträts und sattes natürliches Licht",
+      "basic-obsidian-manga": "Knackiger japanischer Manga und kräftige Lineart"
     },
     "styleLabel": {
       "real-candid": "Offenes Foto",
@@ -790,7 +794,13 @@
       "3d-movie": "3D-Animated-Film",
       "3d-hyper": "Filmisches CGI",
       "3d-diorama": "Miniaturwelt",
-      "3d-retro": "Retro-3D-Spiel"
+      "3d-retro": "Retro-3D-Spiel",
+      "real-moody": "Stimmungsvoller Kontrast",
+      "anime-manga-ink": "Manga-Tinte",
+      "anime-niji": "Lebendiges Niji",
+      "anime-artistic": "Künstlerisch malerisch",
+      "cartoon-doodle": "Niedliches Gekritzel",
+      "3d-sculpt": "3D geformt"
     },
     "styleTagline": {
       "real-candid": "Natürlicher, unbearbeiteter Kamera-Look",
@@ -812,7 +822,13 @@
       "3d-movie": "Ausdrucksstarke Zeichentrickfilmfiguren",
       "3d-hyper": "Extrem detaillierter, dramatischer 3D-Realismus",
       "3d-diorama": "Niedliche isometrische 3D-Dioramaszenen",
-      "3d-retro": "Klassischer nostalgischer Low-Poly-Konsolen-Look"
+      "3d-retro": "Klassischer nostalgischer Low-Poly-Konsolen-Look",
+      "real-moody": "Dramatische Schatten und sattes Studiolicht",
+      "anime-manga-ink": "Kräftige Manga-Panels mit Tinte und klare Linien",
+      "anime-niji": "Bunte moderne stilisierte Anime-Kunst",
+      "anime-artistic": "Ausdrucksstarke Pinselführung und dramatische Beleuchtung",
+      "cartoon-doodle": "Verspielte, klare, handgezeichnete Cartoon-Kunst",
+      "3d-sculpt": "Reichhaltige stilisierte 3D-Tiefe und Schattierung"
     },
     "cat": {
       "realistic": "Realistisch",

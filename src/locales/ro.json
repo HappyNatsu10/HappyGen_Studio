@@ -395,7 +395,9 @@
     "civitaiDesc": "Obțineți cheia API de la dvs",
     "hfToken": "HuggingFace Token (Opțional – pentru modele cu închidere, cum ar fi Krea 2 / Flux)",
     "hfDesc": "Creați un token de citire la",
-    "hfDescSuffix": "și acceptați licența de model pe HuggingFace."
+    "hfDescSuffix": "și acceptați licența de model pe HuggingFace.",
+    "basicNoKeyTitle": "Nu sunt necesare taste API în modul de bază",
+    "basicNoKeyDesc": "Toate modelele și stilurile modului de bază se descarcă automat fără configurarea contului. Conectați-vă GPU URL și începeți să creați!"
   },
   "auth": {
     "fillAll": "Vă rugăm să completați toate câmpurile obligatorii.",
@@ -768,7 +770,9 @@
       "basic-samaritan-3d": "Aspect expresiv de film animat 3D",
       "basic-protovision-xl": "Redări CGI cinematografice de înaltă fidelitate",
       "basic-albedobase-xl": "Iluminare bogată în studio și 3D sculptural",
-      "basic-faetastic-3d": "Fantezie capricioasă 3D și artă strălucitoare"
+      "basic-faetastic-3d": "Fantezie capricioasă 3D și artă strălucitoare",
+      "basic-nightvision-xl": "Portrete curate și lumină naturală bogată",
+      "basic-obsidian-manga": "Manga japoneze clare și desen îndrăzneț"
     },
     "styleLabel": {
       "real-candid": "Fotografie sinceră",
@@ -790,7 +794,13 @@
       "3d-movie": "Film 3D Animated",
       "3d-hyper": "CGI cinematografic",
       "3d-diorama": "Lumea în miniatură",
-      "3d-retro": "Joc retro 3D"
+      "3d-retro": "Joc retro 3D",
+      "real-moody": "Contrast Moody",
+      "anime-manga-ink": "Manga Ink",
+      "anime-niji": "Niji vibrant",
+      "anime-artistic": "Pictural artistic",
+      "cartoon-doodle": "Doodle drăguț",
+      "3d-sculpt": "Sculptat 3D"
     },
     "styleTagline": {
       "real-candid": "Aspect natural needitat al camerei",
@@ -812,7 +822,13 @@
       "3d-movie": "Personaje expresive de film animat",
       "3d-hyper": "Realism 3D dramatic ultra-detaliat",
       "3d-diorama": "Scene drăguțe de dioramă izometrică 3D",
-      "3d-retro": "Aspect clasic nostalgic de consolă low-poli"
+      "3d-retro": "Aspect clasic nostalgic de consolă low-poli",
+      "real-moody": "Umbre dramatice și lumină bogată de studio",
+      "anime-manga-ink": "Panouri manga cu cerneală îndrăzneață și linii clare",
+      "anime-niji": "Artă anime stilizată modernă colorată",
+      "anime-artistic": "Pensule expresive și iluminare dramatică",
+      "cartoon-doodle": "Desene animate jucăușe, curate, desenate de mână",
+      "3d-sculpt": "Profunzime și umbrire 3D stilizate bogat"
     },
     "cat": {
       "realistic": "Realist",

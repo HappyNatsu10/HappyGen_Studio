@@ -395,7 +395,9 @@
     "civitaiDesc": "Få din API nøgle fra din",
     "hfToken": "HuggingFace Token (Valgfrit — til gated modeller som Krea 2 / Flux)",
     "hfDesc": "Opret et læse-token på",
-    "hfDescSuffix": "og accepter modellicensen på HuggingFace."
+    "hfDescSuffix": "og accepter modellicensen på HuggingFace.",
+    "basicNoKeyTitle": "Ingen API nøgler er nødvendige i basistilstand",
+    "basicNoKeyDesc": "Alle Basic Mode-modeller og stilarter downloades automatisk uden kontoopsætning. Tilslut blot din GPU URL og begynd at skabe!"
   },
   "auth": {
     "fillAll": "Udfyld venligst alle obligatoriske felter.",
@@ -768,7 +770,9 @@
       "basic-samaritan-3d": "Udtryksfuldt 3D-animeret filmudseende",
       "basic-protovision-xl": "High-fidelity filmisk CGI-gengivelse",
       "basic-albedobase-xl": "Rig studiebelysning og skulpturel 3D",
-      "basic-faetastic-3d": "Finurlig fantasy 3D & glødende kunst"
+      "basic-faetastic-3d": "Finurlig fantasy 3D & glødende kunst",
+      "basic-nightvision-xl": "Rene portrætter og rigt naturligt lys",
+      "basic-obsidian-manga": "Sprød japansk manga og fed lineart"
     },
     "styleLabel": {
       "real-candid": "Oprigtigt foto",
@@ -790,7 +794,13 @@
       "3d-movie": "3D Animated film",
       "3d-hyper": "Filmisk CGI",
       "3d-diorama": "Miniature verden",
-      "3d-retro": "Retro 3D spil"
+      "3d-retro": "Retro 3D spil",
+      "real-moody": "Moody Kontrast",
+      "anime-manga-ink": "Manga blæk",
+      "anime-niji": "Levende Niji",
+      "anime-artistic": "Kunstnerisk Malerisk",
+      "cartoon-doodle": "Sød Doodle",
+      "3d-sculpt": "Skulpteret 3D"
     },
     "styleTagline": {
       "real-candid": "Naturligt uredigeret kameralook",
@@ -812,7 +822,13 @@
       "3d-movie": "Ekspressive animerede filmfigurer",
       "3d-hyper": "Ultra-detaljeret dramatisk 3D-realisme",
       "3d-diorama": "Søde isometriske 3D diorama-scener",
-      "3d-retro": "Klassisk nostalgisk low-poly konsollook"
+      "3d-retro": "Klassisk nostalgisk low-poly konsollook",
+      "real-moody": "Dramatiske skygger og rigt studielys",
+      "anime-manga-ink": "Fed, sværtede mangapaneler og skarpe linjer",
+      "anime-niji": "Farverig moderne stiliseret anime-kunst",
+      "anime-artistic": "Udtryksfuldt børstearbejde og dramatisk belysning",
+      "cartoon-doodle": "Legende ren håndtegnet tegneseriekunst",
+      "3d-sculpt": "Rig stiliseret 3D-dybde og skygge"
     },
     "cat": {
       "realistic": "Realistisk",

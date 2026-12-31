@@ -395,7 +395,9 @@
     "civitaiDesc": "Získejte svůj klíč API ze svého",
     "hfToken": "HuggingFace Token (Volitelný – pro modely s uzavřeným rozhraním jako Krea 2 / Flux)",
     "hfDesc": "Vytvořte token čtení na",
-    "hfDescSuffix": "a přijměte licenci modelu na HuggingFace."
+    "hfDescSuffix": "a přijměte licenci modelu na HuggingFace.",
+    "basicNoKeyTitle": "V základním režimu nejsou potřeba žádné klávesy API",
+    "basicNoKeyDesc": "Všechny modely a styly v základním režimu se stahují automaticky s nulovým nastavením účtu. Stačí připojit svůj GPU URL a začít tvořit!"
   },
   "auth": {
     "fillAll": "Vyplňte prosím všechna povinná pole.",
@@ -768,7 +770,9 @@
       "basic-samaritan-3d": "Výrazný vzhled 3D animovaného filmu",
       "basic-protovision-xl": "Vysoce věrné filmové CGI rendery",
       "basic-albedobase-xl": "Bohaté studiové osvětlení a sochařské 3D",
-      "basic-faetastic-3d": "Rozmarné fantasy 3D a zářící umění"
+      "basic-faetastic-3d": "Rozmarné fantasy 3D a zářící umění",
+      "basic-nightvision-xl": "Čisté portréty a bohaté přirozené osvětlení",
+      "basic-obsidian-manga": "Křupavá japonská manga a tučné perokresby"
     },
     "styleLabel": {
       "real-candid": "Upřímná fotka",
@@ -790,7 +794,13 @@
       "3d-movie": "3D Animated film",
       "3d-hyper": "Filmové CGI",
       "3d-diorama": "Miniaturní svět",
-      "3d-retro": "Retro 3D hra"
+      "3d-retro": "Retro 3D hra",
+      "real-moody": "Náladový kontrast",
+      "anime-manga-ink": "Manga inkoust",
+      "anime-niji": "Vibrující Niji",
+      "anime-artistic": "Umělecký malíř",
+      "cartoon-doodle": "Roztomilý Doodle",
+      "3d-sculpt": "Vyřezávané 3D"
     },
     "styleTagline": {
       "real-candid": "Přirozený neupravený vzhled fotoaparátu",
@@ -812,7 +822,13 @@
       "3d-movie": "Expresivní postavy z animovaného filmu",
       "3d-hyper": "Vysoce detailní dramatický 3D realismus",
       "3d-diorama": "Roztomilé izometrické 3D diorama scény",
-      "3d-retro": "Klasický nostalgický low-poly vzhled konzole"
+      "3d-retro": "Klasický nostalgický low-poly vzhled konzole",
+      "real-moody": "Dramatické stíny a bohaté studiové světlo",
+      "anime-manga-ink": "Výrazné manga panely a ostré linie",
+      "anime-niji": "Barevné moderní stylizované anime umění",
+      "anime-artistic": "Expresivní štětce a dramatické osvětlení",
+      "cartoon-doodle": "Hravé čisté ručně kreslené kreslené umění",
+      "3d-sculpt": "Bohatá stylizovaná 3D hloubka a stínování"
     },
     "cat": {
       "realistic": "Realistické",

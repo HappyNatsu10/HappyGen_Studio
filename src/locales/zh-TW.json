@@ -395,7 +395,9 @@
     "civitaiDesc": "從您的",
     "hfToken": "HuggingFace 令牌（可選 — 適用於 Krea 2 / Flux 等門控模型）",
     "hfDesc": "建立一個讀取令牌",
-    "hfDescSuffix": "並接受 HuggingFace 上的模型許可。"
+    "hfDescSuffix": "並接受 HuggingFace 上的模型許可。",
+    "basicNoKeyTitle": "基本模式下不需要 API 鍵",
+    "basicNoKeyDesc": "所有基本模式模型和樣式都會自動下載，零帳戶設定。只需連接您的 GPU URL 即可開始創作！"
   },
   "auth": {
     "fillAll": "請填寫所有必填欄位。",
@@ -768,7 +770,9 @@
       "basic-samaritan-3d": "富有表現力的 3D 動畫電影外觀",
       "basic-protovision-xl": "高傳真電影 CGI 渲染",
       "basic-albedobase-xl": "豐富的工作室燈光和雕塑般的 3D",
-      "basic-faetastic-3d": "異想天開的奇幻 3D 與發光藝術"
+      "basic-faetastic-3d": "異想天開的奇幻 3D 與發光藝術",
+      "basic-nightvision-xl": "乾淨的肖像和豐富的自然光",
+      "basic-obsidian-manga": "清爽的日本漫畫和大膽的線條"
     },
     "styleLabel": {
       "real-candid": "偷拍照片",
@@ -790,7 +794,13 @@
       "3d-movie": "3D Animated 電影",
       "3d-hyper": "電影CGI",
       "3d-diorama": "微型世界",
-      "3d-retro": "復古3D遊戲"
+      "3d-retro": "復古3D遊戲",
+      "real-moody": "喜怒無常的對比",
+      "anime-manga-ink": "漫畫墨水",
+      "anime-niji": "充滿活力的虹",
+      "anime-artistic": "藝術繪畫",
+      "cartoon-doodle": "可愛塗鴉",
+      "3d-sculpt": "3D 雕刻"
     },
     "styleTagline": {
       "real-candid": "自然的未經編輯的相機外觀",
@@ -812,7 +822,13 @@
       "3d-movie": "富有表現力的動畫電影角色",
       "3d-hyper": "超細緻的戲劇性 3D 現實主義",
       "3d-diorama": "可愛的等距 3D 立體模型場景",
-      "3d-retro": "經典懷舊低聚控制台外觀"
+      "3d-retro": "經典懷舊低聚控制台外觀",
+      "real-moody": "戲劇性的陰影和豐富的工作室燈光",
+      "anime-manga-ink": "大膽的墨跡漫畫面板和清晰的線條",
+      "anime-niji": "色彩繽紛的現代風格動漫藝術",
+      "anime-artistic": "富有表現力的筆觸和戲劇性的燈光",
+      "cartoon-doodle": "俏皮乾淨的手繪卡通藝術",
+      "3d-sculpt": "豐富的風格化 3D 深度和陰影"
     },
     "cat": {
       "realistic": "現實",

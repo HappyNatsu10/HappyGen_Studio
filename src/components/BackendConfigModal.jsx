@@ -1,10 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Server, Check, X, Wifi, RefreshCw, Globe, Terminal, Trash2, AlertCircle } from 'lucide-react';
+import { Server, Check, X, Wifi, RefreshCw, Globe, Terminal, Trash2, AlertCircle, ShieldCheck } from 'lucide-react';
 import { flushVRAM, getTunnelHeaders } from '../services/aiService';
+import useAppStore from '../store/useAppStore';
 
 export default function BackendConfigModal({ isOpen, onClose }) {
   const { t } = useTranslation();
+  const { studioMode } = useAppStore();
+  const isBasicMode = studioMode === 'basic';
   const [backendType, setBackendType] = useState(() => localStorage.getItem('omnigen_backend_type') || 'local');
   const [colabUrl, setColabUrl] = useState(() => localStorage.getItem('omnigen_colab_url') || '');
   const [animaColabUrl, setAnimaColabUrl] = useState(() => localStorage.getItem('omnigen_anima_url') || '');
@@ -167,48 +170,68 @@ export default function BackendConfigModal({ isOpen, onClose }) {
             )}
           </div>
 
-          {/* CivitAI API Key */}
-          <div className="space-y-4">
-            <div>
-              <label className="text-[11px] font-medium block mb-1.5" style={{ color: 'var(--text-tertiary)' }}>
-                {t('backendModal.civitaiKey', 'CivitAI API Key (Required for some models)')}
-              </label>
-              <input
-                type="password"
-                value={civitaiKey}
-                onChange={e => setCivitaiKey(e.target.value)}
-                placeholder="Paste your CivitAI API Key here..."
-                className="input w-full text-[13px]"
-              />
-              <div className="mt-2 text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
-                {t('backendModal.civitaiDesc', 'Get your API key from your ')}
-                <a href="https://civitai.com/user/account/security" target="_blank" rel="noopener noreferrer" className="text-[#a855f7] hover:underline">
-                  {t('backendModal.civitaiLink', 'CivitAI Account Security Settings')}
-                </a>.
+          {/* API Keys (Pro Mode only — Basic Mode models require zero API keys) */}
+          {isBasicMode ? (
+            <div
+              className="p-3 rounded-xl border flex items-start gap-2.5"
+              style={{
+                background: 'color-mix(in srgb, var(--success) 10%, var(--surface-0))',
+                borderColor: 'color-mix(in srgb, var(--success) 35%, transparent)',
+              }}
+            >
+              <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--success)' }} />
+              <div className="text-[11px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                <div className="font-semibold" style={{ color: 'var(--text-primary)' }}>
+                  {t('backendModal.basicNoKeyTitle', 'No API Keys Needed in Basic Mode')}
+                </div>
+                <p className="mt-0.5">
+                  {t('backendModal.basicNoKeyDesc', 'All Basic Mode models and styles download automatically with zero account setup. Just connect your GPU URL and start creating!')}
+                </p>
               </div>
             </div>
+          ) : (
+            <div className="space-y-4">
+              <div>
+                <label className="text-[11px] font-medium block mb-1.5" style={{ color: 'var(--text-tertiary)' }}>
+                  {t('backendModal.civitaiKey', 'CivitAI API Key (Required for some models)')}
+                </label>
+                <input
+                  type="password"
+                  value={civitaiKey}
+                  onChange={e => setCivitaiKey(e.target.value)}
+                  placeholder="Paste your CivitAI API Key here..."
+                  className="input w-full text-[13px]"
+                />
+                <div className="mt-2 text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
+                  {t('backendModal.civitaiDesc', 'Get your API key from your ')}
+                  <a href="https://civitai.com/user/account/security" target="_blank" rel="noopener noreferrer" className="hover:underline" style={{ color: 'var(--accent)' }}>
+                    {t('backendModal.civitaiLink', 'CivitAI Account Security Settings')}
+                  </a>.
+                </div>
+              </div>
 
-            {/* HuggingFace Token (Optional — for gated models like Krea 2 / Flux Dev) */}
-            <div>
-              <label className="text-[11px] font-medium block mb-1.5" style={{ color: 'var(--text-tertiary)' }}>
-                {t('backendModal.hfToken', 'HuggingFace Token (Optional — for gated models like Krea 2 / Flux)')}
-              </label>
-              <input
-                type="password"
-                value={hfToken}
-                onChange={e => setHfToken(e.target.value)}
-                placeholder="hf_..."
-                className="input w-full text-[13px]"
-              />
-              <div className="mt-2 text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
-                {t('backendModal.hfDesc', 'Create a Read token at ')}
-                <a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener noreferrer" className="text-[#a855f7] hover:underline">
-                  huggingface.co/settings/tokens
-                </a>
-                {' '}{t('backendModal.hfDescSuffix', 'and accept the model license on HuggingFace.')}
+              {/* HuggingFace Token (Optional — for gated models like Krea 2 / Flux Dev) */}
+              <div>
+                <label className="text-[11px] font-medium block mb-1.5" style={{ color: 'var(--text-tertiary)' }}>
+                  {t('backendModal.hfToken', 'HuggingFace Token (Optional — for gated models like Krea 2 / Flux)')}
+                </label>
+                <input
+                  type="password"
+                  value={hfToken}
+                  onChange={e => setHfToken(e.target.value)}
+                  placeholder="hf_..."
+                  className="input w-full text-[13px]"
+                />
+                <div className="mt-2 text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
+                  {t('backendModal.hfDesc', 'Create a Read token at ')}
+                  <a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener noreferrer" className="hover:underline" style={{ color: 'var(--accent)' }}>
+                    huggingface.co/settings/tokens
+                  </a>
+                  {' '}{t('backendModal.hfDescSuffix', 'and accept the model license on HuggingFace.')}
+                </div>
               </div>
             </div>
-          </div>
+          )}
 
 
           {/* Actions */}

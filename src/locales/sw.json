@@ -395,7 +395,9 @@
     "civitaiDesc": "Pata ufunguo wako wa API kutoka kwako",
     "hfToken": "Ishara ya HuggingFace (Si lazima - kwa miundo ya lango kama Krea 2 / Flux)",
     "hfDesc": "Unda tokeni ya Kusoma kwenye",
-    "hfDescSuffix": "na ukubali leseni ya mfano kwenye HuggingFace."
+    "hfDescSuffix": "na ukubali leseni ya mfano kwenye HuggingFace.",
+    "basicNoKeyTitle": "Hakuna Vifunguo API Vinavyohitajika katika Hali ya Msingi",
+    "basicNoKeyDesc": "Miundo na mitindo yote ya Hali ya Msingi hupakuliwa kiotomatiki kwa kusanidi akaunti sifuri. Unganisha tu GPU URL yako na uanze kuunda!"
   },
   "auth": {
     "fillAll": "Tafadhali jaza sehemu zote zinazohitajika.",
@@ -768,7 +770,9 @@
       "basic-samaritan-3d": "Muonekano wa uhuishaji wa 3D wa kuvutia",
       "basic-protovision-xl": "Utoaji wa sinema wa uaminifu wa hali ya juu wa CGI",
       "basic-albedobase-xl": "Taa tajiri za studio & 3D ya uchongaji",
-      "basic-faetastic-3d": "Ndoto za kichekesho za 3D & sanaa inayong'aa"
+      "basic-faetastic-3d": "Ndoto za kichekesho za 3D & sanaa inayong'aa",
+      "basic-nightvision-xl": "Picha safi na taa nyingi za asili",
+      "basic-obsidian-manga": "Manga mkali wa Kijapani & mstari mzito"
     },
     "styleLabel": {
       "real-candid": "Picha ya Uwazi",
@@ -790,7 +794,13 @@
       "3d-movie": "Filamu ya 3D Animated",
       "3d-hyper": "CGI ya sinema",
       "3d-diorama": "Ulimwengu wa Miniature",
-      "3d-retro": "Mchezo wa Retro 3D"
+      "3d-retro": "Mchezo wa Retro 3D",
+      "real-moody": "Tofauti ya Moody",
+      "anime-manga-ink": "Wino wa Manga",
+      "anime-niji": "Niji mahiri",
+      "anime-artistic": "Kisanii Painterly",
+      "cartoon-doodle": "Doodle Mzuri",
+      "3d-sculpt": "3D iliyochongwa"
     },
     "styleTagline": {
       "real-candid": "Mwonekano wa kamera asilia ambao haujahaririwa",
@@ -812,7 +822,13 @@
       "3d-movie": "Wahusika wa filamu wanaoonyesha uhuishaji",
       "3d-hyper": "Uhalisia wa kina wa 3D wa kina",
       "3d-diorama": "Mandhari nzuri ya isometriki ya diorama ya 3D",
-      "3d-retro": "Mwonekano wa kawaida wa kiweko cha aina nyingi za chini"
+      "3d-retro": "Mwonekano wa kawaida wa kiweko cha aina nyingi za chini",
+      "real-moody": "Vivuli vya kuigiza na taa tajiri ya studio",
+      "anime-manga-ink": "Paneli za manga zenye wino na mistari nyororo",
+      "anime-niji": "Sanaa ya kisasa ya kupendeza ya anime",
+      "anime-artistic": "Brashi ya kujieleza na mwangaza wa ajabu",
+      "cartoon-doodle": "Sanaa safi ya kucheza katuni inayotolewa kwa mkono",
+      "3d-sculpt": "Kina na utiaji kivuli chenye mitindo ya 3D"
     },
     "cat": {
       "realistic": "Uhalisia",

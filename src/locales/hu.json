@@ -395,7 +395,9 @@
     "civitaiDesc": "Vegye elő a API kulcsát",
     "hfToken": "HuggingFace Token (Opcionális – kapukkal ellátott modellekhez, mint például a Krea 2 / Flux)",
     "hfDesc": "Hozzon létre egy olvasási tokent itt:",
-    "hfDescSuffix": "és elfogadja a HuggingFace modelllicencét."
+    "hfDescSuffix": "és elfogadja a HuggingFace modelllicencét.",
+    "basicNoKeyTitle": "Alap módban nincs szükség API billentyűkre",
+    "basicNoKeyDesc": "Az összes alapmódú modell és stílus automatikusan letöltődik, nulla fiókbeállítással. Csak csatlakoztassa GPU URL és kezdje el a létrehozást!"
   },
   "auth": {
     "fillAll": "Kérjük, töltse ki az összes kötelező mezőt.",
@@ -768,7 +770,9 @@
       "basic-samaritan-3d": "Kifejező 3D animációs film megjelenés",
       "basic-protovision-xl": "Csúcshűségű moziszerű CGI renderelések",
       "basic-albedobase-xl": "Gazdag stúdióvilágítás és szoborszerű 3D",
-      "basic-faetastic-3d": "Szeszélyes fantasy 3D és ragyogó művészet"
+      "basic-faetastic-3d": "Szeszélyes fantasy 3D és ragyogó művészet",
+      "basic-nightvision-xl": "Tiszta portrék és gazdag természetes megvilágítás",
+      "basic-obsidian-manga": "Éles japán manga és merész lineart"
     },
     "styleLabel": {
       "real-candid": "Őszinte fotó",
@@ -790,7 +794,13 @@
       "3d-movie": "3D Animated film",
       "3d-hyper": "Filmes CGI",
       "3d-diorama": "Miniatűr világ",
-      "3d-retro": "Retro 3D játék"
+      "3d-retro": "Retro 3D játék",
+      "real-moody": "Hangulatos kontraszt",
+      "anime-manga-ink": "Manga tinta",
+      "anime-niji": "Élénk Niji",
+      "anime-artistic": "Művészi festői",
+      "cartoon-doodle": "Aranyos Doodle",
+      "3d-sculpt": "Faragott 3D"
     },
     "styleTagline": {
       "real-candid": "Természetes, szerkesztetlen kamera megjelenés",
@@ -812,7 +822,13 @@
       "3d-movie": "Kifejező animációs filmfigurák",
       "3d-hyper": "Rendkívül részletgazdag drámai 3D realizmus",
       "3d-diorama": "Aranyos izometrikus 3D dioráma jelenetek",
-      "3d-retro": "Klasszikus nosztalgikus alacsony polietilén konzol megjelenés"
+      "3d-retro": "Klasszikus nosztalgikus alacsony polietilén konzol megjelenés",
+      "real-moody": "Drámai árnyékok és gazdag stúdiófény",
+      "anime-manga-ink": "Merész tintával díszített manga panelek és éles vonalak",
+      "anime-niji": "Színes modern stilizált anime művészet",
+      "anime-artistic": "Kifejező ecsetkezelés és drámai világítás",
+      "cartoon-doodle": "Játékos tiszta, kézzel rajzolt rajzfilm",
+      "3d-sculpt": "Gazdag stilizált 3D mélység és árnyékolás"
     },
     "cat": {
       "realistic": "Reális",

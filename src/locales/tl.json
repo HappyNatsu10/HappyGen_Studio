@@ -395,7 +395,9 @@
     "civitaiDesc": "Kunin ang iyong API na susi mula sa iyong",
     "hfToken": "HuggingFace Token (Opsyonal — para sa mga naka-gate na modelo tulad ng Krea 2 / Flux)",
     "hfDesc": "Gumawa ng Read token sa",
-    "hfDescSuffix": "at tanggapin ang lisensya ng modelo sa HuggingFace."
+    "hfDescSuffix": "at tanggapin ang lisensya ng modelo sa HuggingFace.",
+    "basicNoKeyTitle": "Walang API Key na Kailangan sa Basic Mode",
+    "basicNoKeyDesc": "Awtomatikong dina-download ang lahat ng modelo at istilo ng Basic Mode na may zero na pag-setup ng account. Ikonekta lang ang iyong GPU URL at simulan ang paggawa!"
   },
   "auth": {
     "fillAll": "Mangyaring punan ang lahat ng kinakailangang mga patlang.",
@@ -768,7 +770,9 @@
       "basic-samaritan-3d": "Nagpapahayag ng 3D animated na hitsura ng pelikula",
       "basic-protovision-xl": "High-fidelity cinematic CGI render",
       "basic-albedobase-xl": "Rich studio lighting at sculptural 3D",
-      "basic-faetastic-3d": "Kakaibang fantasy 3D at kumikinang na sining"
+      "basic-faetastic-3d": "Kakaibang fantasy 3D at kumikinang na sining",
+      "basic-nightvision-xl": "Malinis na portrait at natural na liwanag",
+      "basic-obsidian-manga": "Crisp Japanese manga at bold lineart"
     },
     "styleLabel": {
       "real-candid": "Candid Photo",
@@ -790,7 +794,13 @@
       "3d-movie": "3D Animated na Pelikula",
       "3d-hyper": "Cinematic CGI",
       "3d-diorama": "Miniature na Mundo",
-      "3d-retro": "Retro 3D na Laro"
+      "3d-retro": "Retro 3D na Laro",
+      "real-moody": "Moody Contrast",
+      "anime-manga-ink": "Manga Ink",
+      "anime-niji": "Masiglang Niji",
+      "anime-artistic": "Masining na Pintor",
+      "cartoon-doodle": "Ang cute na Doodle",
+      "3d-sculpt": "Nililok na 3D"
     },
     "styleTagline": {
       "real-candid": "Natural na hindi na-edit na hitsura ng camera",
@@ -812,7 +822,13 @@
       "3d-movie": "Nagpapahayag ng mga animated na karakter ng pelikula",
       "3d-hyper": "Ultra-detalyadong dramatic 3D realism",
       "3d-diorama": "Cute isometric 3D diorama scenes",
-      "3d-retro": "Klasikong nostalhik na low-poly console na hitsura"
+      "3d-retro": "Klasikong nostalhik na low-poly console na hitsura",
+      "real-moody": "Mga dramatikong anino at rich studio light",
+      "anime-manga-ink": "Mga naka-bold na tinta na manga panel at malulutong na linya",
+      "anime-niji": "Makukulay na modernong inilarawan sa pangkinaugalian na sining ng anime",
+      "anime-artistic": "Nagpapahayag ng brushwork at dramatikong liwanag",
+      "cartoon-doodle": "Mapaglarong malinis na sining ng cartoon na iginuhit ng kamay",
+      "3d-sculpt": "Rich stylized 3D depth at shading"
     },
     "cat": {
       "realistic": "Makatotohanan",

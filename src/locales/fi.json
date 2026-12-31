@@ -395,7 +395,9 @@
     "civitaiDesc": "Hanki API-avain omasta",
     "hfToken": "HuggingFace Token (valinnainen – porteilla oleville malleille, kuten Krea 2 / Flux)",
     "hfDesc": "Luo lukutunnus osoitteessa",
-    "hfDescSuffix": "ja hyväksy HuggingFacen mallilisenssi."
+    "hfDescSuffix": "ja hyväksy HuggingFacen mallilisenssi.",
+    "basicNoKeyTitle": "Perustilassa ei tarvita API avaimia",
+    "basicNoKeyDesc": "Kaikki perustilan mallit ja tyylit latautuvat automaattisesti ilman tiliasetuksia. Liitä vain GPU URL ja aloita luominen!"
   },
   "auth": {
     "fillAll": "Täytä kaikki pakolliset kentät.",
@@ -768,7 +770,9 @@
       "basic-samaritan-3d": "Ilmeikäs 3D-animaatioelokuvan ilme",
       "basic-protovision-xl": "Korkealaatuiset elokuvamaiset CGI-renderöinnit",
       "basic-albedobase-xl": "Runsas studiovalaistus ja veistoksellinen 3D",
-      "basic-faetastic-3d": "Hupaisa fantasia 3D ja hehkuva taide"
+      "basic-faetastic-3d": "Hupaisa fantasia 3D ja hehkuva taide",
+      "basic-nightvision-xl": "Puhtaat muotokuvat ja rikas luonnonvalo",
+      "basic-obsidian-manga": "Terävä japanilainen manga ja rohkea lineart"
     },
     "styleLabel": {
       "real-candid": "Rehellinen valokuva",
@@ -790,7 +794,13 @@
       "3d-movie": "3D Animated elokuva",
       "3d-hyper": "Elokuvamainen CGI",
       "3d-diorama": "Miniatyyri maailma",
-      "3d-retro": "Retro 3D peli"
+      "3d-retro": "Retro 3D peli",
+      "real-moody": "Tunnelmallinen kontrasti",
+      "anime-manga-ink": "Manga muste",
+      "anime-niji": "Vilkas Niji",
+      "anime-artistic": "Taiteellinen maalaus",
+      "cartoon-doodle": "Suloinen Doodle",
+      "3d-sculpt": "Veistetty 3D"
     },
     "styleTagline": {
       "real-candid": "Luonnollinen muokkaamaton kameran ulkoasu",
@@ -812,7 +822,13 @@
       "3d-movie": "Ilmaisevia animaatioelokuvahahmoja",
       "3d-hyper": "Erittäin yksityiskohtainen dramaattinen 3D-realismi",
       "3d-diorama": "Söpöjä isometrisiä 3D-dioraamakohtauksia",
-      "3d-retro": "Klassinen nostalginen low-poly-konsolin look"
+      "3d-retro": "Klassinen nostalginen low-poly-konsolin look",
+      "real-moody": "Dramaattiset varjot ja rikas studiovalo",
+      "anime-manga-ink": "Rohkeat mustetetut mangapaneelit ja terävät linjat",
+      "anime-niji": "Värikäs moderni tyylitelty animetaide",
+      "anime-artistic": "Ilmeikäs sivellintyö ja dramaattinen valaistus",
+      "cartoon-doodle": "Leikkisä puhdas käsin piirretty sarjakuvataide",
+      "3d-sculpt": "Rikas tyylitelty 3D-syvyys ja varjostus"
     },
     "cat": {
       "realistic": "Realistinen",

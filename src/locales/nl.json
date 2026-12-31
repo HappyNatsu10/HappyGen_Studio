@@ -395,7 +395,9 @@
     "civitaiDesc": "Haal uw API sleutel op bij uw",
     "hfToken": "HuggingFace Token (optioneel — voor gesloten modellen zoals Krea 2 / Flux)",
     "hfDesc": "Maak een leestoken op",
-    "hfDescSuffix": "en accepteer de modellicentie op HuggingFace."
+    "hfDescSuffix": "en accepteer de modellicentie op HuggingFace.",
+    "basicNoKeyTitle": "Geen API-sleutels nodig in de basismodus",
+    "basicNoKeyDesc": "Alle modellen en stijlen in de Basismodus worden automatisch gedownload zonder accountconfiguratie. Sluit gewoon uw GPU URL aan en begin met creëren!"
   },
   "auth": {
     "fillAll": "Vul alle verplichte velden in.",
@@ -768,7 +770,9 @@
       "basic-samaritan-3d": "Expressieve 3D-animatiefilmlook",
       "basic-protovision-xl": "High-fidelity filmische CGI-weergaven",
       "basic-albedobase-xl": "Rijke studioverlichting en sculpturaal 3D",
-      "basic-faetastic-3d": "Grillige fantasie 3D en gloeiende kunst"
+      "basic-faetastic-3d": "Grillige fantasie 3D en gloeiende kunst",
+      "basic-nightvision-xl": "Strakke portretten en rijk natuurlijk licht",
+      "basic-obsidian-manga": "Frisse Japanse manga en gedurfde lineart"
     },
     "styleLabel": {
       "real-candid": "Openhartige foto",
@@ -790,7 +794,13 @@
       "3d-movie": "3D Animated-film",
       "3d-hyper": "Filmische CGI",
       "3d-diorama": "Miniatuurwereld",
-      "3d-retro": "Retro 3D-spel"
+      "3d-retro": "Retro 3D-spel",
+      "real-moody": "Humeurig contrast",
+      "anime-manga-ink": "Manga-inkt",
+      "anime-niji": "Levendige Niji",
+      "anime-artistic": "Artistiek schilderachtig",
+      "cartoon-doodle": "Leuke krabbel",
+      "3d-sculpt": "Gebeeldhouwd 3D"
     },
     "styleTagline": {
       "real-candid": "Natuurlijke, onbewerkte camera-uitstraling",
@@ -812,7 +822,13 @@
       "3d-movie": "Expressieve animatiefilmkarakters",
       "3d-hyper": "Ultragedetailleerd dramatisch 3D-realisme",
       "3d-diorama": "Leuke isometrische 3D-dioramascènes",
-      "3d-retro": "Klassieke nostalgische low-poly console-look"
+      "3d-retro": "Klassieke nostalgische low-poly console-look",
+      "real-moody": "Dramatische schaduwen en rijk studiolicht",
+      "anime-manga-ink": "Vetgedrukte mangapanelen en scherpe lijnen",
+      "anime-niji": "Kleurrijk modern gestileerd anime-art",
+      "anime-artistic": "Expressieve penseelvoering en dramatische belichting",
+      "cartoon-doodle": "Speelse schone handgetekende cartoonkunst",
+      "3d-sculpt": "Rijke gestileerde 3D-diepte en schaduw"
     },
     "cat": {
       "realistic": "Realistisch",
