@@ -2942,8 +2942,16 @@ def _wait_for_local_server(port=8000, timeout_sec=15):
             time.sleep(0.5)
     return False
 
-def _verify_tunnel_url(url, timeout_sec=14, cancel_event=None, proc=None):
+def _verify_tunnel_url(url, timeout_sec=14, cancel_event=None, proc=None, initial_delay_sec=0.0):
     import urllib.request
+    if initial_delay_sec > 0:
+        delay_end = time.time() + initial_delay_sec
+        while time.time() < delay_end:
+            if cancel_event is not None and cancel_event.is_set():
+                return False
+            if proc is not None and hasattr(proc, "poll") and proc.poll() is not None:
+                return False
+            time.sleep(0.2)
     deadline = time.time() + timeout_sec
     while time.time() < deadline:
         if cancel_event is not None and cancel_event.is_set():
@@ -2960,12 +2968,12 @@ def _verify_tunnel_url(url, timeout_sec=14, cancel_event=None, proc=None):
                     "ngrok-skip-browser-warning": "true",
                 },
             )
-            with urllib.request.urlopen(req, timeout=3) as r:
+            with urllib.request.urlopen(req, timeout=4) as r:
                 body = r.read().decode("utf-8", errors="ignore")
                 if r.status == 200 and '"online"' in body:
                     return True
         except Exception:
-            time.sleep(0.5)
+            time.sleep(1.2)
     return False
 
 def _ensure_cloudflared_binary():
@@ -3007,9 +3015,10 @@ def _kill_tunnel_handle(handle):
     except Exception:
         pass
 
-def _spawn_process_and_capture_url(cmd, url_pattern, wait_url_sec=12, cancel_event=None):
+def _spawn_process_and_capture_url(cmd, url_pattern, wait_url_sec=12, cancel_event=None, ready_pattern=None, wait_ready_sec=10):
     ansi_re = re.compile(r"\x1b\[[0-9;]*[a-zA-Z]")
     url_re = re.compile(url_pattern)
+    ready_re = re.compile(ready_pattern) if ready_pattern else None
     proc = subprocess.Popen(
         cmd,
         stdin=subprocess.DEVNULL,
@@ -3018,16 +3027,18 @@ def _spawn_process_and_capture_url(cmd, url_pattern, wait_url_sec=12, cancel_eve
         text=True,
         bufsize=1,
     )
-    found = {"url": None}
+    found = {"url": None, "ready": ready_re is None}
 
     def _drain():
         try:
             for line in proc.stdout:
+                clean = ansi_re.sub("", line)
                 if found["url"] is None:
-                    clean = ansi_re.sub("", line)
                     m = url_re.search(clean)
                     if m:
                         found["url"] = m.group(0).rstrip("/")
+                if not found["ready"] and ready_re is not None and ready_re.search(clean):
+                    found["ready"] = True
         except Exception:
             pass
 
@@ -3038,17 +3049,39 @@ def _spawn_process_and_capture_url(cmd, url_pattern, wait_url_sec=12, cancel_eve
             _kill_tunnel_handle(proc)
             return None, None
         if found["url"]:
-            return found["url"], proc
+            break
         if proc.poll() is not None:
             break
         time.sleep(0.15)
-    _kill_tunnel_handle(proc)
-    return None, None
+    if not found["url"]:
+        _kill_tunnel_handle(proc)
+        return None, None
+    if not found["ready"]:
+        ready_deadline = time.time() + wait_ready_sec
+        while time.time() < ready_deadline:
+            if cancel_event is not None and cancel_event.is_set():
+                _kill_tunnel_handle(proc)
+                return None, None
+            if found["ready"]:
+                break
+            if proc.poll() is not None:
+                _kill_tunnel_handle(proc)
+                return None, None
+            time.sleep(0.15)
+    return found["url"], proc
 
-def _spawn_cloudflared_http2(cf_bin, port=8000, wait_url_sec=12, cancel_event=None):
+def _spawn_cloudflared_http2(cf_bin, port=8000, wait_url_sec=16, cancel_event=None):
     # Force --protocol http2 (TCP 443) because Colab/Kaggle networks frequently drop UDP QUIC (7844) -> Error 1033.
+    # Wait for "Registered tunnel connection" before probing so Kaggle's DNS resolver does not negatively cache NXDOMAIN.
     cmd = [cf_bin, "tunnel", "--protocol", "http2", "--no-autoupdate", "--url", f"http://127.0.0.1:{port}"]
-    return _spawn_process_and_capture_url(cmd, r"https://[a-z0-9-]+\.trycloudflare\.com", wait_url_sec=wait_url_sec, cancel_event=cancel_event)
+    return _spawn_process_and_capture_url(
+        cmd,
+        r"https://[a-z0-9-]+\.trycloudflare\.com",
+        wait_url_sec=wait_url_sec,
+        cancel_event=cancel_event,
+        ready_pattern=r"Registered tunnel connection",
+        wait_ready_sec=12,
+    )
 
 def _try_ssh_tunnel(name, cmd, url_pattern, verify_timeout=12, cancel_event=None):
     import shutil
@@ -3067,7 +3100,9 @@ def _try_localhost_run(port=8000, cancel_event=None):
         "ssh",
         "-o", "StrictHostKeyChecking=no",
         "-o", "UserKnownHostsFile=/dev/null",
-        "-o", "ServerAliveInterval=30",
+        "-o", "ServerAliveInterval=15",
+        "-o", "ServerAliveCountMax=3",
+        "-o", "TCPKeepAlive=yes",
         "-o", "ConnectTimeout=8",
         "-o", "ExitOnForwardFailure=yes",
         "-T",
@@ -3083,7 +3118,9 @@ def _try_pinggy(port=8000, cancel_event=None):
         "-p", "443",
         "-o", "StrictHostKeyChecking=no",
         "-o", "UserKnownHostsFile=/dev/null",
-        "-o", "ServerAliveInterval=30",
+        "-o", "ServerAliveInterval=15",
+        "-o", "ServerAliveCountMax=3",
+        "-o", "TCPKeepAlive=yes",
         "-o", "ConnectTimeout=8",
         "-o", "ExitOnForwardFailure=yes",
         "-T",
@@ -3097,7 +3134,9 @@ def _try_serveo(port=8000, cancel_event=None):
         "ssh",
         "-o", "StrictHostKeyChecking=no",
         "-o", "UserKnownHostsFile=/dev/null",
-        "-o", "ServerAliveInterval=30",
+        "-o", "ServerAliveInterval=15",
+        "-o", "ServerAliveCountMax=3",
+        "-o", "TCPKeepAlive=yes",
         "-o", "ConnectTimeout=8",
         "-o", "ExitOnForwardFailure=yes",
         "-T",
@@ -3149,10 +3188,11 @@ def _try_cloudflare(port=8000, cancel_event=None):
     cf_bin = _ensure_cloudflared_binary()
     if not cf_bin:
         return None, None
-    url, proc = _spawn_cloudflared_http2(cf_bin, port=port, wait_url_sec=12, cancel_event=cancel_event)
+    url, proc = _spawn_cloudflared_http2(cf_bin, port=port, wait_url_sec=16, cancel_event=cancel_event)
     if not url:
         return None, None
-    if _verify_tunnel_url(url, timeout_sec=14, cancel_event=cancel_event, proc=proc):
+    # Brief 2.5s DNS propagation grace after edge registration prevents Kaggle NXDOMAIN negative caching
+    if _verify_tunnel_url(url, timeout_sec=24, cancel_event=cancel_event, proc=proc, initial_delay_sec=2.5):
         return url, proc
     _kill_tunnel_handle(proc)
     return None, None
@@ -3241,10 +3281,17 @@ def _start_verified_tunnel(port=8000):
     if url:
         return url, handle
 
-    # Wave 2 (Parallel fallback): Race Pinggy (port 443) + Serveo + LocalTunnel simultaneously
-    print("⚠️ Wave 1 unavailable — racing fallback tunnels (Pinggy + Serveo + LocalTunnel)...", flush=True)
+    # Wave 2: Prefer Pinggy (port 443) before Serveo — Pinggy is far more stable than Serveo's port-22 relay
+    print("⚠️ Wave 1 unavailable — connecting via Pinggy (port 443)...", flush=True)
     url, handle = _race_tunnels([
         ("Pinggy (port 443)", _try_pinggy),
+    ], port=port)
+    if url:
+        return url, handle
+
+    # Wave 3 (Last resort): Race Serveo + LocalTunnel only if Cloudflare, localhost.run, and Pinggy all fail
+    print("⚠️ Wave 2 unavailable — racing last-resort tunnels (Serveo + LocalTunnel)...", flush=True)
+    url, handle = _race_tunnels([
         ("Serveo", _try_serveo),
         ("LocalTunnel", _try_localtunnel),
     ], port=port)
