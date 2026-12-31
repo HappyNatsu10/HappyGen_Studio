@@ -98,15 +98,22 @@ export default async function handler(req, res) {
     const validModels = availableModels.filter(isVisionCandidate);
     const validNameSet = new Set(validModels.map((m) => m.name));
 
-    // Build an ordered fallback cascade so 503 ("high demand") or 429 on one model automatically falls back
+    // Build an ordered fallback cascade prioritizing active free-tier vision Flash models
+    // (Gemini 3.x / 2.5 Flash & Flash-Lite) BEFORE legacy 2.0/1.5/Pro models
+    const extraFlash = validModels
+      .filter((m) => m.name.includes('flash') && !/gemini-(1\.|2\.0)/i.test(m.name))
+      .sort((a, b) => b.name.localeCompare(a.name))
+      .map((m) => m.name);
+
     const modelPreferences = [
       'models/gemini-2.5-flash',
       'models/gemini-2.5-flash-lite',
+      'models/gemini-3-flash-preview',
+      'models/gemini-3.1-flash-lite-preview',
+      ...extraFlash,
       'models/gemini-2.0-flash',
       'models/gemini-2.0-flash-lite',
       'models/gemini-1.5-flash',
-      'models/gemini-1.5-flash-8b',
-      'models/gemini-2.5-pro',
     ];
 
     const candidateQueue = [];
@@ -115,17 +122,12 @@ export default async function handler(req, res) {
         candidateQueue.push(pref);
       }
     }
-    // Append any other available flash models (newest first), then any remaining valid gemini models
-    const extraFlash = validModels
-      .filter((m) => m.name.includes('flash') && !candidateQueue.includes(m.name))
-      .sort((a, b) => b.name.localeCompare(a.name))
-      .map((m) => m.name);
     const extraOther = validModels
-      .filter((m) => !candidateQueue.includes(m.name) && !extraFlash.includes(m.name))
+      .filter((m) => !candidateQueue.includes(m.name))
       .sort((a, b) => b.name.localeCompare(a.name))
       .map((m) => m.name);
 
-    const modelsToTry = [...candidateQueue, ...extraFlash, ...extraOther].slice(0, 6);
+    const modelsToTry = [...candidateQueue, ...extraOther].slice(0, 8);
     if (modelsToTry.length === 0) {
       return res.status(500).json({ error: 'Your API Key does not have access to any Gemini vision models for generateContent.' });
     }
@@ -135,6 +137,7 @@ export default async function handler(req, res) {
     let usedModel = null;
     let lastStatus = 500;
     let lastErrorMsg = 'Error from Gemini API';
+    const triedErrors = [];
 
     for (const modelName of modelsToTry) {
       try {
@@ -151,6 +154,7 @@ export default async function handler(req, res) {
         if (!geminiRes.ok) {
           lastStatus = geminiRes.status;
           lastErrorMsg = data.error?.message || `Gemini API returned HTTP ${geminiRes.status}`;
+          triedErrors.push(`${modelName.replace('models/', '')}:${geminiRes.status}`);
           // Retry next model on transient overload, rate-limit, server error, or unsupported model
           if ([400, 404, 429, 500, 502, 503, 504].includes(geminiRes.status)) {
             console.warn(`[VLM] ${modelName} failed (${geminiRes.status}): ${lastErrorMsg} — trying next model...`);
@@ -166,14 +170,19 @@ export default async function handler(req, res) {
           break;
         }
         lastErrorMsg = 'No caption returned from Gemini.';
+        triedErrors.push(`${modelName.replace('models/', '')}:empty`);
       } catch (fetchErr) {
         lastErrorMsg = fetchErr?.message || 'Network error calling Gemini API';
+        triedErrors.push(`${modelName.replace('models/', '')}:net`);
         console.warn(`[VLM] ${modelName} network error: ${lastErrorMsg} — trying next model...`);
       }
     }
 
     if (!text) {
-      return res.status(lastStatus || 503).json({ error: lastErrorMsg });
+      return res.status(lastStatus || 503).json({
+        error: lastErrorMsg,
+        tried: triedErrors,
+      });
     }
 
     // Parse STYLE:/PROMPT: when in auto mode, strip any accidental markdown fences
