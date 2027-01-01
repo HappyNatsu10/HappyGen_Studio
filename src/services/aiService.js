@@ -605,6 +605,7 @@ export const generateImageAI = async ({
       steps: steps || 20,
       cfg: guidanceScale || 6.5,
       sampler: sampler || 'Euler a',
+      schedule: schedule || 'Automatic',
       width,
       height,
       seed: currentSeed,
@@ -789,6 +790,7 @@ export const generateImg2Img = async ({
   guidanceScale = 6.5,
   isAdultMode = false,
   sampler = 'Euler a',
+  schedule = 'Automatic',
   controlnet = null,
   regions = null,
   regionalBaseRatio = 0.25,
@@ -830,6 +832,7 @@ export const generateImg2Img = async ({
           height,
           seed: currentSeed,
           sampler_name: sampler,
+          schedule_type: schedule,
           base_model: serializeBaseModel(baseModel, baseModel),
           loras: loras.map(l => ({
             name: l.id || l.name,
@@ -879,6 +882,7 @@ export const generateImg2Img = async ({
           steps: steps || 20,
           cfg: guidanceScale || 6.5,
           sampler: sampler || 'Euler a',
+          schedule: schedule || 'Automatic',
           width,
           height,
           seed: currentSeed,
@@ -981,10 +985,26 @@ export const generateHiresFixAI = async (params, { onProgress } = {}) => {
       refinedImages.push({
         ...refined[0],
         id: `hires-${Date.now()}-${idx}-${Math.random().toString(36).substring(2, 7)}`,
+        // Preserve Pass 1 base generation settings separately from Pass 2 Hires Fix settings
+        steps: baseImg.steps || params.steps || 20,
+        cfg: baseImg.cfg ?? params.guidanceScale ?? 6.5,
+        sampler: baseImg.sampler || params.sampler || 'Euler a',
+        schedule: baseImg.schedule || params.schedule || 'Automatic',
+        baseWidth: baseW,
+        baseHeight: baseH,
         width: targetW,
         height: targetH,
         modelUsed: `${baseImg.modelUsed || refined[0].modelUsed} • Hires (${hiresUpscaler})`,
         isHires: true,
+        hires: {
+          steps: refineSteps,
+          cfg: refineCfg,
+          denoising: hiresDenoising,
+          upscaler: hiresUpscaler,
+          scale: Number(effectiveScale.toFixed(2)),
+          baseWidth: baseW,
+          baseHeight: baseH,
+        },
       });
     }
   }

@@ -4,6 +4,7 @@ import { Download, Copy, Check, Send, Sparkles, ImagePlus, Maximize2, Brush, Tra
 import { Capacitor } from '@capacitor/core';
 import ImageViewerModal from '../common/ImageViewerModal';
 import { saveImageToGallery } from '../../utils/mediaUtils';
+import { embedGenerationMetadataInBlob } from '../../utils/pngMetadata';
 import useAppStore from '../../store/useAppStore';
 import useWorkspaceStore from '../../store/useWorkspaceStore';
 
@@ -84,14 +85,12 @@ export default function OutputGallery({ results, isGenerating, onSendToCanvas, o
     try {
       const isNativeApp = Capacitor.isNativePlatform();
       const fileName = `happygen-${image.seed || Date.now()}.png`;
+      const blob = await embedGenerationMetadataInBlob(image.url, image);
 
       if (isNativeApp) {
-        await saveImageToGallery(image.url, fileName);
-        alert('Image successfully saved to your Pictures/Gallery!');
+        await saveImageToGallery(blob, fileName);
+        alert('Image saved to your Pictures/Gallery with generation metadata!');
       } else {
-        const response = await fetch(image.url);
-        const blob = await response.blob();
-
         if (navigator.share && /mobile/i.test(navigator.userAgent)) {
           const file = new File([blob], fileName, { type: 'image/png' });
           if (navigator.canShare && navigator.canShare({ files: [file] })) {

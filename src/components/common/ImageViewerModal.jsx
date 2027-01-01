@@ -13,6 +13,7 @@ import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { Media } from '@capacitor-community/media';
 import { saveImageToGallery } from '../../utils/mediaUtils';
+import { embedGenerationMetadataInBlob } from '../../utils/pngMetadata';
 
 export default function ImageViewerModal({ image, images = [], currentIndex = 0, onIndexChange, isOpen, onClose, onDelete }) {
   const { t } = useTranslation();
@@ -22,16 +23,20 @@ export default function ImageViewerModal({ image, images = [], currentIndex = 0,
   
   const handleCopyDetails = () => {
     if (!currentImage) return;
-    const loraText = currentImage.lora ? `\nLoRA: ${currentImage.lora}` : currentImage.loras ? `\nLoRAs: ${currentImage.loras.join(', ')}` : '';
+    const loraText = currentImage.lora ? `\nLoRA: ${currentImage.lora}` : currentImage.loras?.length ? `\nLoRAs: ${currentImage.loras.join(', ')}` : '';
     const negPromptText = currentImage.negativePrompt ? `\nNegative Prompt: ${currentImage.negativePrompt}` : '';
     const dateText = currentImage.timestamp ? new Date(currentImage.timestamp).toLocaleString() : 'Unknown';
+    const scheduleText = currentImage.schedule && currentImage.schedule !== 'Automatic' ? ` (${currentImage.schedule})` : '';
+    const hiresText = currentImage.hires
+      ? `\nHires Fix: ${currentImage.hires.steps} steps • ${currentImage.hires.upscaler} • Denoise ${currentImage.hires.denoising} (${currentImage.hires.baseWidth}x${currentImage.hires.baseHeight} → ${currentImage.width}x${currentImage.height})`
+      : '';
     
     const details = `Base Model: ${currentImage.model || currentImage.modelUsed || 'Unknown'}${loraText}
 Prompt: ${currentImage.prompt || 'None'}${negPromptText}
 Steps: ${currentImage.steps || 20}
 CFG Scale: ${currentImage.cfg || 7.0}
-Sampler: ${currentImage.sampler || 'DPM++ 2M Karras'}
-Dimensions: ${currentImage.width && currentImage.height ? `${currentImage.width}x${currentImage.height}` : '512x768'}
+Sampler: ${(currentImage.sampler || 'DPM++ 2M Karras') + scheduleText}
+Dimensions: ${currentImage.width && currentImage.height ? `${currentImage.width}x${currentImage.height}` : '512x768'}${hiresText}
 Seed: ${currentImage.seed || 'Unknown'}
 Date: ${dateText}`.trim();
 
@@ -216,15 +221,14 @@ Date: ${dateText}`.trim();
     try {
       setIsDownloading(true);
       const isNativeApp = Capacitor.isNativePlatform();
-      
-      const response = await fetch(currentImage.url);
-      const blob = await response.blob();
+      const fileName = `happygen-${currentImage.seed || Date.now()}.png`;
+      // Embed A1111/CivitAI-compatible PNG generation metadata (`parameters` + `happygen_metadata`)
+      const blob = await embedGenerationMetadataInBlob(currentImage.url, currentImage);
       
       if (isNativeApp) {
-        const fileName = `happygen-${currentImage.seed || Date.now()}.png`;
         try {
-          await saveImageToGallery(currentImage.url, fileName);
-          showToast('Image successfully saved to your gallery!');
+          await saveImageToGallery(blob, fileName);
+          showToast('Image saved to gallery with generation metadata!');
         } catch (err) {
           console.error("Capacitor save/share error:", err);
           showToast('Failed to save image: ' + (err.message || 'Unknown error'));
@@ -234,7 +238,7 @@ Date: ${dateText}`.trim();
       } else {
         // Web fallback
         if (navigator.share && /mobile/i.test(navigator.userAgent)) {
-          const file = new File([blob], `happygen-${currentImage.seed || Date.now()}.png`, { type: 'image/png' });
+          const file = new File([blob], fileName, { type: 'image/png' });
           if (navigator.canShare && navigator.canShare({ files: [file] })) {
             await navigator.share({
               files: [file],
@@ -248,7 +252,7 @@ Date: ${dateText}`.trim();
         const blobUrl = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = blobUrl;
-        a.download = `happygen-${currentImage.seed || Date.now()}.png`;
+        a.download = fileName;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -513,8 +517,12 @@ Date: ${dateText}`.trim();
                 </div>
                 <div className="bg-[var(--surface-3)] p-2 rounded-lg border border-[var(--border-subtle)]">
                   <div className="text-[10px] text-[var(--text-tertiary)] uppercase tracking-wider mb-0.5">{t('viewer.sampler', 'Sampler')}</div>
-                  <div className="text-sm text-[var(--text-secondary)] truncate" title={currentImage.sampler || 'DPM++ 2M Karras'}>
+                  <div
+                    className="text-sm text-[var(--text-secondary)] truncate"
+                    title={`${currentImage.sampler || 'DPM++ 2M Karras'}${currentImage.schedule && currentImage.schedule !== 'Automatic' ? ` (${currentImage.schedule})` : ''}`}
+                  >
                     {currentImage.sampler || 'DPM++ 2M Karras'}
+                    {currentImage.schedule && currentImage.schedule !== 'Automatic' ? ` • ${currentImage.schedule}` : ''}
                   </div>
                 </div>
                 <div className="bg-[var(--surface-3)] p-2 rounded-lg border border-[var(--border-subtle)]">
@@ -523,6 +531,36 @@ Date: ${dateText}`.trim();
                     {currentImage.width && currentImage.height ? `${currentImage.width}x${currentImage.height}` : '512x768'}
                   </div>
                 </div>
+                {currentImage.hires && (
+                  <div className="bg-[var(--surface-3)] p-2.5 rounded-lg border border-[var(--border-subtle)] col-span-2 space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] text-[var(--text-tertiary)] uppercase tracking-wider font-semibold">
+                        Hires Fix
+                      </span>
+                      {currentImage.hires.baseWidth && currentImage.hires.baseHeight && (
+                        <span className="text-[10px] font-mono text-[var(--text-tertiary)]">
+                          {currentImage.hires.baseWidth}×{currentImage.hires.baseHeight} → {currentImage.width}×{currentImage.height}
+                        </span>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 text-xs">
+                      <div>
+                        <div className="text-[9px] uppercase text-[var(--text-tertiary)]">Refine Steps</div>
+                        <div className="font-mono font-medium text-[var(--text-secondary)]">{currentImage.hires.steps}</div>
+                      </div>
+                      <div>
+                        <div className="text-[9px] uppercase text-[var(--text-tertiary)]">Denoising</div>
+                        <div className="font-mono font-medium text-[var(--text-secondary)]">{currentImage.hires.denoising}</div>
+                      </div>
+                      <div>
+                        <div className="text-[9px] uppercase text-[var(--text-tertiary)]">Upscaler</div>
+                        <div className="font-medium text-[var(--text-secondary)] truncate" title={currentImage.hires.upscaler}>
+                          {currentImage.hires.upscaler}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
                 <div className="bg-[var(--surface-3)] p-2 rounded-lg border border-[var(--border-subtle)] col-span-2">
                   <div className="text-[10px] text-[var(--text-tertiary)] uppercase tracking-wider mb-0.5">{t('viewer.date', 'Date')}</div>
                   <div className="text-sm text-[var(--text-secondary)]">

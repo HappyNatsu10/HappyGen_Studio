@@ -9,6 +9,7 @@ import { Capacitor } from '@capacitor/core';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Media } from '@capacitor-community/media';
 import { saveImageToGallery } from '../utils/mediaUtils';
+import { embedGenerationMetadataInBlob } from '../utils/pngMetadata';
 import { NativeBiometric } from '@capgo/capacitor-native-biometric';
 
 export default function GalleryProjects() {
@@ -130,14 +131,13 @@ export default function GalleryProjects() {
 
   const handleDownloadImage = async (image) => {
     const isNativeApp = Capacitor.isNativePlatform();
-    const response = await fetch(image.url);
-    const blob = await response.blob();
+    const blob = await embedGenerationMetadataInBlob(image.url, image);
+    const fileName = `happygen-${image.seed || Date.now()}-${Math.floor(Math.random()*1000)}.png`;
     
     if (isNativeApp) {
       return new Promise(async (resolve) => {
-        const fileName = `happygen-${image.seed || Date.now()}-${Math.floor(Math.random()*1000)}.png`;
         try {
-          await saveImageToGallery(image.url, fileName);
+          await saveImageToGallery(blob, fileName);
           resolve();
         } catch (err) {
           console.error("Download failed:", err);
@@ -148,7 +148,7 @@ export default function GalleryProjects() {
       const blobUrl = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = blobUrl;
-      a.download = `happygen-${image.seed || Date.now()}-${Math.floor(Math.random()*1000)}.png`;
+      a.download = fileName;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
