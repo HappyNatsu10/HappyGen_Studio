@@ -631,6 +631,16 @@ export function AuthProvider({ children }) {
           await reauthenticateWithCredential(user, credential);
         }
         
+        // Preserve historical signup record in Firestore but mark it as deleted for Owner Analytics
+        try {
+          await setDoc(doc(db, 'users', user.uid), {
+            deleted: true,
+            deletedAt: new Date().toISOString(),
+          }, { merge: true });
+        } catch (markErr) {
+          console.warn("Could not mark Firestore user doc as deleted:", markErr);
+        }
+
         await deleteUser(user);
         setCurrentUser(null);
       }

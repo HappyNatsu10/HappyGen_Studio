@@ -3,7 +3,7 @@
  * Owner-only Firestore user signup analytics.
  * Reads `/users` (guarded by Firestore Security Rules so ONLY the verified owner account can list/read).
  */
-import { collection, getDocs } from 'firebase/firestore';
+import { collection, doc, getDocs, setDoc } from 'firebase/firestore';
 import { auth, db } from '../config/firebase';
 
 const CACHE_KEY = 'happygen_owner_user_stats_v1';
@@ -77,7 +77,9 @@ export async function fetchOwnerUserStats({ forceRefresh = false } = {}) {
     snap.forEach((docSnap) => {
       const data = docSnap.data() || {};
       const createdDate = toDateObj(data.createdAt);
+      const deletedDate = toDateObj(data.deletedAt);
       const generatedCount = Number(data.generatedCount || 0);
+      const isDeleted = Boolean(data.deleted);
       users.push({
         id: docSnap.id,
         name: String(data.name || 'Creator').trim() || 'Creator',
@@ -86,6 +88,8 @@ export async function fetchOwnerUserStats({ forceRefresh = false } = {}) {
         tier: String(data.tier || 'Pro Studio Creator'),
         createdAt: createdDate ? createdDate.toISOString() : null,
         createdTs: createdDate ? createdDate.getTime() : 0,
+        deleted: isDeleted,
+        deletedAt: deletedDate ? deletedDate.toISOString() : null,
         generatedCount: Number.isFinite(generatedCount) ? generatedCount : 0,
       });
     });
@@ -104,10 +108,12 @@ export async function fetchOwnerUserStats({ forceRefresh = false } = {}) {
     let signupsLast30d = 0;
     let totalImagesGenerated = 0;
     let activeCreators = 0;
+    let deletedUsers = 0;
 
     for (const u of users) {
       totalImagesGenerated += u.generatedCount;
       if (u.generatedCount > 0) activeCreators += 1;
+      if (u.deleted) deletedUsers += 1;
       if (u.createdTs > 0) {
         const dt = new Date(u.createdTs);
         if (toLocalDayKey(dt) === todayKey) signupsToday += 1;
@@ -118,6 +124,8 @@ export async function fetchOwnerUserStats({ forceRefresh = false } = {}) {
 
     const result = {
       totalUsers: users.length,
+      activeUsers: users.length - deletedUsers,
+      deletedUsers,
       signupsToday,
       signupsLast7d,
       signupsLast30d,
@@ -244,6 +252,19 @@ export function computeUserSignupBuckets(userStats, { timeframe = 'daily', range
     }));
 }
 
+export async function setUserDeletedStatus(uid, isDeleted) {
+  if (!db || !uid) throw new Error('Missing Firestore user ID.');
+  const payload = isDeleted
+    ? { deleted: true, deletedAt: new Date().toISOString() }
+    : { deleted: false, deletedAt: null };
+  await setDoc(doc(db, 'users', uid), payload, { merge: true });
+  try {
+    sessionStorage.removeItem(CACHE_KEY);
+  } catch {
+    // ignore
+  }
+}
+
 export function buildUserStatsExport(userStats, format = 'csv') {
   const users = userStats?.users || [];
   const stamp = new Date().toISOString().split('T')[0];
@@ -253,6 +274,8 @@ export function buildUserStatsExport(userStats, format = 'csv') {
       exportedAt: new Date().toISOString(),
       summary: {
         totalUsers: userStats?.totalUsers || 0,
+        activeUsers: userStats?.activeUsers ?? (userStats?.totalUsers || 0),
+        deletedUsers: userStats?.deletedUsers || 0,
         signupsToday: userStats?.signupsToday || 0,
         signupsLast7d: userStats?.signupsLast7d || 0,
         signupsLast30d: userStats?.signupsLast30d || 0,
@@ -263,6 +286,8 @@ export function buildUserStatsExport(userStats, format = 'csv') {
         uid: u.id,
         name: u.name,
         email: u.email,
+        status: u.deleted ? 'Deleted' : 'Active',
+        deletedAt: u.deletedAt || null,
         tier: u.tier,
         createdAt: u.createdAt,
         generatedCount: u.generatedCount,
@@ -279,9 +304,18 @@ export function buildUserStatsExport(userStats, format = 'csv') {
     const s = String(v ?? '');
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  const header = ['UID', 'Name', 'Email', 'Tier', 'Signed Up At', 'Images Generated'].join(',');
+  const header = ['UID', 'Name', 'Email', 'Status', 'Tier', 'Signed Up At', 'Deleted At', 'Images Generated'].join(',');
   const rows = users.map((u) =>
-    [u.id, u.name, u.email, u.tier, u.createdAt || '', u.generatedCount].map(esc).join(',')
+    [
+      u.id,
+      u.name,
+      u.email,
+      u.deleted ? 'Deleted' : 'Active',
+      u.tier,
+      u.createdAt || '',
+      u.deletedAt || '',
+      u.generatedCount,
+    ].map(esc).join(',')
   );
   return {
     filename: `happygen-users-${stamp}.csv`,

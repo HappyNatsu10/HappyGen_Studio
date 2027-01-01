@@ -31,13 +31,21 @@ rules_version = '2';
 //   - customSettings: map (optional, max 4 allowed keys: preferredModel,
 //     defaultSteps, defaultCfg, defaultResolution) - Default generation config
 //   - modelProfiles: map (optional, max 200 keys) - Per-model saved presets
+//   - deleted: bool (optional) - Soft-delete flag for Owner Analytics tracking
+//   - deletedAt: null, timestamp, or string (ISO 8601 date string <= 40 chars)
+//     (optional) - Soft-delete timestamp for Owner Analytics tracking
 //
 // Access Patterns & Queries:
 //   - Authenticated user: get, create, update, delete ONLY /users/{uid}.
 //     Regular users CANNOT list /users or access other users' documents.
+//     On account deletion (AuthContext.jsx), users soft-mark their own doc with
+//     { deleted: true, deletedAt: <ISO string> } via setDoc(..., { merge: true })
+//     before calling deleteUser(user).
 //   - App Owner (afilakaprecious@gmail.com or custom claim admin == true):
 //     get and list across /users for the Owner-Only Signup Analytics Dashboard
-//     (getDocs(collection(db, 'users')) in src/services/userStatsService.js).
+//     (getDocs(collection(db, 'users')) in src/services/userStatsService.js),
+//     plus narrowly scoped update of ONLY ['deleted', 'deletedAt'] to toggle
+//     Active / Deleted status for legacy orphaned accounts.
 //   - All other collections and subcollections: explicitly denied.
 //
 // ===============================================================
@@ -144,6 +152,11 @@ service cloud.firestore {
       return val is timestamp || isValidDateString(val);
     }
 
+    // Validate deletedAt value (null, Firestore timestamp, or ISO 8601 string)
+    function isValidDeletedAt(val) {
+      return val == null || isValidCreatedAt(val);
+    }
+
     // Validate customSettings map schema, types, and bounds
     function isValidCustomSettings(settings) {
       return settings is map &&
@@ -177,7 +190,9 @@ service cloud.firestore {
           'favouriteFolders',
           'favouriteModels',
           'customSettings',
-          'modelProfiles'
+          'modelProfiles',
+          'deleted',
+          'deletedAt'
         ]) &&
         (!('name' in data) || (data.name is string && data.name.size() >= 1 && data.name.size() <= 120)) &&
         (!('email' in data) || (data.email is string && data.email.size() <= 254 && (data.email == '' || isValidEmail(data.email)))) &&
@@ -190,7 +205,20 @@ service cloud.firestore {
         (!('favouriteFolders' in data) || isValidList(data.favouriteFolders, 100)) &&
         (!('favouriteModels' in data) || isValidList(data.favouriteModels, 500)) &&
         (!('customSettings' in data) || isValidCustomSettings(data.customSettings)) &&
-        (!('modelProfiles' in data) || (data.modelProfiles is map && data.modelProfiles.keys().size() <= 200));
+        (!('modelProfiles' in data) || (data.modelProfiles is map && data.modelProfiles.keys().size() <= 200)) &&
+        (!('deleted' in data) || data.deleted is bool) &&
+        (!('deletedAt' in data) || isValidDeletedAt(data.deletedAt));
+    }
+
+    // Validate owner-only soft-delete status toggle on /users/{userId}.
+    // Restricts mutation strictly to ['deleted', 'deletedAt'] so legacy orphaned
+    // accounts can be toggled Active/Deleted without touching any other field.
+    function isValidOwnerDeletedStatusUpdate(newData, oldData) {
+      return newData.diff(oldData).affectedKeys().hasOnly(['deleted', 'deletedAt']) &&
+        'deleted' in newData &&
+        newData.deleted is bool &&
+        'deletedAt' in newData &&
+        isValidDeletedAt(newData.deletedAt);
     }
 
     // Prevent self-escalation of tier on create (only default tier allowed)
@@ -227,12 +255,19 @@ service cloud.firestore {
         isValidUser(request.resource.data) &&
         isValidTierOnCreate(request.resource.data);
 
-      // Users can update only their own profile with full schema validation and immutable-field protection
-      allow update: if isOwner(userId) &&
+      // Users can update their own profile with full schema validation and immutable-field
+      // protection; App Owner can update ONLY ['deleted', 'deletedAt'] status fields
+      allow update: if (
+        isOwner(userId) &&
         uidNotModified() &&
         isValidUser(request.resource.data) &&
         isValidTierOnUpdate(request.resource.data, resource.data) &&
-        isCreatedAtImmutable(request.resource.data, resource.data);
+        isCreatedAtImmutable(request.resource.data, resource.data)
+      ) || (
+        isAppOwner() &&
+        uidNotModified() &&
+        isValidOwnerDeletedStatusUpdate(request.resource.data, resource.data)
+      );
 
       // Users can delete only their own profile document
       allow delete: if isOwner(userId);

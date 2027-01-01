@@ -41,6 +41,7 @@ import {
 import {
   buildUserStatsExport,
   computeUserSignupBuckets,
+  setUserDeletedStatus,
 } from '../../services/userStatsService';
 
 export const PLATFORM_META = [
@@ -434,6 +435,28 @@ function PlatformDonut({ platformTotals, total, activePlatform, onSelectPlatform
   );
 }
 
+function UserAvatar({ src, name }) {
+  const [broken, setBroken] = useState(false);
+  if (src && !broken) {
+    return (
+      <img
+        src={src}
+        alt=""
+        onError={() => setBroken(true)}
+        className="w-5 h-5 rounded-full object-cover shrink-0"
+      />
+    );
+  }
+  return (
+    <div
+      className="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold shrink-0"
+      style={{ background: 'var(--surface-2)', color: 'var(--text-secondary)' }}
+    >
+      {(name || 'U').charAt(0).toUpperCase()}
+    </div>
+  );
+}
+
 // ============================================================================
 // Main Detailed Analytics Dashboard + Custom Export Modal
 // ============================================================================
@@ -467,6 +490,7 @@ export default function DownloadAnalyticsDashboardModal({
   const [userSearch, setUserSearch] = useState('');
   const [userSort, setUserSort] = useState({ key: 'createdAt', dir: 'desc' });
   const [userHoverIdx, setUserHoverIdx] = useState(null);
+  const [togglingUid, setTogglingUid] = useState(null);
 
   // Assets table controls
   const [assetSearch, setAssetSearch] = useState('');
@@ -608,6 +632,19 @@ export default function DownloadAnalyticsDashboardModal({
     if (!userStats) return;
     const out = buildUserStatsExport(userStats, format);
     triggerFileDownload(out.content, out.filename, out.mimeType);
+  };
+
+  const handleToggleUserDeleted = async (u) => {
+    if (togglingUid) return;
+    setTogglingUid(u.id);
+    try {
+      await setUserDeletedStatus(u.id, !u.deleted);
+      await onRefreshUsers?.();
+    } catch (err) {
+      console.error('Failed to update user deleted flag:', err);
+    } finally {
+      setTogglingUid(null);
+    }
   };
 
   const toggleSort = (key) => {
@@ -1417,7 +1454,9 @@ export default function DownloadAnalyticsDashboardModal({
                         {(userStats?.totalUsers || 0).toLocaleString()}
                       </div>
                       <div className="text-[10px] mt-1.5" style={{ color: '#10b981' }}>
-                        All signed-up accounts
+                        {userStats?.deletedUsers > 0
+                          ? `${userStats.activeUsers} active • ${userStats.deletedUsers} deleted`
+                          : 'All signed-up accounts'}
                       </div>
                     </div>
 
@@ -1650,12 +1689,13 @@ export default function DownloadAnalyticsDashboardModal({
                                 </button>
                               </th>
                             ))}
+                            <th className="py-2 px-2 font-semibold text-right">Status</th>
                           </tr>
                         </thead>
                         <tbody>
                           {filteredUsers.length === 0 ? (
                             <tr>
-                              <td colSpan={4} className="py-6 text-center text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
+                              <td colSpan={5} className="py-6 text-center text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
                                 No matching users found.
                               </td>
                             </tr>
@@ -1664,21 +1704,12 @@ export default function DownloadAnalyticsDashboardModal({
                               <tr
                                 key={u.id}
                                 className="border-b last:border-b-0 hover:bg-[var(--surface-1)]/70 transition-colors"
-                                style={{ borderColor: 'var(--border-subtle)' }}
+                                style={{ borderColor: 'var(--border-subtle)', opacity: u.deleted ? 0.72 : 1 }}
                               >
                                 <td className="py-2 px-2 font-medium" style={{ color: 'var(--text-primary)' }}>
                                   <div className="flex items-center gap-2">
-                                    {u.avatar ? (
-                                      <img src={u.avatar} alt="" className="w-5 h-5 rounded-full object-cover shrink-0" />
-                                    ) : (
-                                      <div
-                                        className="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold shrink-0"
-                                        style={{ background: 'var(--surface-2)', color: 'var(--text-secondary)' }}
-                                      >
-                                        {(u.name || 'U').charAt(0).toUpperCase()}
-                                      </div>
-                                    )}
-                                    <span className="truncate max-w-[160px]">{u.name}</span>
+                                    <UserAvatar src={u.avatar} name={u.name} />
+                                    <span className={`truncate max-w-[160px] ${u.deleted ? 'line-through' : ''}`}>{u.name}</span>
                                   </div>
                                 </td>
                                 <td className="py-2 px-2 font-mono text-[10.5px]" style={{ color: 'var(--text-secondary)' }}>
@@ -1695,6 +1726,30 @@ export default function DownloadAnalyticsDashboardModal({
                                 </td>
                                 <td className="py-2 px-2 font-mono font-bold text-right" style={{ color: 'var(--accent, #6366f1)' }}>
                                   {u.generatedCount.toLocaleString()}
+                                </td>
+                                <td className="py-2 px-2 text-right whitespace-nowrap">
+                                  <button
+                                    type="button"
+                                    disabled={togglingUid === u.id}
+                                    onClick={() => handleToggleUserDeleted(u)}
+                                    title={u.deleted ? 'Click to mark as Active' : 'Click to mark as Deleted (removed from Auth)'}
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-semibold border cursor-pointer transition-opacity hover:opacity-85 disabled:opacity-40"
+                                    style={
+                                      u.deleted
+                                        ? {
+                                            background: 'rgba(244, 63, 94, 0.12)',
+                                            borderColor: 'rgba(244, 63, 94, 0.35)',
+                                            color: '#f43f5e',
+                                          }
+                                        : {
+                                            background: 'rgba(16, 185, 129, 0.12)',
+                                            borderColor: 'rgba(16, 185, 129, 0.3)',
+                                            color: '#10b981',
+                                          }
+                                    }
+                                  >
+                                    {u.deleted ? 'Deleted' : 'Active'}
+                                  </button>
                                 </td>
                               </tr>
                             ))

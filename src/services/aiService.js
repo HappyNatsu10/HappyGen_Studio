@@ -501,6 +501,7 @@ export const generateImageAI = async ({
   isAdultMode = false,
   negativePrompt = '',
   sampler = 'Euler a',
+  schedule = 'Automatic',
   controlnet = null,
   regions = null,
   regionalBaseRatio = 0.25,
@@ -545,7 +546,10 @@ export const generateImageAI = async ({
           width,
           height,
           seed: currentSeed,
+          sampler: sampler,
           sampler_name: sampler,
+          schedule: schedule,
+          schedule_type: schedule,
           base_model: serializeBaseModel(baseModel, ''),
           loras: loras.map(l => ({
             name: l.id || l.name,
@@ -831,7 +835,9 @@ export const generateImg2Img = async ({
           width,
           height,
           seed: currentSeed,
+          sampler: sampler,
           sampler_name: sampler,
+          schedule: schedule,
           schedule_type: schedule,
           base_model: serializeBaseModel(baseModel, baseModel),
           loras: loras.map(l => ({
