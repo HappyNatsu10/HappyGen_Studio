@@ -3121,22 +3121,6 @@ def _try_pinggy(port=8000, cancel_event=None):
     ]
     return _try_ssh_tunnel("Pinggy", cmd, r"https://[a-zA-Z0-9.-]+\.pinggy\.(?:link|io|online)", verify_timeout=12, cancel_event=cancel_event)
 
-def _try_serveo(port=8000, cancel_event=None):
-    cmd = [
-        "ssh",
-        "-o", "StrictHostKeyChecking=no",
-        "-o", "UserKnownHostsFile=/dev/null",
-        "-o", "ServerAliveInterval=15",
-        "-o", "ServerAliveCountMax=3",
-        "-o", "TCPKeepAlive=yes",
-        "-o", "ConnectTimeout=8",
-        "-o", "ExitOnForwardFailure=yes",
-        "-T",
-        "-R", f"80:127.0.0.1:{port}",
-        "serveo.net",
-    ]
-    return _try_ssh_tunnel("Serveo", cmd, r"https://[a-zA-Z0-9.-]+\.(?:serveo\.net|serveousercontent\.com)", verify_timeout=12, cancel_event=cancel_event)
-
 def _try_ngrok(port=8000, cancel_event=None):
     token = os.environ.get("NGROK_AUTHTOKEN", "").strip()
     if not token:
@@ -3244,7 +3228,6 @@ def _start_verified_tunnel(port=8000):
         "localhost.run": [("localhost.run", _try_localhost_run)],
         "lhr": [("localhost.run", _try_localhost_run)],
         "pinggy": [("Pinggy", _try_pinggy)],
-        "serveo": [("Serveo", _try_serveo)],
         "localtunnel": [("LocalTunnel", _try_localtunnel)],
         "ngrok": [("ngrok", _try_ngrok)],
     }
@@ -3272,7 +3255,7 @@ def _start_verified_tunnel(port=8000):
     if url:
         return url, handle
 
-    # Wave 2: Prefer Pinggy (port 443) before Serveo — Pinggy is far more stable than Serveo's port-22 relay
+    # Wave 2: Pinggy over TCP port 443 (firewall-friendly and far more stable than legacy SSH relays)
     print("⚠️ Wave 1 unavailable — connecting via Pinggy (port 443)...", flush=True)
     url, handle = _race_tunnels([
         ("Pinggy (port 443)", _try_pinggy),
@@ -3280,17 +3263,17 @@ def _start_verified_tunnel(port=8000):
     if url:
         return url, handle
 
-    # Wave 3 (Last resort): Race Serveo + LocalTunnel only if Cloudflare, localhost.run, and Pinggy all fail
-    print("⚠️ Wave 2 unavailable — racing last-resort tunnels (Serveo + LocalTunnel)...", flush=True)
+    # Wave 3 (Last resort): Retry Cloudflare alongside LocalTunnel (Serveo permanently disabled due to frequent silent drops)
+    print("⚠️ Wave 2 unavailable — retrying Cloudflare + LocalTunnel...", flush=True)
     url, handle = _race_tunnels([
-        ("Serveo", _try_serveo),
+        ("Cloudflare (retry)", _try_cloudflare),
         ("LocalTunnel", _try_localtunnel),
     ], port=port)
     if url:
         return url, handle
 
     raise RuntimeError(
-        "All tunnel providers failed (Cloudflare, localhost.run, Pinggy, Serveo, LocalTunnel). "
+        "All tunnel providers failed (Cloudflare, localhost.run, Pinggy, LocalTunnel). "
         "Tip: Paste a free NGROK_AUTHTOKEN in Cell 4 (from https://dashboard.ngrok.com/get-started/your-authtoken) for instant 99.9% reliable tunnels."
     )
 
@@ -3298,6 +3281,26 @@ threading.Thread(target=lambda: uvicorn.run(app, host="0.0.0.0", port=8000, log_
 _wait_for_local_server(8000, timeout_sec=15)
 _active_tunnel_url, _active_tunnel_handle = _start_verified_tunnel(port=8000)
 
-# Keep server and tunnel alive
+# Keep server and tunnel alive (auto-relaunch tunnel if subprocess exits or goes unreachable)
+_tunnel_fail_streak = 0
 while True:
-    time.sleep(60)
+    time.sleep(45)
+    try:
+        proc_dead = hasattr(_active_tunnel_handle, "poll") and _active_tunnel_handle.poll() is not None
+        if proc_dead:
+            _tunnel_fail_streak = 3
+        elif _verify_tunnel_url(_active_tunnel_url, timeout_sec=10, proc=_active_tunnel_handle):
+            _tunnel_fail_streak = 0
+        else:
+            _tunnel_fail_streak += 1
+    except Exception:
+        _tunnel_fail_streak += 1
+
+    if _tunnel_fail_streak >= 3:
+        print("\n⚠️ Active tunnel disconnected — automatically launching a fresh tunnel (GPU model stays loaded)...", flush=True)
+        _kill_tunnel_handle(_active_tunnel_handle)
+        try:
+            _active_tunnel_url, _active_tunnel_handle = _start_verified_tunnel(port=8000)
+            _tunnel_fail_streak = 0
+        except Exception as _re_err:
+            print(f"⚠️ Tunnel auto-reconnect failed: {_re_err}", flush=True)
