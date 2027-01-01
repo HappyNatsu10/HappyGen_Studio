@@ -61,10 +61,13 @@ const SAMPLERS = [
   { id: 'Heun', label: 'Heun (2x)' },
   { id: 'DPM2', label: 'DPM2 (2x)' },
   { id: 'DPM2 a', label: 'DPM2 a (2x)' },
+  { id: 'DPM++ 2S a', label: 'DPM++ 2S a (2x)' },
   { id: 'DPM++ 2M', label: 'DPM++ 2M' },
   { id: 'DPM++ 2M SDE', label: 'DPM++ 2M SDE' },
   { id: 'DPM++ 3M SDE', label: 'DPM++ 3M SDE' },
   { id: 'DPM++ SDE', label: 'DPM++ SDE (2x)' },
+  { id: 'LCM', label: 'LCM (Fast)' },
+  { id: 'TCD', label: 'TCD (Fast)' },
   { id: 'UniPC', label: 'UniPC' },
   { id: 'LMS', label: 'LMS' },
   { id: 'DDIM', label: 'DDIM' },
@@ -73,6 +76,7 @@ const SAMPLERS = [
 const SCHEDULES = [
   { id: 'Automatic', label: 'Automatic' },
   { id: 'Karras', label: 'Karras' },
+  { id: 'SGM Uniform', label: 'SGM Uniform' },
   { id: 'Exponential', label: 'Exponential' },
   { id: 'Beta', label: 'Beta' },
 ];

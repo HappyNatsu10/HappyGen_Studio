@@ -11,10 +11,13 @@ export const VALID_SAMPLERS = new Set([
   'Heun',
   'DPM2',
   'DPM2 a',
+  'DPM++ 2S a',
   'DPM++ 2M',
   'DPM++ 2M SDE',
   'DPM++ 3M SDE',
   'DPM++ SDE',
+  'LCM',
+  'TCD',
   'UniPC',
   'LMS',
   'DDIM',
@@ -23,6 +26,7 @@ export const VALID_SAMPLERS = new Set([
 export const VALID_SCHEDULES = new Set([
   'Automatic',
   'Karras',
+  'SGM Uniform',
   'Exponential',
   'Beta',
 ]);
@@ -88,8 +92,9 @@ export function normalizeSamplerAndSchedule(rawSampler, rawSchedule = 'Automatic
     } else if (/\bbeta\b/i.test(sampler)) {
       if (!rawSchedule || schedule === 'Automatic') schedule = 'Beta';
       sampler = sampler.replace(/\s*beta\b/ig, '').trim();
-    } else if (/\bsgm\s*uniform\b/i.test(sampler)) {
-      sampler = sampler.replace(/\s*sgm\s*uniform\b/ig, '').trim();
+    } else if (/\bsgm[\s_-]*uniform\b/i.test(sampler)) {
+      if (!rawSchedule || schedule === 'Automatic') schedule = 'SGM Uniform';
+      sampler = sampler.replace(/\s*sgm[\s_-]*uniform\b/ig, '').trim();
     }
 
     // Match canonical casing
@@ -147,10 +152,16 @@ export function getArchitectureDefaultPreset(baseModel) {
     return { id: 'standard', label: 'Standard (Anima)', sampler: 'Euler', schedule: 'Automatic', steps: 20, cfg: 4.5 };
   }
   if (combined.includes('lightning')) {
-    return { id: 'standard', label: 'Standard (Lightning)', sampler: 'DPM++ SDE', schedule: 'Karras', steps: 6, cfg: 1.5 };
+    return { id: 'standard', label: 'Standard (Lightning)', sampler: 'DPM++ SDE', schedule: 'SGM Uniform', steps: 6, cfg: 1.8 };
   }
-  if (combined.includes('turbo') || combined.includes('lcm') || combined.includes('hyper')) {
-    return { id: 'standard', label: 'Standard (Turbo)', sampler: 'Euler a', schedule: 'Automatic', steps: 6, cfg: 2.0 };
+  if (combined.includes('lcm')) {
+    return { id: 'standard', label: 'Standard (LCM)', sampler: 'LCM', schedule: 'Automatic', steps: 6, cfg: 1.5 };
+  }
+  if (combined.includes('tcd')) {
+    return { id: 'standard', label: 'Standard (TCD)', sampler: 'TCD', schedule: 'Automatic', steps: 6, cfg: 1.5 };
+  }
+  if (combined.includes('turbo') || combined.includes('hyper')) {
+    return { id: 'standard', label: 'Standard (Turbo)', sampler: 'DPM++ SDE', schedule: 'SGM Uniform', steps: 6, cfg: 2.0 };
   }
   const realistic = isRealisticModel(baseModel);
 
@@ -215,10 +226,13 @@ function cleanTextForParsing(raw) {
 const SAMPLER_PATTERNS = [
   { re: /dpm\+\+\s*3m\s*sde/i, sampler: 'DPM++ 3M SDE' },
   { re: /dpm\+\+\s*2m\s*sde/i, sampler: 'DPM++ 2M SDE' },
+  { re: /dpm\+\+\s*2s\s*a\b|dpmpp_2s_ancestral/i, sampler: 'DPM++ 2S a' },
   { re: /dpm\+\+\s*2m/i, sampler: 'DPM++ 2M' },
   { re: /dpm\+\+\s*sde/i, sampler: 'DPM++ SDE' },
   { re: /dpm2\s*a\b|dpm\s*2\s*a\b|dpm2\s*ancestral/i, sampler: 'DPM2 a' },
   { re: /\bdpm2\b/i, sampler: 'DPM2' },
+  { re: /\blcm\b|lcmscheduler/i, sampler: 'LCM' },
+  { re: /\btcd\b|tcdscheduler/i, sampler: 'TCD' },
   { re: /euler\s*(?:a\b|ancestral)|eulerancestraldiscretescheduler|euler_ancestral/i, sampler: 'Euler a' },
   { re: /euler\s*\(?\s*trailing\s*\)?/i, sampler: 'Euler (trailing)' },
   { re: /\beuler\b|eulerdiscretescheduler/i, sampler: 'Euler' },
@@ -252,34 +266,39 @@ function extractSamplerAndScheduleFromText(text) {
       // Check the chunk right after the first sampler (up to first `/` or `,`) for Karras/Exponential/Beta
       const primaryOption = seg.slice(bestIdx).split(/[\/,]/)[0];
       if (/\bkarras\b/i.test(primaryOption)) schedule = 'Karras';
+      else if (/\bsgm[\s_-]*uniform\b/i.test(primaryOption)) schedule = 'SGM Uniform';
       else if (/\bexponential\b/i.test(primaryOption)) schedule = 'Exponential';
       else if (/\bbeta\b/i.test(primaryOption)) schedule = 'Beta';
-      else if (/\b(?:automatic|normal|simple|uniform|sgm\s*uniform)\b/i.test(primaryOption)) schedule = 'Automatic';
+      else if (/\b(?:automatic|normal|simple|uniform)\b/i.test(primaryOption)) schedule = 'Automatic';
       break;
     }
   }
 
-  // 2. Check explicit schedule label (e.g. "Schedule type: Karras", "Scheduler: Beta")
+  // 2. Check explicit schedule label (e.g. "Schedule type: Karras", "Scheduler: SGM Uniform")
   if (!schedule) {
     const schedMatch = text.match(/(?:schedule\s*type|schedule|scheduler)\s*[:=]\s*([^\n.;|]{2,40})/i);
     if (schedMatch) {
       const seg = schedMatch[1];
       if (/\bkarras\b/i.test(seg)) schedule = 'Karras';
+      else if (/\bsgm[\s_-]*uniform\b/i.test(seg)) schedule = 'SGM Uniform';
       else if (/\bexponential\b/i.test(seg)) schedule = 'Exponential';
       else if (/\bbeta\b/i.test(seg)) schedule = 'Beta';
-      else if (/\b(?:automatic|normal|simple|uniform|sgm\s*uniform)\b/i.test(seg)) schedule = 'Automatic';
+      else if (/\b(?:automatic|normal|simple|uniform)\b/i.test(seg)) schedule = 'Automatic';
     }
   }
 
   // 3. Fallback: scan the text for an unambiguous standalone sampler token (e.g., "EulerDiscreteScheduler" or "DPM++ 2M Karras")
   if (!sampler) {
     const unambiguous = [
-      { re: /dpm\+\+\s*3m\s*sde(?:\s+(karras|exponential|beta))?/i, sampler: 'DPM++ 3M SDE' },
-      { re: /dpm\+\+\s*2m\s*sde(?:\s+(karras|exponential|beta))?/i, sampler: 'DPM++ 2M SDE' },
-      { re: /dpm\+\+\s*2m(?:\s+(karras|exponential|beta))?/i, sampler: 'DPM++ 2M' },
-      { re: /dpm\+\+\s*sde(?:\s+(karras|exponential|beta))?/i, sampler: 'DPM++ SDE' },
-      { re: /eulerancestraldiscretescheduler|\beuler\s+a\b(?:\s+(karras|exponential|beta))?/i, sampler: 'Euler a' },
+      { re: /dpm\+\+\s*3m\s*sde(?:\s+(karras|sgm[\s_-]*uniform|exponential|beta))?/i, sampler: 'DPM++ 3M SDE' },
+      { re: /dpm\+\+\s*2m\s*sde(?:\s+(karras|sgm[\s_-]*uniform|exponential|beta))?/i, sampler: 'DPM++ 2M SDE' },
+      { re: /dpm\+\+\s*2s\s*a(?:\s+(karras|sgm[\s_-]*uniform|exponential|beta))?/i, sampler: 'DPM++ 2S a' },
+      { re: /dpm\+\+\s*2m(?:\s+(karras|sgm[\s_-]*uniform|exponential|beta))?/i, sampler: 'DPM++ 2M' },
+      { re: /dpm\+\+\s*sde(?:\s+(karras|sgm[\s_-]*uniform|exponential|beta))?/i, sampler: 'DPM++ SDE' },
+      { re: /eulerancestraldiscretescheduler|\beuler\s+a\b(?:\s+(karras|sgm[\s_-]*uniform|exponential|beta))?/i, sampler: 'Euler a' },
       { re: /eulerdiscretescheduler/i, sampler: 'Euler' },
+      { re: /lcmscheduler/i, sampler: 'LCM' },
+      { re: /tcdscheduler/i, sampler: 'TCD' },
     ];
     for (const p of unambiguous) {
       const hit = p.re.exec(text);
@@ -287,7 +306,7 @@ function extractSamplerAndScheduleFromText(text) {
         sampler = p.sampler;
         if (!schedule && hit[1]) {
           const s = hit[1].toLowerCase();
-          schedule = s === 'karras' ? 'Karras' : s === 'exponential' ? 'Exponential' : 'Beta';
+          schedule = s === 'karras' ? 'Karras' : s.startsWith('sgm') ? 'SGM Uniform' : s === 'exponential' ? 'Exponential' : 'Beta';
         }
         break;
       }

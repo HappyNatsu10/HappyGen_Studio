@@ -1851,11 +1851,17 @@ def set_sampler(pipeline, sampler_name, schedule_name="Automatic"):
             KDPM2DiscreteScheduler,
             KDPM2AncestralDiscreteScheduler,
             DPMSolverMultistepScheduler,
+            DPMSolverSinglestepScheduler,
             DPMSolverSDEScheduler,
+            LCMScheduler,
             UniPCMultistepScheduler,
             LMSDiscreteScheduler,
             DDIMScheduler
         )
+        try:
+            from diffusers import TCDScheduler
+        except Exception:
+            TCDScheduler = LCMScheduler
         
         SAMPLERS = {
             "Euler a": (EulerAncestralDiscreteScheduler, {}),
@@ -1864,10 +1870,13 @@ def set_sampler(pipeline, sampler_name, schedule_name="Automatic"):
             "Heun": (HeunDiscreteScheduler, {}),
             "DPM2": (KDPM2DiscreteScheduler, {}),
             "DPM2 a": (KDPM2AncestralDiscreteScheduler, {}),
+            "DPM++ 2S a": (DPMSolverSinglestepScheduler, {"solver_order": 2}),
             "DPM++ 2M": (DPMSolverMultistepScheduler, {}),
             "DPM++ 2M SDE": (DPMSolverMultistepScheduler, {"algorithm_type": "sde-dpmsolver++"}),
             "DPM++ 3M SDE": (DPMSolverMultistepScheduler, {"algorithm_type": "sde-dpmsolver++", "solver_order": 3}),
             "DPM++ SDE": (DPMSolverSDEScheduler, {}),
+            "LCM": (LCMScheduler, {}),
+            "TCD": (TCDScheduler, {}),
             "UniPC": (UniPCMultistepScheduler, {}),
             "LMS": (LMSDiscreteScheduler, {}),
             "DDIM": (DDIMScheduler, {}),
@@ -1876,6 +1885,7 @@ def set_sampler(pipeline, sampler_name, schedule_name="Automatic"):
         SCHEDULES = {
             "Automatic": {},
             "Karras": {"use_karras_sigmas": True},
+            "SGM Uniform": {"timestep_spacing": "trailing"},
             "Exponential": {"use_exponential_sigmas": True},
             "Beta": {"use_beta_sigmas": True},
         }
