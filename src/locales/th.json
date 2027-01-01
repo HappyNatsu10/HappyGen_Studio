@@ -859,7 +859,14 @@
     "thingsToAvoid": "สิ่งที่ควรหลีกเลี่ยง (ไม่บังคับ)",
     "thingsToAvoidPlaceholder": "ไม่บังคับ — เช่น แว่นตา หมวก พื้นหลังสีเข้ม...",
     "imageCount": "จำนวนภาพ",
-    "imageCountHint": "มีกี่รูปแบบที่จะสร้างในคราวเดียว"
+    "imageCountHint": "มีกี่รูปแบบที่จะสร้างในคราวเดียว",
+    "speedTitle": "ความเร็วในการสร้าง",
+    "speedFast": "รวดเร็ว",
+    "speedFastSub": "เร็วขึ้น ~3 เท่า",
+    "speedFastHint": "~3× การสร้าง HD ที่เร็วขึ้นด้วย DMD2 Speed Boost",
+    "speedQuality": "คุณภาพสูง",
+    "speedQualitySub": "รายละเอียดสูงสุด",
+    "speedQualityHint": "การเรนเดอร์แบบเต็มขั้นตอน 26–28 เพื่อรายละเอียดที่ละเอียดสูงสุด"
   },
   "modeSelector": {
     "title": "เลือกโหมดสตูดิโอของคุณ",

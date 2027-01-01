@@ -859,7 +859,14 @@
     "thingsToAvoid": "Čemu se vyhnout (volitelné)",
     "thingsToAvoidPlaceholder": "Volitelné — např. brýle, čepice, tmavé pozadí...",
     "imageCount": "Počet obrázků",
-    "imageCountHint": "Kolik variant vygenerovat najednou"
+    "imageCountHint": "Kolik variant vygenerovat najednou",
+    "speedTitle": "Rychlost generace",
+    "speedFast": "Rychle",
+    "speedFastSub": "~3× rychlejší",
+    "speedFastHint": "~3× rychlejší generace HD s DMD2 Speed Boost",
+    "speedQuality": "Vysoká kvalita",
+    "speedQualitySub": "Max detail",
+    "speedQualityHint": "Plné vykreslování 26–28 kroků pro maximální jemné detaily"
   },
   "modeSelector": {
     "title": "Vyberte režim studia",

@@ -859,7 +859,14 @@
     "thingsToAvoid": "Zu vermeidende Dinge (optional)",
     "thingsToAvoidPlaceholder": "Optional – z.B. Brillen, Hüte, dunkler Hintergrund...",
     "imageCount": "Anzahl der Bilder",
-    "imageCountHint": "Wie viele Variationen gleichzeitig generiert werden sollen"
+    "imageCountHint": "Wie viele Variationen gleichzeitig generiert werden sollen",
+    "speedTitle": "Generationsgeschwindigkeit",
+    "speedFast": "Schnell",
+    "speedFastSub": "~3× schneller",
+    "speedFastHint": "~3x schnellere HD-Generierung mit DMD2 Speed Boost",
+    "speedQuality": "Hohe Qualität",
+    "speedQualitySub": "Maximales Detail",
+    "speedQualityHint": "Vollständiges 26–28-Stufen-Rendering für maximale Detailgenauigkeit"
   },
   "modeSelector": {
     "title": "Wählen Sie Ihren Studiomodus",

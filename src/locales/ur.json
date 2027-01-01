@@ -859,7 +859,14 @@
     "thingsToAvoid": "|\nجن چیزوں سے بچنا ہے (اختیاری)",
     "thingsToAvoidPlaceholder": "|\nاختیاری - جیسے شیشے، ٹوپیاں، سیاہ پس منظر...",
     "imageCount": "تصاویر کی تعداد",
-    "imageCountHint": "|\nایک ساتھ کتنی مختلف حالتیں پیدا کرنی ہیں۔"
+    "imageCountHint": "|\nایک ساتھ کتنی مختلف حالتیں پیدا کرنی ہیں۔",
+    "speedTitle": "جنریشن سپیڈ",
+    "speedFast": "|\nتیز",
+    "speedFastSub": "|\n~3× تیز",
+    "speedFastHint": "|\nDMD2 سپیڈ بوسٹ کے ساتھ ~3× تیز HD جنریشن",
+    "speedQuality": "|\nاعلی معیار",
+    "speedQualitySub": "|\nزیادہ سے زیادہ تفصیل",
+    "speedQualityHint": "|\nزیادہ سے زیادہ باریک تفصیل کے لیے مکمل 26–28 مرحلہ رینڈرنگ"
   },
   "modeSelector": {
     "title": "|\nاپنا اسٹوڈیو موڈ منتخب کریں۔",

@@ -44,6 +44,28 @@ const SILENT_SDXL_DETAILER = {
   triggerWords: [],
 };
 
+// Official public Hugging Face DMD2 4-step fp16 distillation LoRA (100% open download, zero API key)
+// Works cleanly across all SDXL 1.0 & Illustrious checkpoints in Basic Mode when Speed = 'fast'
+export const SILENT_DMD2_SPEED_LORA = {
+  id: 'dmd2-sdxl-4step-fp16',
+  name: 'DMD2 Speed Boost',
+  fileName: 'dmd2_sdxl_4step_lora_fp16.safetensors',
+  downloadUrl: 'https://huggingface.co/tianweiy/DMD2/resolve/main/dmd2_sdxl_4step_lora_fp16.safetensors',
+  baseModel: 'SDXL 1.0',
+  weight: 0.7,
+  triggerWords: [],
+};
+
+export const BASIC_FAST_SETTINGS = {
+  sampler: 'LCM',
+  schedule: 'Automatic',
+  steps: 8,
+  cfg: 1.6,
+  hiresSteps: 8,
+  hiresCfg: 1.6,
+  hiresDenoising: 0.4,
+};
+
 // ── Curated Architecture-Matched Styles (5 per category, pick 0 or 1) ──
 
 const REALISTIC_STYLES = [
@@ -791,11 +813,50 @@ export function toBasicBaseModelPayload(basicModel) {
 }
 
 /**
+ * Resolve locked Basic Mode generation settings based on speedMode ('fast' | 'quality').
+ * - 'fast': DMD2 Speed Boost (8 steps, LCM, CFG 1.6 + 8-step Hires Fix — ~3x faster)
+ * - 'quality': Full standard settings (26-28 steps, DPM++ 2M SDE / Euler a, CFG 4.8-5.5)
+ */
+export function resolveBasicGenerationSettings(category, model, speedMode = 'fast') {
+  const catDefaults = category?.defaultSettings || BASIC_MODE_CATEGORIES[0].defaultSettings;
+  const modelSettings = model?.settings || catDefaults;
+
+  if (speedMode === 'fast') {
+    return {
+      sampler: BASIC_FAST_SETTINGS.sampler,
+      schedule: BASIC_FAST_SETTINGS.schedule,
+      steps: BASIC_FAST_SETTINGS.steps,
+      cfg: BASIC_FAST_SETTINGS.cfg,
+      hiresUpscaler: catDefaults.hiresUpscaler,
+      hiresScale: catDefaults.hiresScale,
+      hiresSteps: BASIC_FAST_SETTINGS.hiresSteps,
+      hiresCfg: BASIC_FAST_SETTINGS.hiresCfg,
+      hiresDenoising: BASIC_FAST_SETTINGS.hiresDenoising,
+      defaultNegative: catDefaults.defaultNegative,
+    };
+  }
+
+  return {
+    sampler: modelSettings.sampler || catDefaults.sampler,
+    schedule: modelSettings.schedule || catDefaults.schedule,
+    steps: modelSettings.steps || catDefaults.steps,
+    cfg: modelSettings.cfg ?? catDefaults.cfg,
+    hiresUpscaler: catDefaults.hiresUpscaler,
+    hiresScale: catDefaults.hiresScale,
+    hiresSteps: catDefaults.hiresSteps,
+    hiresCfg: 0,
+    hiresDenoising: catDefaults.hiresDenoising,
+    defaultNegative: catDefaults.defaultNegative,
+  };
+}
+
+/**
  * Build the backend LoRA array for a Basic Mode generation:
  * - Includes the optional user-picked Style LoRA (0 or 1)
  * - Silently appends any automatic detailer LoRA(s) for that model (e.g., Realistic models)
+ * - Silently appends the official HuggingFace DMD2 Speed LoRA when speedMode === 'fast'
  */
-export function buildBasicModeLoras(basicModel, selectedStyle) {
+export function buildBasicModeLoras(basicModel, selectedStyle, speedMode = 'fast') {
   const list = [];
   if (selectedStyle) {
     list.push({
@@ -815,6 +876,9 @@ export function buildBasicModeLoras(basicModel, selectedStyle) {
         list.push({ ...det });
       }
     }
+  }
+  if (speedMode === 'fast' && !list.some((x) => x.fileName === SILENT_DMD2_SPEED_LORA.fileName)) {
+    list.push({ ...SILENT_DMD2_SPEED_LORA });
   }
   return list;
 }

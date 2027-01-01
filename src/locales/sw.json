@@ -859,7 +859,14 @@
     "thingsToAvoid": "Mambo ya Kuepuka (Si lazima)",
     "thingsToAvoidPlaceholder": "Hiari - k.m. glasi, kofia, mandharinyuma meusi...",
     "imageCount": "Idadi ya Picha",
-    "imageCountHint": "Ni tofauti ngapi za kutengeneza mara moja"
+    "imageCountHint": "Ni tofauti ngapi za kutengeneza mara moja",
+    "speedTitle": "Kasi ya Kizazi",
+    "speedFast": "Haraka",
+    "speedFastSub": "~3× kasi zaidi",
+    "speedFastHint": "~ 3× kizazi cha HD cha kasi zaidi na Kiongeza Kasi cha DMD2",
+    "speedQuality": "Ubora wa Juu",
+    "speedQualitySub": "Maelezo ya juu",
+    "speedQualityHint": "Utoaji kamili wa hatua 26–28 kwa maelezo ya juu zaidi"
   },
   "modeSelector": {
     "title": "Chagua Hali yako ya Studio",

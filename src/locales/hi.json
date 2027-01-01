@@ -859,7 +859,14 @@
     "thingsToAvoid": "किन चीज़ों से बचना चाहिए (वैकल्पिक)",
     "thingsToAvoidPlaceholder": "वैकल्पिक - उदा. चश्मा, टोपी, गहरे रंग की पृष्ठभूमि...",
     "imageCount": "छवियों की संख्या",
-    "imageCountHint": "एक साथ कितनी विविधताएँ उत्पन्न करनी हैं"
+    "imageCountHint": "एक साथ कितनी विविधताएँ उत्पन्न करनी हैं",
+    "speedTitle": "पीढ़ी की गति",
+    "speedFast": "तेज",
+    "speedFastSub": "~3× तेज",
+    "speedFastHint": "DMD2 स्पीड बूस्ट के साथ ~3× तेज़ HD जेनरेशन",
+    "speedQuality": "उच्च गुणवत्ता",
+    "speedQualitySub": "अधिकतम विवरण",
+    "speedQualityHint": "अधिकतम सूक्ष्म विवरण के लिए पूर्ण 26-28 चरणों का प्रतिपादन"
   },
   "modeSelector": {
     "title": "अपना स्टूडियो मोड चुनें",

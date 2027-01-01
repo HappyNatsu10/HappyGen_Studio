@@ -859,7 +859,14 @@
     "thingsToAvoid": "דברים שיש להימנע מהם (אופציונלי)",
     "thingsToAvoidPlaceholder": "אופציונלי - למשל. משקפיים, כובעים, רקע כהה...",
     "imageCount": "מספר תמונות",
-    "imageCountHint": "כמה וריאציות ליצור בבת אחת"
+    "imageCountHint": "כמה וריאציות ליצור בבת אחת",
+    "speedTitle": "מהירות דור",
+    "speedFast": "מהר",
+    "speedFastSub": "~3× מהר יותר",
+    "speedFastHint": "~3× דור HD מהיר יותר עם DMD2 Speed Boost",
+    "speedQuality": "איכות גבוהה",
+    "speedQualitySub": "מקסימום פירוט",
+    "speedQualityHint": "עיבוד מלא של 26-28 שלבים לפרטים עדינים מקסימליים"
   },
   "modeSelector": {
     "title": "בחר את מצב הסטודיו שלך",

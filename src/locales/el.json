@@ -859,7 +859,14 @@
     "thingsToAvoid": "Πράγματα που πρέπει να αποφύγετε (Προαιρετικά)",
     "thingsToAvoidPlaceholder": "Προαιρετικό — π.χ. γυαλιά, καπέλα, σκούρο φόντο...",
     "imageCount": "Αριθμός εικόνων",
-    "imageCountHint": "Πόσες παραλλαγές να δημιουργηθούν ταυτόχρονα"
+    "imageCountHint": "Πόσες παραλλαγές να δημιουργηθούν ταυτόχρονα",
+    "speedTitle": "Ταχύτητα Γενιάς",
+    "speedFast": "Γρήγορα",
+    "speedFastSub": "~3× πιο γρήγορα",
+    "speedFastHint": "~3× ταχύτερη παραγωγή HD με DMD2 Speed Boost",
+    "speedQuality": "Υψηλής Ποιότητας",
+    "speedQualitySub": "Μέγιστη λεπτομέρεια",
+    "speedQualityHint": "Πλήρης απόδοση 26–28 βημάτων για μέγιστη λεπτομέρεια"
   },
   "modeSelector": {
     "title": "Επιλέξτε τη λειτουργία στούντιο",

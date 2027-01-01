@@ -859,7 +859,14 @@
     "thingsToAvoid": "Vältettävät asiat (valinnainen)",
     "thingsToAvoidPlaceholder": "Valinnainen - esim. lasit, hatut, tumma tausta...",
     "imageCount": "Kuvien määrä",
-    "imageCountHint": "Kuinka monta muunnelmaa luodaan kerralla"
+    "imageCountHint": "Kuinka monta muunnelmaa luodaan kerralla",
+    "speedTitle": "Sukupolven nopeus",
+    "speedFast": "Nopeasti",
+    "speedFastSub": "~3x nopeampi",
+    "speedFastHint": "~3 kertaa nopeampi HD-sukupolvi DMD2 Speed Boostilla",
+    "speedQuality": "Korkea laatu",
+    "speedQualitySub": "Max yksityiskohta",
+    "speedQualityHint": "Täysi 26–28-vaiheinen renderöinti mahdollisimman hienoja yksityiskohtia varten"
   },
   "modeSelector": {
     "title": "Valitse Studio-tila",

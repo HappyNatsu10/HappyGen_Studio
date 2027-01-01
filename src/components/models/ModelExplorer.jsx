@@ -117,6 +117,7 @@ export default function ModelExplorer(props) {
     isAdultMode = storeIsAdultMode,
     isModal = false,
     forcedBaseModel = null,
+    compatibleBaseModels = null,
     forcedType = null,
     allowedTypes = null,
     enableSizeFilter = false,
@@ -331,8 +332,10 @@ export default function ModelExplorer(props) {
     if (typeFilter !== 'All') {
       displayResults = displayResults.filter(m => m.type === typeFilter);
     }
-    // Filter by base model
-    const actualBase = (forcedBaseModel && forcedBaseModel !== 'All') ? forcedBaseModel : baseModelFilter;
+    // Filter by base model (use active baseModelFilter when compatibleBaseModels lets user switch compatible families)
+    const actualBase = (compatibleBaseModels && compatibleBaseModels.length > 0)
+      ? baseModelFilter
+      : ((forcedBaseModel && forcedBaseModel !== 'All') ? forcedBaseModel : baseModelFilter);
     if (actualBase !== 'All') {
       displayResults = displayResults.filter(m => {
         const supported = m.versions ? m.versions.map(v => v.baseModel) : (m.version?.baseModel ? [m.version.baseModel] : []);
@@ -452,7 +455,18 @@ export default function ModelExplorer(props) {
                 );
               })}
 
-              {(!forcedBaseModel || forcedBaseModel === 'All') && (
+              {compatibleBaseModels && compatibleBaseModels.length > 0 ? (
+                <div className="flex items-center gap-2 ml-3">
+                  <span className="text-[11px] font-medium" style={{ color: 'var(--text-tertiary)' }}>{t('explorer.base', 'Base:')}</span>
+                  <CustomSelect
+                    value={baseModelFilter}
+                    onChange={val => setBaseModelFilter(val)}
+                    size="sm"
+                    className={`min-w-[165px] ${compatibleBaseModels.length === 1 ? 'opacity-80 pointer-events-none' : ''}`}
+                    options={compatibleBaseModels.map(opt => ({ label: opt.label, value: opt.value }))}
+                  />
+                </div>
+              ) : (!forcedBaseModel || forcedBaseModel === 'All') ? (
                 <div className="flex items-center gap-2 ml-3">
                   <span className="text-[11px] font-medium" style={{ color: 'var(--text-tertiary)' }}>{t('explorer.base', 'Base:')}</span>
                   <CustomSelect
@@ -463,8 +477,7 @@ export default function ModelExplorer(props) {
                     options={BASE_MODEL_FILTERS.map(b => ({ label: b, value: b }))}
                   />
                 </div>
-              )}
-              {forcedBaseModel && forcedBaseModel !== 'All' && (
+              ) : (
                 <div className="flex items-center gap-2 ml-3">
                   <span className="text-[11px] font-medium" style={{ color: 'var(--text-tertiary)' }}>{t('explorer.base', 'Base:')}</span>
                   <CustomSelect
@@ -713,9 +726,10 @@ export default function ModelExplorer(props) {
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-4">
           {displayResults.map(model => {
             let displayModel = model;
-            // Dynamically select the version that matches the forced base model for Favorites
-            if (activeTab === 'Favourites' && forcedBaseModel && forcedBaseModel !== 'All' && model.versions) {
-              const matchingVersion = model.versions.find(v => v.baseModel === forcedBaseModel);
+            // Dynamically select the version that matches the active compatible/forced base model for Favorites
+            const favTargetBase = (compatibleBaseModels && compatibleBaseModels.length > 0) ? baseModelFilter : forcedBaseModel;
+            if (activeTab === 'Favourites' && favTargetBase && favTargetBase !== 'All' && model.versions) {
+              const matchingVersion = model.versions.find(v => v.baseModel === favTargetBase);
                                    
               if (matchingVersion) {
                 displayModel = {

@@ -349,7 +349,8 @@ def download_civitai_model(download_url, dest_path, api_key):
     if os.path.exists(dest_path): return True
     active_key = api_key if api_key else CIVITAI_API_KEY
     headers = {}
-    if active_key: headers["Authorization"] = f"Bearer {active_key}"
+    if active_key and "civitai.com" in str(download_url).lower():
+        headers["Authorization"] = f"Bearer {active_key}"
     try:
         response = requests.get(download_url, headers=headers, stream=True)
         if response.status_code == 200:

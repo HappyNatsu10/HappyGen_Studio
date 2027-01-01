@@ -860,7 +860,14 @@
     "thingsToAvoid": "피해야 할 사항(선택 사항)",
     "thingsToAvoidPlaceholder": "선택 사항 — 예: 안경, 모자, 어두운 배경...",
     "imageCount": "이미지 수",
-    "imageCountHint": "한 번에 생성할 유사 콘텐츠 수"
+    "imageCountHint": "한 번에 생성할 유사 콘텐츠 수",
+    "speedTitle": "생성 속도",
+    "speedFast": "빠르게",
+    "speedFastSub": "~3배 더 빠름",
+    "speedFastHint": "DMD2 Speed Boost로 ~3배 더 빠른 HD 생성",
+    "speedQuality": "고품질",
+    "speedQualitySub": "최대 세부정보",
+    "speedQualityHint": "최대의 미세한 디테일을 위한 전체 26~28단계 렌더링"
   },
   "modeSelector": {
     "title": "스튜디오 모드를 선택하세요",

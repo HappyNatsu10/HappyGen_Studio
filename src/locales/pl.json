@@ -859,7 +859,14 @@
     "thingsToAvoid": "Rzeczy, których należy unikać (opcjonalnie)",
     "thingsToAvoidPlaceholder": "Opcjonalnie – np. okulary, czapki, ciemne tło...",
     "imageCount": "Liczba obrazów",
-    "imageCountHint": "Ile odmian wygenerować jednocześnie"
+    "imageCountHint": "Ile odmian wygenerować jednocześnie",
+    "speedTitle": "Szybkość generacji",
+    "speedFast": "Szybko",
+    "speedFastSub": "~3× szybciej",
+    "speedFastHint": "~3 razy szybsze generowanie HD dzięki DMD2 Speed Boost",
+    "speedQuality": "Wysoka jakość",
+    "speedQualitySub": "Maksymalna szczegółowość",
+    "speedQualityHint": "Pełne renderowanie w 26–28 krokach zapewniające maksymalną szczegółowość"
   },
   "modeSelector": {
     "title": "Wybierz swój tryb studyjny",

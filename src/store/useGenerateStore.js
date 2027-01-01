@@ -128,6 +128,8 @@ const useGenerateStore = create(persist((set) => ({
   // Basic Mode dedicated selections (kept separate from Pro Mode's CivitAI picks & LoRA stack)
   basicCategory: 'realistic',
   setBasicCategory: (basicCategory) => set({ basicCategory, basicStyleId: null }),
+  basicSpeedMode: 'fast',
+  setBasicSpeedMode: (basicSpeedMode) => set({ basicSpeedMode }),
 
   basicModelId: 'basic-realvis-xl',
   setBasicModelId: (basicModelId) => set({ basicModelId, basicStyleId: null }),

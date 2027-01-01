@@ -860,7 +860,14 @@
     "thingsToAvoid": "避けるべきこと（オプション）",
     "thingsToAvoidPlaceholder": "オプション — 例:メガネ、帽子、暗い背景...",
     "imageCount": "画像の数",
-    "imageCountHint": "一度に生成するバリエーションの数"
+    "imageCountHint": "一度に生成するバリエーションの数",
+    "speedTitle": "生成速度",
+    "speedFast": "速い",
+    "speedFastSub": "約 3 倍高速",
+    "speedFastHint": "DMD2 Speed Boost による最大 3 倍の高速 HD 生成",
+    "speedQuality": "高品質",
+    "speedQualitySub": "最大の詳細",
+    "speedQualityHint": "最大限の詳細を実現する完全な 26 ～ 28 ステップのレンダリング"
   },
   "modeSelector": {
     "title": "スタジオモードを選択してください",

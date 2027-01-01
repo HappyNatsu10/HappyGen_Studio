@@ -859,7 +859,14 @@
     "thingsToAvoid": "Kerülendő dolgok (opcionális)",
     "thingsToAvoidPlaceholder": "Választható – pl. szemüveg, sapka, sötét háttér...",
     "imageCount": "Képek száma",
-    "imageCountHint": "Hány variációt kell egyszerre generálni"
+    "imageCountHint": "Hány variációt kell egyszerre generálni",
+    "speedTitle": "Generációs sebesség",
+    "speedFast": "Gyors",
+    "speedFastSub": "~3× gyorsabb",
+    "speedFastHint": "~3-szor gyorsabb HD generáció DMD2 Speed Boost funkcióval",
+    "speedQuality": "Kiváló minőség",
+    "speedQualitySub": "Maximális részletesség",
+    "speedQualityHint": "Teljes 26–28 lépéses renderelés a maximális részletgazdagság érdekében"
   },
   "modeSelector": {
     "title": "Válassza ki a Stúdió módot",

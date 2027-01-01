@@ -859,7 +859,14 @@
     "thingsToAvoid": "الأشياء التي يجب تجنبها (اختياري)",
     "thingsToAvoidPlaceholder": "اختياري - على سبيل المثال. النظارات والقبعات والخلفية المظلمة ...",
     "imageCount": "عدد الصور",
-    "imageCountHint": "كم عدد الاختلافات التي سيتم إنشاؤها مرة واحدة"
+    "imageCountHint": "كم عدد الاختلافات التي سيتم إنشاؤها مرة واحدة",
+    "speedTitle": "سرعة الجيل",
+    "speedFast": "سريع",
+    "speedFastSub": "~3× أسرع",
+    "speedFastHint": "~3× توليد HD أسرع مع DMD2 Speed Boost",
+    "speedQuality": "جودة عالية",
+    "speedQualitySub": "ماكس التفاصيل",
+    "speedQualityHint": "عرض كامل من 26 إلى 28 خطوة للحصول على أقصى قدر من التفاصيل الدقيقة"
   },
   "modeSelector": {
     "title": "اختر وضع الاستوديو الخاص بك",

@@ -859,7 +859,14 @@
     "thingsToAvoid": "چیزهایی که باید از آن اجتناب کنید (اختیاری)",
     "thingsToAvoidPlaceholder": "اختیاری - به عنوان مثال عینک، کلاه، پس زمینه تیره...",
     "imageCount": "تعداد تصاویر",
-    "imageCountHint": "چند تغییر در یک زمان ایجاد شود"
+    "imageCountHint": "چند تغییر در یک زمان ایجاد شود",
+    "speedTitle": "سرعت نسل",
+    "speedFast": "سریع",
+    "speedFastSub": "~ 3× سریعتر",
+    "speedFastHint": "~3× نسل HD سریعتر با DMD2 Speed Boost",
+    "speedQuality": "کیفیت بالا",
+    "speedQualitySub": "حداکثر جزئیات",
+    "speedQualityHint": "رندر کامل 26-28 مرحله ای برای حداکثر جزئیات دقیق"
   },
   "modeSelector": {
     "title": "حالت استودیو خود را انتخاب کنید",

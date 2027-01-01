@@ -860,7 +860,14 @@
     "thingsToAvoid": "Choses à éviter (facultatif)",
     "thingsToAvoidPlaceholder": "Facultatif — par ex. lunettes, chapeaux, fond sombre...",
     "imageCount": "Nombre d'images",
-    "imageCountHint": "Combien de variantes générer à la fois"
+    "imageCountHint": "Combien de variantes générer à la fois",
+    "speedTitle": "Vitesse de génération",
+    "speedFast": "Rapide",
+    "speedFastSub": "~3 fois plus rapide",
+    "speedFastHint": "Génération HD environ 3 fois plus rapide avec DMD2 Speed Boost",
+    "speedQuality": "Haute qualité",
+    "speedQualitySub": "Détail maximum",
+    "speedQualityHint": "Rendu complet en 26 à 28 étapes pour un maximum de détails"
   },
   "modeSelector": {
     "title": "Choisissez votre mode studio",

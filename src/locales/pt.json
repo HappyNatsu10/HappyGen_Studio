@@ -859,7 +859,14 @@
     "thingsToAvoid": "Coisas a evitar (opcional)",
     "thingsToAvoidPlaceholder": "Opcional - por ex. óculos, chapéus, fundo escuro...",
     "imageCount": "Número de imagens",
-    "imageCountHint": "Quantas variações gerar de uma vez"
+    "imageCountHint": "Quantas variações gerar de uma vez",
+    "speedTitle": "Velocidade de geração",
+    "speedFast": "Rápido",
+    "speedFastSub": "~3× mais rápido",
+    "speedFastHint": "Geração HD ~3× mais rápida com DMD2 Speed Boost",
+    "speedQuality": "Alta qualidade",
+    "speedQualitySub": "Detalhe máximo",
+    "speedQualityHint": "Renderização completa de 26 a 28 etapas para detalhes máximos"
   },
   "modeSelector": {
     "title": "Escolha o seu modo de estúdio",

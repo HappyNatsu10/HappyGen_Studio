@@ -859,7 +859,14 @@
     "thingsToAvoid": "Неща, които трябва да избягвате (по избор)",
     "thingsToAvoidPlaceholder": "По избор — напр. очила, шапки, тъмен фон...",
     "imageCount": "Брой изображения",
-    "imageCountHint": "Колко вариации да генерирате наведнъж"
+    "imageCountHint": "Колко вариации да генерирате наведнъж",
+    "speedTitle": "Скорост на генериране",
+    "speedFast": "бързо",
+    "speedFastSub": "~3 пъти по-бързо",
+    "speedFastHint": "~3 пъти по-бързо HD генериране с DMD2 Speed Boost",
+    "speedQuality": "Високо качество",
+    "speedQualitySub": "Максимална детайлност",
+    "speedQualityHint": "Пълно изобразяване на 26–28 стъпки за максимално фини детайли"
   },
   "modeSelector": {
     "title": "Изберете своя студио режим",

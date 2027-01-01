@@ -860,7 +860,14 @@
     "thingsToAvoid": "应避免的事情（可选）",
     "thingsToAvoidPlaceholder": "可选 — 例如眼镜、帽子、深色背景...",
     "imageCount": "图片数量",
-    "imageCountHint": "一次生成多少个变体"
+    "imageCountHint": "一次生成多少个变体",
+    "speedTitle": "生成速度",
+    "speedFast": "快",
+    "speedFastSub": "快约 3 倍",
+    "speedFastHint": "通过 DMD2 速度提升，高清生成速度提高约 3 倍",
+    "speedQuality": "高品质",
+    "speedQualitySub": "最大细节",
+    "speedQualityHint": "完整的 26–28 步渲染以获得最大的精细细节"
   },
   "modeSelector": {
     "title": "选择您的工作室模式",

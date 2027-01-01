@@ -845,7 +845,14 @@
     "thingsToAvoid": "Things to Avoid (Optional)",
     "thingsToAvoidPlaceholder": "Optional — e.g. glasses, hats, dark background...",
     "imageCount": "Number of Images",
-    "imageCountHint": "How many variations to generate at once"
+    "imageCountHint": "How many variations to generate at once",
+    "speedTitle": "Generation Speed",
+    "speedFast": "Fast",
+    "speedFastSub": "~3× faster",
+    "speedFastHint": "~3× faster HD generation with DMD2 Speed Boost",
+    "speedQuality": "High Quality",
+    "speedQualitySub": "Max detail",
+    "speedQualityHint": "Full 26–28 step rendering for maximum fine detail"
   },
   "modeSelector": {
     "title": "Choose Your Studio Mode",

@@ -859,7 +859,14 @@
     "thingsToAvoid": "Perkara yang Perlu Dielakkan (Pilihan)",
     "thingsToAvoidPlaceholder": "Pilihan — cth. cermin mata, topi, latar belakang gelap...",
     "imageCount": "Bilangan Imej",
-    "imageCountHint": "Berapa banyak variasi untuk dijana sekali gus"
+    "imageCountHint": "Berapa banyak variasi untuk dijana sekali gus",
+    "speedTitle": "Kelajuan Penjanaan",
+    "speedFast": "Cepat",
+    "speedFastSub": "~3× lebih pantas",
+    "speedFastHint": "~3× penjanaan HD lebih pantas dengan DMD2 Speed Boost",
+    "speedQuality": "Kualiti Tinggi",
+    "speedQualitySub": "Perincian maksimum",
+    "speedQualityHint": "Perenderan penuh 26–28 langkah untuk perincian halus maksimum"
   },
   "modeSelector": {
     "title": "Pilih Mod Studio Anda",

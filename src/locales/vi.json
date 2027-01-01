@@ -859,7 +859,14 @@
     "thingsToAvoid": "Những điều cần tránh (Tùy chọn)",
     "thingsToAvoidPlaceholder": "Tùy chọn - ví dụ: kính, mũ, nền tối...",
     "imageCount": "Số lượng hình ảnh",
-    "imageCountHint": "Có bao nhiêu biến thể để tạo cùng một lúc"
+    "imageCountHint": "Có bao nhiêu biến thể để tạo cùng một lúc",
+    "speedTitle": "Tốc độ thế hệ",
+    "speedFast": "Nhanh",
+    "speedFastSub": "~3× nhanh hơn",
+    "speedFastHint": "~ Thế hệ HD nhanh hơn gấp 3 lần với DMD2 Speed Boost",
+    "speedQuality": "Chất lượng cao",
+    "speedQualitySub": "Chi tiết tối đa",
+    "speedQualityHint": "Kết xuất đầy đủ 26–28 bước để có được chi tiết đẹp tối đa"
   },
   "modeSelector": {
     "title": "Chọn Chế độ Studio của bạn",

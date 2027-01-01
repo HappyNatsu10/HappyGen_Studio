@@ -859,7 +859,14 @@
     "thingsToAvoid": "Lucruri de evitat (opțional)",
     "thingsToAvoidPlaceholder": "Opțional - de ex. ochelari, pălării, fundal întunecat...",
     "imageCount": "Numărul de imagini",
-    "imageCountHint": "Câte variații să generezi deodată"
+    "imageCountHint": "Câte variații să generezi deodată",
+    "speedTitle": "Viteza de generare",
+    "speedFast": "Rapid",
+    "speedFastSub": "~3x mai rapid",
+    "speedFastHint": "Generare HD de ~3 ori mai rapidă cu DMD2 Speed Boost",
+    "speedQuality": "Înaltă calitate",
+    "speedQualitySub": "Detaliu maxim",
+    "speedQualityHint": "Redare completă în 26-28 de pași pentru detalii maxime fine"
   },
   "modeSelector": {
     "title": "Alegeți modul Studio",

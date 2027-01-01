@@ -859,7 +859,14 @@
     "thingsToAvoid": "Kaçınılması Gerekenler (İsteğe bağlı)",
     "thingsToAvoidPlaceholder": "İsteğe bağlı — ör. gözlükler, şapkalar, koyu arka plan...",
     "imageCount": "Resim Sayısı",
-    "imageCountHint": "Aynı anda kaç varyasyon oluşturulacak"
+    "imageCountHint": "Aynı anda kaç varyasyon oluşturulacak",
+    "speedTitle": "Üretim Hızı",
+    "speedFast": "Hızlı",
+    "speedFastSub": "~3 kat daha hızlı",
+    "speedFastHint": "DMD2 Speed Boost ile ~3 kat daha hızlı HD üretimi",
+    "speedQuality": "Yüksek Kalite",
+    "speedQualitySub": "Maksimum ayrıntı",
+    "speedQualityHint": "Maksimum ince ayrıntı için tam 26-28 adımlı işleme"
   },
   "modeSelector": {
     "title": "Stüdyo Modunuzu Seçin",

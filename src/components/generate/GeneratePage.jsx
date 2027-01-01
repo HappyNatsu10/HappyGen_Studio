@@ -16,6 +16,7 @@ import {
   getBasicStyle,
   toBasicBaseModelPayload,
   buildBasicModeLoras,
+  resolveBasicGenerationSettings,
   applyBasicTriggerWords,
 } from '../../data/basicModeCatalog';
 import OutputGallery from './OutputGallery';
@@ -126,6 +127,7 @@ export default function GeneratePage() {
     basicModelId, setBasicModelId,
     basicStyleId, setBasicStyleId,
     basicAspectId, setBasicAspectId,
+    basicSpeedMode, setBasicSpeedMode,
   } = useGenerateStore();
 
   const activeBasicCategory = getBasicCategory(basicCategory);
@@ -360,7 +362,7 @@ export default function GeneratePage() {
       }
 
       let resolvedBaseModel = isBasicMode ? activeBasicBasePayload : baseModel;
-      let resolvedLoras = isBasicMode ? buildBasicModeLoras(activeBasicModel, activeBasicStyle) : loras;
+      let resolvedLoras = isBasicMode ? buildBasicModeLoras(activeBasicModel, activeBasicStyle, basicSpeedMode) : loras;
       let resolvedEmbeddings = isBasicMode ? [] : embeddings;
 
       if (!isBasicMode && resolvedBaseModel && typeof resolvedBaseModel === 'object' && ['create', 'draft', 'hires', 'img2img', 'variations', 'inpaint'].includes(effectiveGenMode)) {
@@ -447,10 +449,9 @@ export default function GeneratePage() {
         ? Math.floor(Math.random() * 2147483647)
         : parseInt(seed, 10);
 
-      const basicFixed = activeBasicCategory.defaultSettings;
-      const basicModelSettings = activeBasicModel?.settings || basicFixed;
+      const basicResolved = resolveBasicGenerationSettings(activeBasicCategory, activeBasicModel, basicSpeedMode);
       const effectiveNegPrompt = isBasicMode
-        ? (negativePrompt.trim() ? `${negativePrompt.trim()}, ${basicFixed.defaultNegative}` : basicFixed.defaultNegative)
+        ? (negativePrompt.trim() ? `${negativePrompt.trim()}, ${basicResolved.defaultNegative}` : basicResolved.defaultNegative)
         : negativePrompt;
 
       const params = overrideParams || {
@@ -460,26 +461,26 @@ export default function GeneratePage() {
         height: isBasicMode ? activeBasicShape.h : aspectRatio.h,
         seed: isBasicMode ? Math.floor(Math.random() * 2147483647) : parsedSeed,
         batchCount,
-        steps: isBasicMode ? basicModelSettings.steps : steps,
-        guidanceScale: isBasicMode ? basicModelSettings.cfg : cfg,
+        steps: isBasicMode ? basicResolved.steps : steps,
+        guidanceScale: isBasicMode ? basicResolved.cfg : cfg,
         isAdultMode,
         engine: imageEngine,
         baseModel: resolvedBaseModel,
         loras: resolvedLoras,
         embeddings: resolvedEmbeddings,
-        sampler: isBasicMode ? basicModelSettings.sampler : sampler,
-        schedule: isBasicMode ? basicModelSettings.schedule : schedule,
+        sampler: isBasicMode ? basicResolved.sampler : sampler,
+        schedule: isBasicMode ? basicResolved.schedule : schedule,
         generationMode: effectiveGenMode,
         sourceImage: isBasicMode ? null : sourceImage,
         denoisingStrength,
         upscaleScale,
         upscaleModel,
         enableHiresFix: isBasicMode ? true : enableHiresFix,
-        hiresUpscaler: isBasicMode ? basicFixed.hiresUpscaler : hiresUpscaler,
-        hiresScale: isBasicMode ? basicFixed.hiresScale : hiresScale,
-        hiresSteps: isBasicMode ? basicFixed.hiresSteps : hiresSteps,
-        hiresDenoising: isBasicMode ? basicFixed.hiresDenoising : hiresDenoising,
-        hiresCfg: isBasicMode ? 0 : hiresCfg,
+        hiresUpscaler: isBasicMode ? basicResolved.hiresUpscaler : hiresUpscaler,
+        hiresScale: isBasicMode ? basicResolved.hiresScale : hiresScale,
+        hiresSteps: isBasicMode ? basicResolved.hiresSteps : hiresSteps,
+        hiresDenoising: isBasicMode ? basicResolved.hiresDenoising : hiresDenoising,
+        hiresCfg: isBasicMode ? basicResolved.hiresCfg : hiresCfg,
         hiresWidth: isBasicMode ? 0 : hiresWidth,
         hiresHeight: isBasicMode ? 0 : hiresHeight,
         faceFixEngine,
@@ -651,31 +652,30 @@ export default function GeneratePage() {
           onQueue={() => {
             setShowQueueAlert(false);
             if (isBasicMode) {
-              const basicFixed = activeBasicCategory.defaultSettings;
-              const basicModelSettings = activeBasicModel?.settings || basicFixed;
+              const basicResolved = resolveBasicGenerationSettings(activeBasicCategory, activeBasicModel, basicSpeedMode);
               setQueuedParams({
                 prompt: applyBasicTriggerWords(prompt.trim(), activeBasicModel, activeBasicStyle),
-                negativePrompt: negativePrompt.trim() ? `${negativePrompt.trim()}, ${basicFixed.defaultNegative}` : basicFixed.defaultNegative,
+                negativePrompt: negativePrompt.trim() ? `${negativePrompt.trim()}, ${basicResolved.defaultNegative}` : basicResolved.defaultNegative,
                 width: activeBasicShape.w,
                 height: activeBasicShape.h,
                 seed: Math.floor(Math.random() * 2147483647),
                 batchCount,
-                steps: basicModelSettings.steps,
-                guidanceScale: basicModelSettings.cfg,
+                steps: basicResolved.steps,
+                guidanceScale: basicResolved.cfg,
                 isAdultMode,
                 engine: imageEngine,
                 baseModel: activeBasicBasePayload,
-                loras: buildBasicModeLoras(activeBasicModel, activeBasicStyle),
+                loras: buildBasicModeLoras(activeBasicModel, activeBasicStyle, basicSpeedMode),
                 embeddings: [],
-                sampler: basicModelSettings.sampler,
-                schedule: basicModelSettings.schedule,
+                sampler: basicResolved.sampler,
+                schedule: basicResolved.schedule,
                 generationMode: 'create',
                 enableHiresFix: true,
-                hiresUpscaler: basicFixed.hiresUpscaler,
-                hiresScale: basicFixed.hiresScale,
-                hiresSteps: basicFixed.hiresSteps,
-                hiresDenoising: basicFixed.hiresDenoising,
-                hiresCfg: 0,
+                hiresUpscaler: basicResolved.hiresUpscaler,
+                hiresScale: basicResolved.hiresScale,
+                hiresSteps: basicResolved.hiresSteps,
+                hiresDenoising: basicResolved.hiresDenoising,
+                hiresCfg: basicResolved.hiresCfg,
                 faceFixEngine,
               });
               return;
@@ -736,6 +736,8 @@ export default function GeneratePage() {
               onSelectStyle={setBasicStyleId}
               aspectId={basicAspectId}
               onSelectAspect={setBasicAspectId}
+              speedMode={basicSpeedMode}
+              onSelectSpeedMode={setBasicSpeedMode}
               batchCount={batchCount}
               setBatchCount={setBatchCount}
               autoFaceFix={autoFaceFix}

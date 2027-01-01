@@ -859,7 +859,14 @@
     "thingsToAvoid": "Dingen om te vermijden (optioneel)",
     "thingsToAvoidPlaceholder": "Optioneel — b.v. brillen, hoeden, donkere achtergrond...",
     "imageCount": "Aantal afbeeldingen",
-    "imageCountHint": "Hoeveel variaties er tegelijk moeten worden gegenereerd"
+    "imageCountHint": "Hoeveel variaties er tegelijk moeten worden gegenereerd",
+    "speedTitle": "Generatiesnelheid",
+    "speedFast": "Snel",
+    "speedFastSub": "~3× sneller",
+    "speedFastHint": "~3× snellere HD-generatie met DMD2 Speed Boost",
+    "speedQuality": "Hoge kwaliteit",
+    "speedQualitySub": "Maximaal detail",
+    "speedQualityHint": "Volledige weergave in 26–28 stappen voor maximale fijne details"
   },
   "modeSelector": {
     "title": "Kies uw studiomodus",

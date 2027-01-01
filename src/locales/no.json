@@ -859,7 +859,14 @@
     "thingsToAvoid": "Ting å unngå (valgfritt)",
     "thingsToAvoidPlaceholder": "Valgfritt – f.eks. briller, hatter, mørk bakgrunn...",
     "imageCount": "Antall bilder",
-    "imageCountHint": "Hvor mange varianter som skal genereres på en gang"
+    "imageCountHint": "Hvor mange varianter som skal genereres på en gang",
+    "speedTitle": "Generasjonshastighet",
+    "speedFast": "Rask",
+    "speedFastSub": "~3× raskere",
+    "speedFastHint": "~3× raskere HD-generering med DMD2 Speed Boost",
+    "speedQuality": "Høy kvalitet",
+    "speedQualitySub": "Maks detalj",
+    "speedQualityHint": "Full 26–28 trinns gjengivelse for maksimale fine detaljer"
   },
   "modeSelector": {
     "title": "Velg Studio-modus",

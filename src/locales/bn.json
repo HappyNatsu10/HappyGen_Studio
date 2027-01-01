@@ -859,7 +859,14 @@
     "thingsToAvoid": "|\nএড়ানোর জিনিস (ঐচ্ছিক)",
     "thingsToAvoidPlaceholder": "|\nঐচ্ছিক — যেমন চশমা, টুপি, অন্ধকার পটভূমি...",
     "imageCount": "ছবির সংখ্যা",
-    "imageCountHint": "|\nএকবারে কত বৈচিত্র তৈরি করতে হবে"
+    "imageCountHint": "|\nএকবারে কত বৈচিত্র তৈরি করতে হবে",
+    "speedTitle": "প্রজন্মের গতি",
+    "speedFast": "|\nদ্রুত",
+    "speedFastSub": "|\n~3× দ্রুত",
+    "speedFastHint": "|\nDMD2 স্পিড বুস্ট সহ ~3× দ্রুত এইচডি জেনারেশন",
+    "speedQuality": "|\nউচ্চ গুণমান",
+    "speedQualitySub": "|\nসর্বাধিক বিস্তারিত",
+    "speedQualityHint": "|\nসর্বাধিক সূক্ষ্ম বিবরণের জন্য সম্পূর্ণ 26-28 ধাপ রেন্ডারিং"
   },
   "modeSelector": {
     "title": "|\nআপনার স্টুডিও মোড চয়ন করুন",

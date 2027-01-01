@@ -859,7 +859,14 @@
     "thingsToAvoid": "Saker att undvika (valfritt)",
     "thingsToAvoidPlaceholder": "Valfritt — t.ex. glasögon, hattar, mörk bakgrund...",
     "imageCount": "Antal bilder",
-    "imageCountHint": "Hur många varianter som ska genereras på en gång"
+    "imageCountHint": "Hur många varianter som ska genereras på en gång",
+    "speedTitle": "Generationshastighet",
+    "speedFast": "Snabbt",
+    "speedFastSub": "~3× snabbare",
+    "speedFastHint": "~3× snabbare HD-generering med DMD2 Speed Boost",
+    "speedQuality": "Hög kvalitet",
+    "speedQualitySub": "Max detalj",
+    "speedQualityHint": "Full 26–28 stegs rendering för maximala fina detaljer"
   },
   "modeSelector": {
     "title": "Välj ditt studioläge",

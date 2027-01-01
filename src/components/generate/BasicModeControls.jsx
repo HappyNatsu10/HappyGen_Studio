@@ -12,6 +12,7 @@ import {
   RectangleVertical,
   Square,
   RectangleHorizontal,
+  Zap,
 } from 'lucide-react';
 import {
   BASIC_MODE_CATEGORIES,
@@ -42,6 +43,8 @@ export default function BasicModeControls({
   onSelectStyle,
   aspectId,
   onSelectAspect,
+  speedMode = 'fast',
+  onSelectSpeedMode,
   batchCount,
   setBatchCount,
   autoFaceFix,
@@ -343,6 +346,79 @@ export default function BasicModeControls({
               </button>
             );
           })}
+        </div>
+
+        {/* Generation Speed (Fast DMD2 vs High Quality) */}
+        <div
+          className="p-3 rounded-xl border space-y-2"
+          style={{
+            background: 'var(--surface-0)',
+            borderColor: 'var(--border-subtle)',
+          }}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <div className="text-[12px] font-semibold" style={{ color: 'var(--text-primary)' }}>
+                {t('basicMode.speedTitle', 'Generation Speed')}
+              </div>
+              <p className="text-[10.5px] leading-snug" style={{ color: 'var(--text-tertiary)' }}>
+                {speedMode === 'fast'
+                  ? t('basicMode.speedFastHint', '~3× faster HD generation with DMD2 Speed Boost')
+                  : t('basicMode.speedQualityHint', 'Full 26–28 step rendering for maximum fine detail')}
+              </p>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-1.5">
+            {[
+              {
+                id: 'fast',
+                label: t('basicMode.speedFast', 'Fast'),
+                sub: t('basicMode.speedFastSub', '~3× faster'),
+                icon: Zap,
+              },
+              {
+                id: 'quality',
+                label: t('basicMode.speedQuality', 'High Quality'),
+                sub: t('basicMode.speedQualitySub', 'Max detail'),
+                icon: Sparkles,
+              },
+            ].map((opt) => {
+              const Icon = opt.icon;
+              const isSelected = (speedMode || 'fast') === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => onSelectSpeedMode?.(opt.id)}
+                  className="px-2.5 py-2 rounded-lg border text-left transition-all cursor-pointer flex items-center gap-2"
+                  style={
+                    isSelected
+                      ? {
+                          background: 'color-mix(in srgb, var(--accent) 14%, var(--surface-1))',
+                          borderColor: 'var(--accent)',
+                          color: 'var(--text-primary)',
+                        }
+                      : {
+                          background: 'var(--surface-1)',
+                          borderColor: 'var(--border-subtle)',
+                          color: 'var(--text-secondary)',
+                        }
+                  }
+                >
+                  <Icon
+                    className="w-4 h-4 shrink-0"
+                    style={{ color: isSelected ? 'var(--accent)' : 'var(--text-tertiary)' }}
+                  />
+                  <div className="min-w-0">
+                    <div className="text-[11.5px] font-semibold leading-tight truncate">{opt.label}</div>
+                    <div className="text-[10px] leading-tight truncate" style={{ color: 'var(--text-tertiary)' }}>
+                      {opt.sub}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Number of Images (Batch Count) */}

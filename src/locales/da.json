@@ -859,7 +859,14 @@
     "thingsToAvoid": "Ting at undgå (valgfrit)",
     "thingsToAvoidPlaceholder": "Valgfrit — f.eks. briller, hatte, mørk baggrund...",
     "imageCount": "Antal billeder",
-    "imageCountHint": "Hvor mange variationer der skal genereres på én gang"
+    "imageCountHint": "Hvor mange variationer der skal genereres på én gang",
+    "speedTitle": "Generationshastighed",
+    "speedFast": "Hurtigt",
+    "speedFastSub": "~3× hurtigere",
+    "speedFastHint": "~3× hurtigere HD-generering med DMD2 Speed Boost",
+    "speedQuality": "Høj kvalitet",
+    "speedQualitySub": "Max detalje",
+    "speedQualityHint": "Fuld 26–28 trins gengivelse for maksimale fine detaljer"
   },
   "modeSelector": {
     "title": "Vælg din studietilstand",
