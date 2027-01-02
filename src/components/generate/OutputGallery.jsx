@@ -125,7 +125,7 @@ export default function OutputGallery({ results, isGenerating, onSendToCanvas, o
 
   if (isGenerating) {
     return (
-      <div className="flex-1 grid grid-cols-2 gap-4">
+      <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-4">
         {[1, 2, 3, 4].map((i) => (
           <div key={i} className="skeleton rounded-lg overflow-hidden relative" style={{ minHeight: 250 }}>
             <div className="absolute inset-0 flex flex-col items-center justify-center opacity-30">
@@ -140,7 +140,7 @@ export default function OutputGallery({ results, isGenerating, onSendToCanvas, o
 
   if (results.length === 0) {
     return (
-      <div className="card flex-1 flex flex-col items-center justify-center py-16 animate-fade-in-up h-full border border-[var(--border-subtle)] overflow-hidden relative rounded-[22px] shadow-xl" style={{ background: 'var(--surface-1)' }}>
+      <div className="card flex-1 flex flex-col items-center justify-center py-12 px-5 animate-fade-in-up h-full min-h-[320px] border border-[var(--border-subtle)] overflow-hidden relative rounded-[22px] shadow-xl" style={{ background: 'var(--surface-1)' }}>
         <div className="absolute inset-0 bg-gradient-to-br from-purple-500/5 to-indigo-500/5 z-0" />
 
         <div className="w-20 h-20 rounded-2xl flex items-center justify-center mb-6 relative z-10 bg-[var(--surface-2)] shadow-[0_0_40px_rgba(168,85,247,0.15)] border border-[var(--border-subtle)]">

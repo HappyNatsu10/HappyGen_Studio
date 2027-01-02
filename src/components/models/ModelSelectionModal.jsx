@@ -45,11 +45,11 @@ export default function ModelSelectionModal() {
 
   return (
     <div 
-      className={`fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 transition-all duration-200 bg-black/60 backdrop-blur-sm ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+      className={`fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4 md:p-6 transition-all duration-200 bg-black/60 backdrop-blur-sm ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
       onClick={handleBackdropClick}
     >
       <div 
-        className={`w-full max-w-6xl h-[85vh] rounded-2xl flex flex-col shadow-2xl transition-all duration-200 transform ${animationClass}`}
+        className={`w-full max-w-6xl h-[92dvh] sm:h-[88dvh] md:h-[85dvh] rounded-2xl flex flex-col shadow-2xl transition-all duration-200 transform overflow-hidden ${animationClass}`}
         style={{ 
           background: 'var(--surface-0)', 
           border: '1px solid var(--border-subtle)'

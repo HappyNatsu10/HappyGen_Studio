@@ -639,7 +639,7 @@ export default function GeneratePage() {
   };
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col md:flex-row gap-5 p-5 overflow-y-auto md:overflow-hidden pb-24 md:pb-5 bg-[var(--surface-0)] relative">
+    <div className="flex-1 min-h-0 min-w-0 flex flex-col @[880px]/main:flex-row gap-4 @[880px]/main:gap-5 p-3 sm:p-4 @[880px]/main:p-5 overflow-y-auto @[880px]/main:overflow-hidden pb-24 md:pb-5 bg-[var(--surface-0)] relative">
       {showQueueAlert && (
         <QueueAlertModal 
           onClose={() => setShowQueueAlert(false)}
@@ -709,12 +709,12 @@ export default function GeneratePage() {
       )}
       {/* Background Decorative Blur - Removed to fix GPU freeze on low-end hardware */}
 
-      {/* Left Panel: Controls */}
+      {/* Left Panel: Controls — adapts via container query so iPad portrait / Split View / Stage Manager never squish the canvas */}
       <motion.div 
         variants={containerVariants}
         initial="hidden"
         animate="show"
-        className="flex flex-col gap-6 w-full md:w-[450px] flex-shrink-0 md:overflow-y-auto z-10 glass-panel border border-[var(--border-subtle)] bg-[var(--surface-1)]/80 backdrop-blur-md rounded-[22px] p-6 shadow-xl relative scrollbar-hide"
+        className="flex flex-col gap-5 w-full @[880px]/main:w-[370px] @[1080px]/main:w-[410px] @[1280px]/main:w-[450px] flex-shrink-0 @[880px]/main:overflow-y-auto z-10 glass-panel border border-[var(--border-subtle)] bg-[var(--surface-1)]/80 backdrop-blur-md rounded-[22px] p-4 sm:p-5 @[1080px]/main:p-6 shadow-xl relative scrollbar-hide"
       >
         
         {/* Mode Selector (Pro Mode only) */}
@@ -1281,7 +1281,7 @@ export default function GeneratePage() {
       </motion.div>
 
       {/* Right Panel: Output */}
-      <div className="flex-1 min-h-[400px] z-10">
+      <div className="flex-1 min-w-0 min-h-[340px] @[880px]/main:min-h-0 @[880px]/main:overflow-y-auto z-10">
         <OutputGallery
           isGenerating={isGenerating}
           results={results}

@@ -357,7 +357,7 @@ export default function GalleryProjects() {
               {t('projects.emptyGallery', 'No assets stored in this gallery partition.')}
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(155px,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(195px,1fr))] gap-3 sm:gap-5">
               {groupedAssets.map((group) => {
                 const representativeAsset = group[0];
                 const isSelected = selectedIds.has(representativeAsset.id);

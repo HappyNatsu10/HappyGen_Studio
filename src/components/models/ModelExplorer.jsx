@@ -365,15 +365,15 @@ export default function ModelExplorer(props) {
   }
 
   return (
-    <div className="flex-1 flex flex-col overflow-hidden relative">
+    <div className="flex-1 min-w-0 w-full flex flex-col overflow-hidden relative">
       {/* Search & Tabs */}
       <div 
-        className={`px-5 pt-4 pb-3 space-y-3 transition-all duration-300 ease-in-out shrink-0 overflow-hidden ${
+        className={`px-3 sm:px-5 pt-3 sm:pt-4 pb-2.5 sm:pb-3 space-y-2.5 sm:space-y-3 transition-all duration-300 ease-in-out shrink-0 overflow-hidden min-w-0 ${
           showFilters ? 'max-h-[500px] opacity-100' : 'max-h-0 py-0 pb-0 opacity-0'
         }`}
       >
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4">
-          <div className="relative flex-1">
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 min-w-0">
+          <div className="relative flex-1 min-w-[200px]">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" style={{ color: 'var(--text-tertiary)' }} />
             <input
               type="text"
@@ -399,7 +399,7 @@ export default function ModelExplorer(props) {
             )}
           </div>
           
-          <div className="mode-toggle flex items-center">
+          <div className="mode-toggle flex items-center shrink-0">
             <button
               onClick={() => setActiveTab('Search')}
               className={`mode-toggle-option ${activeTab === 'Search' ? 'active' : ''}`}
@@ -425,7 +425,7 @@ export default function ModelExplorer(props) {
         </div>
 
         {/* Filters (Shared) */}
-        <div className="flex flex-col gap-3 pb-2 border-b border-white/5 overflow-x-auto hide-scrollbar">
+        <div className="flex flex-col gap-2.5 pb-2 border-b border-white/5 overflow-x-auto hide-scrollbar min-w-0 w-full">
           <div className="flex gap-2 items-center min-w-max">
               <span className="text-[11px] font-medium mr-1" style={{ color: 'var(--text-tertiary)' }}>
                 <Filter className="inline w-3 h-3 mr-1" />{t('explorer.type', 'Type:')}
@@ -722,8 +722,8 @@ export default function ModelExplorer(props) {
           </div>
         )}
 
-        {/* The Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-4">
+        {/* The Grid — fluid auto-fill prevents horizontal clipping on iPad, Split View, Stage Manager & Android windows */}
+        <div className="grid gap-2.5 sm:gap-4 grid-cols-[repeat(auto-fill,minmax(150px,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(178px,1fr))]">
           {displayResults.map(model => {
             let displayModel = model;
             // Dynamically select the version that matches the active compatible/forced base model for Favorites
@@ -945,19 +945,23 @@ function ModelCard({ model, onClick, isFav, onToggleFav, showFileSize = false })
       </div>
 
       {/* Stats strip */}
-      <div className="px-1.5 sm:px-3 py-1 sm:py-2 flex items-center justify-between border-t" style={{ borderColor: 'var(--border-subtle)', background: 'var(--surface-2)' }}>
-        <div className="flex items-center gap-1.5 sm:gap-3">
-          <span className="flex items-center gap-0.5 sm:gap-1 text-[8px] sm:text-[10px] font-medium" style={{ color: 'var(--text-tertiary)' }}>
-            <Download className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
+      <div className="px-2 sm:px-2.5 py-1.5 flex items-center justify-between gap-1.5 min-w-0 border-t" style={{ borderColor: 'var(--border-subtle)', background: 'var(--surface-2)' }}>
+        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <span className="flex items-center gap-0.5 sm:gap-1 text-[9px] sm:text-[10px] font-medium whitespace-nowrap" style={{ color: 'var(--text-tertiary)' }}>
+            <Download className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
             {formatCount(model.stats?.downloads ?? model.stats?.downloadCount ?? 0)}
           </span>
-          <span className="flex items-center gap-0.5 sm:gap-1 text-[8px] sm:text-[10px] font-medium" style={{ color: 'var(--text-tertiary)' }}>
-            <ThumbsUp className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
+          <span className="flex items-center gap-0.5 sm:gap-1 text-[9px] sm:text-[10px] font-medium whitespace-nowrap" style={{ color: 'var(--text-tertiary)' }}>
+            <ThumbsUp className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
             {formatCount(model.stats?.thumbsUp ?? model.stats?.thumbsUpCount ?? 0)}
           </span>
         </div>
         {model.version?.baseModel && (
-          <span className="text-[7.5px] sm:text-[9px] font-mono" style={{ color: 'var(--text-secondary)' }}>
+          <span
+            className="text-[8.5px] sm:text-[9.5px] font-mono truncate max-w-[74px] text-right"
+            style={{ color: 'var(--text-secondary)' }}
+            title={model.version.baseModel}
+          >
             {model.version.baseModel.replace('SDXL 1.0', 'SDXL').replace('SD 1.5', 'SD1.5')}
           </span>
         )}

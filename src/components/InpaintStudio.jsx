@@ -99,9 +99,9 @@ export default function InpaintStudio() {
   };
 
   return (
-    <div className="flex-1 flex flex-col md:flex-row gap-3 md:gap-5 p-3 md:p-5 overflow-y-auto md:overflow-hidden md:max-h-[calc(100vh-48px)] pb-24 md:pb-5">
+    <div className="flex-1 min-h-0 min-w-0 flex flex-col @[880px]/main:flex-row gap-3 @[880px]/main:gap-5 p-3 sm:p-4 @[880px]/main:p-5 overflow-y-auto @[880px]/main:overflow-hidden pb-24 md:pb-5">
       {/* Left Panel: Controls & Canvas */}
-      <div className="flex flex-col gap-3 md:gap-4 w-full md:flex-1 md:min-w-0 md:overflow-y-auto md:pr-2">
+      <div className="flex flex-col gap-3 @[880px]/main:gap-4 w-full @[880px]/main:flex-1 min-w-0 @[880px]/main:overflow-y-auto @[880px]/main:pr-2">
         
         {/* Header */}
         <div className="card p-4">
@@ -146,7 +146,7 @@ export default function InpaintStudio() {
       </div>
 
       {/* Right Panel: Prompt & Output */}
-      <div className="flex flex-col gap-3 md:gap-4 w-full md:flex-1 md:min-w-0 md:overflow-y-auto">
+      <div className="flex flex-col gap-3 @[880px]/main:gap-4 w-full @[880px]/main:flex-1 min-w-0 @[880px]/main:overflow-y-auto">
         <PromptEditor
           hideQuickTags={true}
           prompt={prompt}

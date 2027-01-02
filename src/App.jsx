@@ -69,6 +69,20 @@ function MainApp() {
   } = useAppStore();
 
   const [showBanner, setShowBanner] = useState(true);
+  const [viewportWidth, setViewportWidth] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth : 1280
+  );
+
+  // React smoothly to tablet orientation changes, iPad Split View / Stage Manager, and Android Windowed mode
+  useEffect(() => {
+    const handleResize = () => setViewportWidth(window.innerWidth);
+    window.addEventListener('resize', handleResize);
+    window.addEventListener('orientationchange', handleResize);
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('orientationchange', handleResize);
+    };
+  }, []);
 
   const { syncModelProfiles } = useModelStore();
   const { checkPendingWhatsNew, checkUpdates } = useUpdateStore();
@@ -141,7 +155,10 @@ function MainApp() {
     };
   }, []);
 
-  const sidebarWidth = sidebarCollapsed ? 60 : 220;
+  // On tablet & medium windowed widths (768px - 1179px: iPad portrait, Split View, Stage Manager, Android tabs),
+  // reserve only the 60px icon rail so the workspace stays wide; expanding Sidebar floats over as a drawer.
+  const isTabletWindow = viewportWidth >= 768 && viewportWidth < 1180;
+  const sidebarWidth = isTabletWindow ? 60 : (sidebarCollapsed ? 60 : 220);
 
   const TAB_TITLES = {
     generate: t('nav.create', 'Create'),
@@ -154,14 +171,16 @@ function MainApp() {
   };
 
   return (
-    <div className="h-screen overflow-hidden flex" style={{ background: 'var(--surface-0)' }}>
+    <div className="h-[100dvh] w-full overflow-hidden flex" style={{ background: 'var(--surface-0)' }}>
       <ThemeManager />
       {/* Sidebar */}
-      <Sidebar />
+      <Sidebar isTabletWindow={isTabletWindow} />
 
-      {/* Main Content */}
-      <div className="flex-1 flex flex-col transition-all duration-200 w-full md:w-auto pb-[60px] md:pb-0"
-           style={{ marginLeft: 'var(--sidebar-width, 0px)' }}>
+      {/* Main Content — min-w-0 & @container/main prevent horizontal clipping across iPad/tablet/windowed modes */}
+      <div
+        className="flex-1 min-w-0 overflow-hidden flex flex-col @container/main transition-[margin] duration-200 pb-[calc(60px+env(safe-area-inset-bottom,0px))] md:pb-0"
+        style={{ marginLeft: 'var(--sidebar-width, 0px)' }}
+      >
 
         <style dangerouslySetInnerHTML={{__html: `
           @media (min-width: 768px) {
